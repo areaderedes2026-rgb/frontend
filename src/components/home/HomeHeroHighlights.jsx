@@ -17,11 +17,11 @@ function HighlightCircle({ item, preview = false }) {
   const href = resolveHref(item.href)
   const image = item.imageUrl ? resolveMediaUrl(item.imageUrl) || item.imageUrl : ''
   const className =
-    'group flex w-[6.5rem] flex-col items-center text-center sm:w-[8.25rem]'
+    'group flex w-[5.25rem] flex-col items-center text-center sm:w-[8.25rem]'
 
   const inner = (
     <>
-      <span className="relative grid h-[6.5rem] w-[6.5rem] place-items-center overflow-hidden rounded-full border-[3px] border-white/85 bg-white/12 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.55)] backdrop-blur-md transition duration-500 group-hover:border-white group-hover:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.6)] sm:h-[8.25rem] sm:w-[8.25rem]">
+      <span className="relative grid h-[5.25rem] w-[5.25rem] place-items-center overflow-hidden rounded-full border-[3px] border-white/85 bg-white/12 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.55)] backdrop-blur-md transition duration-500 group-hover:border-white group-hover:shadow-[0_20px_48px_-18px_rgba(0,0,0,0.6)] sm:h-[8.25rem] sm:w-[8.25rem]">
         {image ? (
           <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
         ) : (
@@ -29,10 +29,10 @@ function HighlightCircle({ item, preview = false }) {
         )}
         {image ? <span className="absolute inset-0 bg-black/35" aria-hidden /> : null}
         <span className="relative z-10 text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
-          <HomeHeroIcon name={item.icon} className="h-8 w-8 sm:h-9 sm:w-9" />
+          <HomeHeroIcon name={item.icon} className="h-7 w-7 sm:h-9 sm:w-9" />
         </span>
       </span>
-      <span className="mt-3 text-[13px] font-semibold leading-tight text-white sm:text-sm">
+      <span className="mt-2 text-[12px] font-semibold leading-tight text-white sm:mt-3 sm:text-sm">
         {item.title}
       </span>
       <span className="mt-1 h-px w-8 bg-white/70 transition group-hover:w-10" aria-hidden />
@@ -77,12 +77,12 @@ export function HomeHeroHighlights({ content, preview = false }) {
         </p>
       ) : null}
       {title ? (
-        <h1 className="mt-1 font-serif text-4xl font-bold tracking-tight text-white text-balance sm:text-5xl lg:text-[3.35rem]">
+        <h1 className="mt-1 font-serif text-[1.85rem] font-bold tracking-tight text-white text-balance sm:text-5xl lg:text-[3.35rem]">
           {title}
         </h1>
       ) : null}
       {items.length ? (
-        <div className="mt-7 flex flex-wrap items-start justify-center gap-5 sm:mt-8 sm:gap-10">
+        <div className="mt-5 flex flex-wrap items-start justify-center gap-5 sm:mt-6 sm:gap-10">
           {items.map((item) => (
             <HighlightCircle key={item.id} item={item} preview={preview} />
           ))}

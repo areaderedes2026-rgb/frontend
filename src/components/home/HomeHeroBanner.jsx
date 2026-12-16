@@ -226,15 +226,15 @@ export function HomeHeroBanner({
         className={`relative z-10 flex flex-col ${
           cinematic
             ? hasNewsCard
-              ? 'justify-between gap-8'
-              : 'justify-end gap-8'
+              ? 'justify-between gap-4 sm:gap-5'
+              : 'justify-end gap-4 sm:gap-5'
             : 'justify-center'
         } ${containerHeightClass}`}
       >
         {cinematic ? (
           <>
             {hasNewsCard ? (
-              <div className="flex flex-1 items-center">
+              <div className="flex flex-1 items-end">
                 <HomeHeroNewsOverlay
                   items={overlayNews}
                   loading={newsLoading}
