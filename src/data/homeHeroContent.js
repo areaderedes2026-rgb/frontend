@@ -1,10 +1,53 @@
 import { ROUTES } from '../utils/constants.js'
 
+export const HOME_HIGHLIGHT_ICONS = ['tourism', 'gastronomy', 'lodging', 'church', 'map', 'news']
+
+export const DEFAULT_HOME_NEWS_OVERLAY = {
+  enabled: true,
+  count: 5,
+  autoplayEnabled: true,
+  autoplaySeconds: 7,
+}
+
+export const DEFAULT_HOME_HIGHLIGHTS = {
+  enabled: true,
+  eyebrow: 'Municipalidad de Trancas',
+  title: 'Trancas tierra gaucha',
+  items: [
+    {
+      id: 'turismo',
+      title: 'Turismo',
+      href: ROUTES.turismo,
+      imageUrl: '',
+      icon: 'tourism',
+    },
+    {
+      id: 'gastronomia',
+      title: 'Gastronomía local',
+      href: ROUTES.catalogoGastronomico,
+      imageUrl: '',
+      icon: 'gastronomy',
+    },
+    {
+      id: 'hospedajes',
+      title: 'Hospedajes',
+      href: ROUTES.catalogoHospedajes,
+      imageUrl: '',
+      icon: 'lodging',
+    },
+  ],
+}
+
 export const DEFAULT_HOME_HERO_CONTENT = {
   displayMode: 'single',
   activeSlideId: 'trancas-tierra-gaucha',
   autoplayEnabled: true,
   autoplaySeconds: 6,
+  newsOverlay: { ...DEFAULT_HOME_NEWS_OVERLAY },
+  highlights: {
+    ...DEFAULT_HOME_HIGHLIGHTS,
+    items: DEFAULT_HOME_HIGHLIGHTS.items.map((item) => ({ ...item })),
+  },
   slides: [
     {
       id: 'trancas-tierra-gaucha',
@@ -50,6 +93,49 @@ function cleanBool(value, fallback = true) {
 
 function cleanAlign(value, fallback = 'left') {
   return ['left', 'center', 'right'].includes(value) ? value : fallback
+}
+
+function mapHighlightItem(raw, fallback, index) {
+  const base = fallback || {}
+  const iconRaw = cleanText(raw?.icon ?? base.icon, 40)
+  const icon = HOME_HIGHLIGHT_ICONS.includes(iconRaw) ? iconRaw : 'tourism'
+  return {
+    id: cleanText(raw?.id || base.id || `acceso-${index + 1}`, 80),
+    title: cleanText(raw?.title ?? base.title, 80),
+    href: cleanText(raw?.href ?? base.href, 2048),
+    imageUrl: cleanText(raw?.imageUrl ?? base.imageUrl, 2048),
+    icon,
+  }
+}
+
+function mapNewsOverlay(raw, fallback = DEFAULT_HOME_NEWS_OVERLAY) {
+  const src = raw && typeof raw === 'object' ? raw : {}
+  return {
+    enabled: cleanBool(src.enabled, fallback.enabled !== false),
+    count: Math.min(5, Math.max(1, Math.round(cleanNumber(src.count, fallback.count || 5)))),
+    autoplayEnabled: cleanBool(src.autoplayEnabled, fallback.autoplayEnabled !== false),
+    autoplaySeconds: Math.min(
+      30,
+      Math.max(4, Math.round(cleanNumber(src.autoplaySeconds, fallback.autoplaySeconds || 7))),
+    ),
+  }
+}
+
+function mapHighlights(raw, fallback = DEFAULT_HOME_HIGHLIGHTS) {
+  const src = raw && typeof raw === 'object' ? raw : {}
+  const incomingItems = Array.isArray(src.items) ? src.items : null
+  const baseItems = fallback.items || DEFAULT_HOME_HIGHLIGHTS.items
+  const items = (incomingItems && incomingItems.length ? incomingItems : baseItems)
+    .slice(0, 4)
+    .map((item, idx) => mapHighlightItem(item, baseItems[idx], idx))
+    .filter((item) => item.title && item.href)
+
+  return {
+    enabled: cleanBool(src.enabled, fallback.enabled !== false),
+    eyebrow: cleanText(src.eyebrow ?? fallback.eyebrow, 120),
+    title: cleanText(src.title ?? fallback.title, 180),
+    items: items.length ? items : baseItems.map((item, idx) => mapHighlightItem(item, item, idx)),
+  }
 }
 
 function mapSlide(raw, fallback, index) {
@@ -114,6 +200,8 @@ export function mergeHomeHeroContent(base, incoming) {
       30,
       Math.max(3, Math.round(cleanNumber(incoming.autoplaySeconds, base.autoplaySeconds || 6))),
     ),
+    newsOverlay: mapNewsOverlay(incoming.newsOverlay, base.newsOverlay || DEFAULT_HOME_NEWS_OVERLAY),
+    highlights: mapHighlights(incoming.highlights, base.highlights || DEFAULT_HOME_HIGHLIGHTS),
     slides,
     updatedAt: incoming.updatedAt || null,
   }

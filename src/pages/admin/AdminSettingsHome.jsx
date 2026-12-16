@@ -29,7 +29,7 @@ export function AdminSettingsHome() {
           </p>
           <p className="mt-2 text-lg font-semibold text-slate-900">Banners principales</p>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Editá imágenes, textos, botones, visibilidad y rotación automática del hero.
+            Fotos de fondo, noticias destacadas, accesos de portada y rotación automática del hero.
           </p>
           <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-sky-800 group-hover:text-sky-950">
             Abrir módulo <span aria-hidden>→</span>

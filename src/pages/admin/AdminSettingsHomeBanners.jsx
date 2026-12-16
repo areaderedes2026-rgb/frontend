@@ -7,8 +7,13 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx'
 import { Modal } from '../../components/ui/Modal.jsx'
 import { Toast } from '../../components/ui/Toast.jsx'
 import { formErrorClass, inputClass, labelClass, textareaClass } from '../../components/ui/formStyles.js'
-import { DEFAULT_HOME_HERO_CONTENT, mergeHomeHeroContent } from '../../data/homeHeroContent.js'
+import {
+  DEFAULT_HOME_HERO_CONTENT,
+  HOME_HIGHLIGHT_ICONS,
+  mergeHomeHeroContent,
+} from '../../data/homeHeroContent.js'
 import { fetchHomeHeroContent, updateHomeHeroContent } from '../../services/homeHeroService.js'
+import { fetchNewsList } from '../../services/newsService.js'
 import { isApiConfigured } from '../../utils/apiConfig.js'
 import { useContentEditorConcurrencyConflict } from '../../hooks/useContentEditorConcurrencyConflict.jsx'
 import { resolveMediaUrl } from '../../utils/imageUrl.js'
@@ -135,6 +140,24 @@ function buildPayload(form, expectedUpdatedAt = null, forceOverwrite = false) {
     activeSlideId,
     autoplayEnabled: form.autoplayEnabled !== false,
     autoplaySeconds: Math.min(30, Math.max(3, Math.round(Number(form.autoplaySeconds) || 6))),
+    newsOverlay: {
+      enabled: form.newsOverlay?.enabled !== false,
+      count: Math.min(5, Math.max(1, Math.round(Number(form.newsOverlay?.count) || 5))),
+      autoplayEnabled: form.newsOverlay?.autoplayEnabled !== false,
+      autoplaySeconds: Math.min(30, Math.max(4, Math.round(Number(form.newsOverlay?.autoplaySeconds) || 7))),
+    },
+    highlights: {
+      enabled: form.highlights?.enabled !== false,
+      eyebrow: cleanText(form.highlights?.eyebrow),
+      title: cleanText(form.highlights?.title),
+      items: (form.highlights?.items || []).slice(0, 4).map((item, idx) => ({
+        id: cleanText(item.id) || `acceso-${idx + 1}`,
+        title: cleanText(item.title),
+        href: cleanText(item.href),
+        imageUrl: cleanText(item.imageUrl),
+        icon: HOME_HIGHLIGHT_ICONS.includes(item.icon) ? item.icon : 'tourism',
+      })),
+    },
     slides,
   }
 }
@@ -173,6 +196,7 @@ export function AdminSettingsHomeBanners() {
   const [editingRowId, setEditingRowId] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [slideDraft, setSlideDraft] = useState({ ...EMPTY_SLIDE })
+  const [previewNews, setPreviewNews] = useState([])
   const dismissToast = useCallback(() => setToast(null), [])
   const isEditing = Boolean(editingRowId)
 
@@ -210,6 +234,64 @@ export function AdminSettingsHomeBanners() {
     }
     void load()
   }, [load])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchNewsList()
+      .then((list) => {
+        if (!cancelled) setPreviewNews(Array.isArray(list) ? list : [])
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewNews([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  function updateNewsOverlay(field, value) {
+    setForm((prev) => ({
+      ...prev,
+      newsOverlay: { ...prev.newsOverlay, [field]: value },
+    }))
+  }
+
+  function updateHighlights(field, value) {
+    setForm((prev) => ({
+      ...prev,
+      highlights: { ...prev.highlights, [field]: value },
+    }))
+  }
+
+  function updateHighlightItem(index, field, value) {
+    setForm((prev) => {
+      const items = [...(prev.highlights?.items || [])]
+      items[index] = { ...items[index], [field]: value }
+      return { ...prev, highlights: { ...prev.highlights, items } }
+    })
+  }
+
+  function addHighlightItem() {
+    setForm((prev) => {
+      const items = [...(prev.highlights?.items || [])]
+      if (items.length >= 4) return prev
+      items.push({
+        id: `acceso-${items.length + 1}`,
+        title: '',
+        href: '/',
+        imageUrl: '',
+        icon: 'tourism',
+      })
+      return { ...prev, highlights: { ...prev.highlights, items } }
+    })
+  }
+
+  function removeHighlightItem(index) {
+    setForm((prev) => {
+      const items = (prev.highlights?.items || []).filter((_, idx) => idx !== index)
+      return { ...prev, highlights: { ...prev.highlights, items } }
+    })
+  }
 
   function openCreateModal() {
     setEditingRowId(null)
@@ -590,7 +672,7 @@ export function AdminSettingsHomeBanners() {
         showBackLink={false}
         eyebrow="Configuración"
         title="Banners principales de Inicio"
-        subtitle="Gestioná el hero de la portada: uno o varios banners, textos, botones, imágenes y rotación automática."
+        subtitle="Gestioná el hero de la portada: fotos de fondo, noticias destacadas, accesos circulares y rotación automática."
         maxWidthClass="max-w-7xl"
         variant="plain"
       >
@@ -673,6 +755,166 @@ export function AdminSettingsHomeBanners() {
             </p>
           </section>
 
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">Noticias en el hero</h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Tarjeta transparente sobre las fotos, con las últimas publicaciones del portal (hasta 5).
+                </p>
+              </div>
+              <Toggle
+                label="Mostrar noticias"
+                checked={form.newsOverlay?.enabled !== false}
+                disabled={loading || saving}
+                onChange={(value) => updateNewsOverlay('enabled', value)}
+              />
+            </div>
+            <div className="mt-5 grid gap-4 md:grid-cols-3">
+              <label className={labelClass}>
+                Cantidad
+                <select
+                  className={inputClass}
+                  value={form.newsOverlay?.count || 5}
+                  disabled={loading || saving || form.newsOverlay?.enabled === false}
+                  onChange={(e) => updateNewsOverlay('count', Number(e.target.value))}
+                >
+                  {[3, 4, 5].map((n) => (
+                    <option key={n} value={n}>
+                      Últimas {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={labelClass}>
+                Segundos por noticia
+                <input
+                  type="number"
+                  min={4}
+                  max={30}
+                  className={inputClass}
+                  value={form.newsOverlay?.autoplaySeconds || 7}
+                  disabled={loading || saving || form.newsOverlay?.enabled === false}
+                  onChange={(e) => updateNewsOverlay('autoplaySeconds', e.target.value)}
+                />
+              </label>
+              <div className="flex items-end">
+                <Toggle
+                  label="Rotación de noticias"
+                  checked={form.newsOverlay?.autoplayEnabled !== false}
+                  disabled={loading || saving || form.newsOverlay?.enabled === false}
+                  onChange={(value) => updateNewsOverlay('autoplayEnabled', value)}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">Accesos de portada</h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  Título institucional y círculos de acceso (turismo, gastronomía, hospedajes u otros).
+                </p>
+              </div>
+              <Toggle
+                label="Mostrar accesos"
+                checked={form.highlights?.enabled !== false}
+                disabled={loading || saving}
+                onChange={(value) => updateHighlights('enabled', value)}
+              />
+            </div>
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
+              <label className={labelClass}>
+                Antetítulo
+                <input
+                  className={inputClass}
+                  value={form.highlights?.eyebrow || ''}
+                  disabled={loading || saving || form.highlights?.enabled === false}
+                  onChange={(e) => updateHighlights('eyebrow', e.target.value)}
+                />
+              </label>
+              <label className={labelClass}>
+                Título
+                <input
+                  className={inputClass}
+                  value={form.highlights?.title || ''}
+                  disabled={loading || saving || form.highlights?.enabled === false}
+                  onChange={(e) => updateHighlights('title', e.target.value)}
+                />
+              </label>
+            </div>
+            <div className="mt-5 space-y-4">
+              {(form.highlights?.items || []).map((item, index) => (
+                <article key={`${item.id}-${index}`} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-slate-800">Acceso {index + 1}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="px-3! py-1.5! text-xs!"
+                      disabled={loading || saving || (form.highlights?.items || []).length <= 1}
+                      onClick={() => removeHighlightItem(index)}
+                    >
+                      Quitar
+                    </Button>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <label className={labelClass}>
+                      Título
+                      <input
+                        className={inputClass}
+                        value={item.title}
+                        disabled={loading || saving}
+                        onChange={(e) => updateHighlightItem(index, 'title', e.target.value)}
+                      />
+                    </label>
+                    <label className={labelClass}>
+                      Enlace
+                      <input
+                        className={inputClass}
+                        value={item.href}
+                        disabled={loading || saving}
+                        onChange={(e) => updateHighlightItem(index, 'href', e.target.value)}
+                        placeholder="/turismo"
+                      />
+                    </label>
+                    <label className={labelClass}>
+                      Icono
+                      <select
+                        className={inputClass}
+                        value={item.icon || 'tourism'}
+                        disabled={loading || saving}
+                        onChange={(e) => updateHighlightItem(index, 'icon', e.target.value)}
+                      >
+                        <option value="tourism">Turismo</option>
+                        <option value="church">Iglesia</option>
+                        <option value="gastronomy">Gastronomía</option>
+                        <option value="lodging">Hospedaje</option>
+                        <option value="map">Mapa</option>
+                        <option value="news">Noticias</option>
+                      </select>
+                    </label>
+                    <div className="md:col-span-2">
+                      <SingleImageUploadField
+                        label="Foto del círculo (opcional)"
+                        helpText="Si no hay foto, se muestra el icono sobre un círculo translúcido."
+                        value={item.imageUrl}
+                        onChange={(url) => updateHighlightItem(index, 'imageUrl', url)}
+                        disabled={loading || saving}
+                      />
+                    </div>
+                  </div>
+                </article>
+              ))}
+              {(form.highlights?.items || []).length < 4 ? (
+                <Button type="button" variant="secondary" disabled={loading || saving} onClick={addHighlightItem}>
+                  + Agregar acceso
+                </Button>
+              ) : null}
+            </div>
+          </section>
+
           <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
             <div className="border-b border-slate-200/80 px-5 py-4">
               <h2 className="text-base font-semibold text-slate-900">Vista previa</h2>
@@ -680,7 +922,11 @@ export function AdminSettingsHomeBanners() {
                 Es la misma pieza visual que se muestra en la portada, en altura reducida para administración.
               </p>
             </div>
-            <HomeHeroBanner content={{ ...form, slides: stripRowIds(form.slides) }} preview />
+            <HomeHeroBanner
+              content={{ ...form, slides: stripRowIds(form.slides) }}
+              news={previewNews}
+              preview
+            />
           </section>
 
           <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">

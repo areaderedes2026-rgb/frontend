@@ -34,7 +34,7 @@ function excerptWords(text, maxWords = 14) {
 }
 
 export function Home() {
-  const { items: news } = useNewsList()
+  const { items: news, loading: newsLoading } = useNewsList()
   const [homeHeroContent, setHomeHeroContent] = useState(DEFAULT_HOME_HERO_CONTENT)
   const [homeHeroLoading, setHomeHeroLoading] = useState(true)
   const [homeMapContent, setHomeMapContent] = useState(DEFAULT_HOME_MAP_CONTENT)
@@ -45,6 +45,7 @@ export function Home() {
 
   const featuredNews = news[0] ?? null
   const secondaryNews = useMemo(() => news.slice(1, 5), [news])
+  const showHeroNews = homeHeroContent?.newsOverlay?.enabled !== false
 
   const visibleEvents = useMemo(() => sortPublicEventsForDisplay(events), [events])
   const showEventsSection = eventsLoading || visibleEvents.length > 0
@@ -142,8 +143,14 @@ export function Home() {
 
   return (
     <>
-      <HomeHeroBanner content={homeHeroContent} loading={homeHeroLoading} />
+      <HomeHeroBanner
+        content={homeHeroContent}
+        loading={homeHeroLoading}
+        news={news}
+        newsLoading={newsLoading}
+      />
 
+      {showHeroNews ? null : (
       <StorySection
         eyebrow="Actualidad municipal"
         title="Noticias destacadas"
@@ -220,6 +227,7 @@ export function Home() {
           </RevealOnScroll>
         </div>
       </StorySection>
+      )}
 
       {showEventsSection ? (
         <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />
