@@ -4,7 +4,7 @@ export const HOME_HIGHLIGHT_ICONS = ['tourism', 'gastronomy', 'lodging', 'church
 
 export const DEFAULT_HOME_NEWS_OVERLAY = {
   enabled: true,
-  count: 5,
+  count: 6,
   autoplayEnabled: true,
   autoplaySeconds: 7,
 }
@@ -112,7 +112,7 @@ function mapNewsOverlay(raw, fallback = DEFAULT_HOME_NEWS_OVERLAY) {
   const src = raw && typeof raw === 'object' ? raw : {}
   return {
     enabled: cleanBool(src.enabled, fallback.enabled !== false),
-    count: Math.min(5, Math.max(1, Math.round(cleanNumber(src.count, fallback.count || 5)))),
+    count: Math.min(8, Math.max(1, Math.round(cleanNumber(src.count, fallback.count || 6)))),
     autoplayEnabled: cleanBool(src.autoplayEnabled, fallback.autoplayEnabled !== false),
     autoplaySeconds: Math.min(
       30,

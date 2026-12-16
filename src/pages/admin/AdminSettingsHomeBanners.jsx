@@ -142,7 +142,7 @@ function buildPayload(form, expectedUpdatedAt = null, forceOverwrite = false) {
     autoplaySeconds: Math.min(30, Math.max(3, Math.round(Number(form.autoplaySeconds) || 6))),
     newsOverlay: {
       enabled: form.newsOverlay?.enabled !== false,
-      count: Math.min(5, Math.max(1, Math.round(Number(form.newsOverlay?.count) || 5))),
+      count: Math.min(8, Math.max(1, Math.round(Number(form.newsOverlay?.count) || 6))),
       autoplayEnabled: form.newsOverlay?.autoplayEnabled !== false,
       autoplaySeconds: Math.min(30, Math.max(4, Math.round(Number(form.newsOverlay?.autoplaySeconds) || 7))),
     },
@@ -775,11 +775,11 @@ export function AdminSettingsHomeBanners() {
                 Cantidad
                 <select
                   className={inputClass}
-                  value={form.newsOverlay?.count || 5}
+                  value={form.newsOverlay?.count || 6}
                   disabled={loading || saving || form.newsOverlay?.enabled === false}
                   onChange={(e) => updateNewsOverlay('count', Number(e.target.value))}
                 >
-                  {[3, 4, 5].map((n) => (
+                  {[4, 5, 6, 8].map((n) => (
                     <option key={n} value={n}>
                       Últimas {n}
                     </option>

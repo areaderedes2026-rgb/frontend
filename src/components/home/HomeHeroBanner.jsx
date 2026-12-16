@@ -131,7 +131,7 @@ export function HomeHeroBanner({
   const showHighlights = highlights?.enabled !== false
   const cinematic = showNewsOverlay || showHighlights
   const overlayNews = useMemo(() => {
-    const count = Math.min(5, Math.max(1, Number(newsOverlay?.count) || 5))
+    const count = Math.min(8, Math.max(1, Number(newsOverlay?.count) || 6))
     return (Array.isArray(news) ? news : []).slice(0, count)
   }, [news, newsOverlay?.count])
   const hasNewsCard = showNewsOverlay && (newsLoading || overlayNews.length > 0)
