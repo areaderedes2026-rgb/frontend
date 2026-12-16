@@ -63,14 +63,13 @@ function HighlightCircle({ item, preview = false }) {
   )
 }
 
-export function HomeHeroHighlights({ content, preview = false }) {
+export function HomeHeroHeadline({ content }) {
   const eyebrow = String(content?.eyebrow || '').trim()
   const title = String(content?.title || '').trim()
-  const items = Array.isArray(content?.items) ? content.items : []
-  if (!eyebrow && !title && !items.length) return null
+  if (!eyebrow && !title) return null
 
   return (
-    <div className="mx-auto max-w-4xl text-center">
+    <div className="mx-auto max-w-4xl px-2 text-center">
       {eyebrow ? (
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-white/72 sm:text-xs">
           {eyebrow}
@@ -81,11 +80,35 @@ export function HomeHeroHighlights({ content, preview = false }) {
           {title}
         </h1>
       ) : null}
+    </div>
+  )
+}
+
+export function HomeHeroHighlightCircles({ content, preview = false }) {
+  const items = Array.isArray(content?.items) ? content.items : []
+  if (!items.length) return null
+
+  return (
+    <div className="mx-auto flex max-w-4xl flex-wrap items-start justify-center gap-5 sm:gap-10">
+      {items.map((item) => (
+        <HighlightCircle key={item.id} item={item} preview={preview} />
+      ))}
+    </div>
+  )
+}
+
+export function HomeHeroHighlights({ content, preview = false }) {
+  const eyebrow = String(content?.eyebrow || '').trim()
+  const title = String(content?.title || '').trim()
+  const items = Array.isArray(content?.items) ? content.items : []
+  if (!eyebrow && !title && !items.length) return null
+
+  return (
+    <div className="mx-auto max-w-4xl text-center">
+      <HomeHeroHeadline content={content} />
       {items.length ? (
-        <div className="mt-5 flex flex-wrap items-start justify-center gap-5 sm:mt-6 sm:gap-10">
-          {items.map((item) => (
-            <HighlightCircle key={item.id} item={item} preview={preview} />
-          ))}
+        <div className="mt-5 sm:mt-6">
+          <HomeHeroHighlightCircles content={content} preview={preview} />
         </div>
       ) : null}
     </div>

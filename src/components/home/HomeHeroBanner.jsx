@@ -7,7 +7,7 @@ import {
 import { resolveMediaUrl } from '../../utils/imageUrl.js'
 import { Container } from '../ui/Container.jsx'
 import { buttonBase, buttonVariants } from '../ui/buttonVariants.js'
-import { HomeHeroHighlights } from './HomeHeroHighlights.jsx'
+import { HomeHeroHeadline, HomeHeroHighlightCircles } from './HomeHeroHighlights.jsx'
 import { HomeHeroNewsOverlay } from './HomeHeroNewsOverlay.jsx'
 
 function resolveHref(href, fallback = '/') {
@@ -224,17 +224,13 @@ export function HomeHeroBanner({
 
       <Container
         className={`relative z-10 flex flex-col ${
-          cinematic
-            ? hasNewsCard
-              ? 'justify-between gap-4 sm:gap-5'
-              : 'justify-end gap-4 sm:gap-5'
-            : 'justify-center'
+          cinematic ? 'justify-between gap-3 sm:gap-4' : 'justify-center'
         } ${containerHeightClass}`}
       >
         {cinematic ? (
           <>
             {hasNewsCard ? (
-              <div className="flex flex-1 items-end">
+              <div className="shrink-0">
                 <HomeHeroNewsOverlay
                   items={overlayNews}
                   loading={newsLoading}
@@ -246,7 +242,16 @@ export function HomeHeroBanner({
                 />
               </div>
             ) : null}
-            {showHighlights ? <HomeHeroHighlights content={highlights} preview={preview} /> : null}
+            {showHighlights ? (
+              <div className="flex min-h-0 flex-1 items-center justify-center py-2 sm:py-3">
+                <HomeHeroHeadline content={highlights} />
+              </div>
+            ) : null}
+            {showHighlights ? (
+              <div className="shrink-0">
+                <HomeHeroHighlightCircles content={highlights} preview={preview} />
+              </div>
+            ) : null}
           </>
         ) : (
           <div className={`flex max-w-4xl flex-col ${mobileAlign.box} ${desktopAlign.box} ${mobileAlign.content} ${desktopAlign.content}`.trim()}>
