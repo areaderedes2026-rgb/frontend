@@ -32,23 +32,25 @@ function drivePreviewUrl(url) {
 
 function PdfGlyph() {
   return (
-    <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden>
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
       <path
-        d="M7 3.75h6.2L18.5 9v11.25A1.75 1.75 0 0 1 16.75 22H7.25A1.75 1.75 0 0 1 5.5 20.25V5.5A1.75 1.75 0 0 1 7.25 3.75H7Z"
+        d="M8 4.5h5.2L17.5 8.8V19a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19V6A1.5 1.5 0 0 1 8 4.5Z"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.5"
         strokeLinejoin="round"
       />
+      <path d="M13 4.5V9h4.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ArrowGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden>
       <path
-        d="M13 3.75V9h5.5"
+        d="M5 12h14M13 6l6 6-6 6"
         stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M8.2 16.2V12.6h1.35c.9 0 1.45.5 1.45 1.25s-.55 1.25-1.45 1.25H8.2m1.35 0 1.5 2.1M12.7 12.6v3.6c0 .9.55 1.45 1.45 1.45s1.45-.55 1.45-1.45v-3.6"
-        stroke="currentColor"
-        strokeWidth="1.35"
+        strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -175,35 +177,38 @@ export function NewsDocumentViewer({ attachments = [] }) {
   if (!items.length) return null
 
   return (
-    <section id="documentos-noticia" className="mt-8 scroll-mt-24 sm:mt-9 sm:scroll-mt-28">
-      <div className="rounded-2xl border border-[#ddd7ca] bg-[#fcfcfa] p-4 shadow-sm sm:p-6">
-        <h2 className="news-editorial-section-label text-[#4b505a]">Folleto y documentos</h2>
-        <ul className="mt-4 space-y-3">
+    <section id="documentos-noticia" className="mt-8 scroll-mt-24 sm:mt-10 sm:scroll-mt-28">
+      <div className="border-y border-slate-200/90 py-5 sm:py-6">
+        <h2 className="news-editorial-section-label text-slate-400">Documento</h2>
+        <ul className="mt-1 divide-y divide-slate-100">
           {items.map((file, index) => {
             const label = String(file.label || '').trim() || 'Folleto'
+            const kind = isDriveUrl(file.url) ? 'Google Drive' : 'PDF'
             return (
               <li key={`${file.url}-${index}`}>
-                <article className="flex flex-col gap-4 rounded-2xl border border-[#ddd7ca] bg-white p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
-                  <div
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-700 text-white shadow-sm"
+                <button
+                  type="button"
+                  onClick={() => setOpenFile(file)}
+                  aria-label={`Ver ${label}`}
+                  className="group flex min-h-14 w-full items-center gap-3.5 py-3.5 text-left transition sm:gap-4 sm:py-4"
+                >
+                  <span
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition group-hover:border-sky-200 group-hover:text-sky-800"
                     aria-hidden
                   >
                     <PdfGlyph />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-base font-semibold leading-snug text-slate-900">{label}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-500">
-                      Documento adjunto. Tocá el botón para verlo.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setOpenFile(file)}
-                    className="inline-flex min-h-12 w-full shrink-0 items-center justify-center rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white transition hover:bg-sky-800 sm:min-h-11 sm:w-auto"
-                  >
-                    Ver folleto
-                  </button>
-                </article>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-medium tracking-tight text-slate-900 sm:text-base">
+                      {label}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-400">{kind}</span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-800 transition group-hover:text-[#0f1319]">
+                    Ver
+                    <ArrowGlyph />
+                  </span>
+                </button>
               </li>
             )
           })}

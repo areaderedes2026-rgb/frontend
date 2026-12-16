@@ -388,9 +388,10 @@ function NewsDetailContent({ id }) {
               {attachments.length > 0 ? (
                 <a
                   href="#documentos-noticia"
-                  className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white transition hover:bg-sky-800"
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-sky-800 transition hover:text-[#0f1319]"
                 >
                   Ver folleto
+                  <span aria-hidden>↓</span>
                 </a>
               ) : null}
               </header>
