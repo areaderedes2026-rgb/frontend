@@ -52,6 +52,9 @@ function Spinner() {
 export function PdfUploadField({
   label = 'Documento PDF',
   helpText = 'PDF · máx. 10 MB. Se abrirá en una pestaña nueva en el sitio público.',
+  emptyText = 'Subí el PDF de proyectos o pegá una URL directa.',
+  urlPlaceholder = 'https://ejemplo.com/proyectos.pdf',
+  folder,
   value,
   onChange,
   disabled = false,
@@ -96,7 +99,7 @@ export function PdfUploadField({
     setError('')
     setBusyState(true)
     try {
-      const next = await uploadMediaPdf(file)
+      const next = await uploadMediaPdf(file, folder)
       onChange(next)
       notify('success', 'PDF cargado correctamente.')
     } catch (e) {
@@ -161,7 +164,9 @@ export function PdfUploadField({
         ) : hasFile ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wide text-sky-800">PDF cargado</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-sky-800">
+                {/drive\.google\.com/i.test(String(value || '')) ? 'Enlace cargado' : 'PDF cargado'}
+              </p>
               <p className="mt-1 truncate text-sm font-medium text-slate-800">
                 {shortPdfLabel(value)}
               </p>
@@ -199,7 +204,7 @@ export function PdfUploadField({
               📄
             </span>
             <p className="text-sm font-medium text-slate-700">
-              Subí el PDF de proyectos o pegá una URL directa.
+              {emptyText}
             </p>
             <button
               type="button"
@@ -231,7 +236,7 @@ export function PdfUploadField({
         <input
           type="url"
           inputMode="url"
-          placeholder="https://ejemplo.com/proyectos.pdf"
+          placeholder={urlPlaceholder}
           className={`${inputClass} min-w-0`}
           value={remoteUrl}
           disabled={!isInteractive}

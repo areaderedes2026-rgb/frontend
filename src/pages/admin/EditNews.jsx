@@ -16,6 +16,11 @@ import {
   textareaClass,
 } from '../../components/ui/formStyles.js'
 import { NewsImageFields } from '../../components/admin/NewsImageFields.jsx'
+import {
+  NewsAttachmentsFields,
+  normalizeNewsAttachments,
+  serializeNewsAttachments,
+} from '../../components/admin/NewsAttachmentsFields.jsx'
 import { NewsCategoryField } from '../../components/admin/NewsCategoryField.jsx'
 import { isApiConfigured } from '../../utils/apiConfig.js'
 import { ROUTES } from '../../utils/constants.js'
@@ -55,6 +60,7 @@ function EditNewsForm({ id }) {
   const [mockCategoryName, setMockCategoryName] = useState('General')
   const [imageUrl, setImageUrl] = useState(null)
   const [galleryUrls, setGalleryUrls] = useState([])
+  const [attachments, setAttachments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -78,6 +84,7 @@ function EditNewsForm({ id }) {
     setMockCategoryName(data.category || 'General')
     setImageUrl(data.imageUrl ?? null)
     setGalleryUrls(Array.isArray(data.galleryUrls) ? data.galleryUrls : [])
+    setAttachments(normalizeNewsAttachments(data.attachments))
     setNewsUpdatedAt(data.updatedAt || null)
   }, [id])
 
@@ -91,6 +98,7 @@ function EditNewsForm({ id }) {
         body: body.trim(),
         imageUrl,
         galleryUrls,
+        attachments: serializeNewsAttachments(attachments),
       }
       if (isApiConfigured()) {
         if (categoryId) payload.categoryId = Number(categoryId)
@@ -99,7 +107,7 @@ function EditNewsForm({ id }) {
       }
       return payload
     },
-    [body, categoryId, galleryUrls, imageUrl, mockCategoryName, newsUpdatedAt, summary, title],
+    [attachments, body, categoryId, galleryUrls, imageUrl, mockCategoryName, newsUpdatedAt, summary, title],
   )
 
   const persistContent = useCallback(
@@ -291,8 +299,8 @@ function EditNewsForm({ id }) {
           <>
             Vas a eliminar{' '}
             <span className="font-semibold text-slate-800">«{displayTitle}»</span>. Se
-            borrará la noticia en el servidor, las filas de galería en la base de datos y
-            las imágenes en Cloudinary cuando correspondan. Esta acción no se puede
+            borrará la noticia en el servidor, la galería, los documentos adjuntos y
+            los archivos en Cloudinary cuando correspondan. Esta acción no se puede
             deshacer.
           </>
         }
@@ -423,6 +431,17 @@ function EditNewsForm({ id }) {
             </AdminFormSection>
           </div>
 
+          <AdminFormSection
+            title="Documentos"
+            description="Folleto u otros archivos. Subí un PDF o pegá un enlace de Google Drive. En la noticia pública aparece un botón para abrirlos."
+          >
+            <NewsAttachmentsFields
+              attachments={attachments}
+              onChange={setAttachments}
+              disabled={busy}
+            />
+          </AdminFormSection>
+
           <div className="flex flex-col-reverse gap-3 border-t border-slate-200/80 pt-6 sm:flex-row sm:items-center sm:justify-end">
             <button
               type="button"
@@ -447,7 +466,7 @@ function EditNewsForm({ id }) {
 
         <AdminFormSection
           title="Zona de peligro"
-          description="Eliminá la noticia del servidor y del almacenamiento de imágenes cuando corresponda. No se puede deshacer."
+          description="Eliminá la noticia del servidor y del almacenamiento (imágenes y PDFs) cuando corresponda. No se puede deshacer."
           className="mt-8 border-red-200/60 bg-linear-to-b from-white to-red-50/40"
         >
           <button

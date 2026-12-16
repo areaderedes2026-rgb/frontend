@@ -40,7 +40,7 @@ export async function uploadMediaImage(file, kind = 'gallery') {
 }
 
 /** Sube un PDF al servidor (staff). Devuelve URL pública estable. */
-export async function uploadMediaPdf(file) {
+export async function uploadMediaPdf(file, folder) {
   const base = getApiBase()
   if (!base) {
     throw new Error('Configurá VITE_API_URL para subir documentos.')
@@ -50,6 +50,7 @@ export async function uploadMediaPdf(file) {
   }
   const form = new FormData()
   form.append('file', file)
+  if (folder) form.append('folder', folder)
   const res = await fetch(`${base}/api/upload/pdf`, {
     method: 'POST',
     headers: getAuthHeaders(),

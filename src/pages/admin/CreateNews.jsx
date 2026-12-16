@@ -10,6 +10,7 @@ import {
   textareaClass,
 } from '../../components/ui/formStyles.js'
 import { NewsImageFields } from '../../components/admin/NewsImageFields.jsx'
+import { NewsAttachmentsFields, serializeNewsAttachments } from '../../components/admin/NewsAttachmentsFields.jsx'
 import { NewsCategoryField } from '../../components/admin/NewsCategoryField.jsx'
 import { isApiConfigured } from '../../utils/apiConfig.js'
 import { ROUTES } from '../../utils/constants.js'
@@ -43,6 +44,7 @@ export function CreateNews() {
   const [mockCategoryName, setMockCategoryName] = useState('General')
   const [imageUrl, setImageUrl] = useState(null)
   const [galleryUrls, setGalleryUrls] = useState([])
+  const [attachments, setAttachments] = useState([])
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
   const dismissToast = useCallback(() => setToast(null), [])
@@ -65,6 +67,7 @@ export function CreateNews() {
         body: body.trim(),
         imageUrl,
         galleryUrls,
+        attachments: serializeNewsAttachments(attachments),
         slug: title
           .toLowerCase()
           .normalize('NFD')
@@ -235,6 +238,17 @@ export function CreateNews() {
               </label>
             </AdminFormSection>
           </div>
+
+          <AdminFormSection
+            title="Documentos"
+            description="Folleto u otros archivos. Subí un PDF o pegá un enlace de Google Drive. En la noticia pública aparece un botón para abrirlos."
+          >
+            <NewsAttachmentsFields
+              attachments={attachments}
+              onChange={setAttachments}
+              disabled={saving}
+            />
+          </AdminFormSection>
 
           <div className="flex flex-col-reverse gap-3 border-t border-slate-200/80 pt-6 sm:flex-row sm:items-center sm:justify-end">
             <button

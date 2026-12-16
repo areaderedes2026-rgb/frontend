@@ -36,6 +36,7 @@ Los vecinos pueden dirigir consultas a la Secretaría de Obras Públicas en el h
     category: 'Obras',
     imageUrl: null,
     galleryUrls: [],
+    attachments: [],
   },
   {
     id: '2',
@@ -52,6 +53,7 @@ Para más información, comunicarse con el área de Epidemiología municipal.`,
     category: 'Salud',
     imageUrl: null,
     galleryUrls: [],
+    attachments: [],
   },
   {
     id: '3',
@@ -68,6 +70,7 @@ Las fechas de inicio se publicarán en la página oficial y redes sociales de la
     category: 'Cultura',
     imageUrl: null,
     galleryUrls: [],
+    attachments: [],
   },
   {
     id: '4',
@@ -82,6 +85,7 @@ Entre los temas se incluyen dictámenes de comisiones y consultas vecinales. La 
     category: 'Institucional',
     imageUrl: null,
     galleryUrls: [],
+    attachments: [],
   },
   {
     id: '5',
@@ -96,6 +100,7 @@ Se solicita a los vecinos respetar los horarios de salida de contenedores y cons
     category: 'Medio ambiente',
     imageUrl: null,
     galleryUrls: [],
+    attachments: [],
   },
   {
     id: '6',
@@ -110,6 +115,7 @@ Se destacó el trabajo de entrenadores y familias en la organización de los eve
     category: 'Deportes',
     imageUrl: null,
     galleryUrls: [],
+    attachments: [],
   },
 ]
 
@@ -120,6 +126,7 @@ function withDefaultStats(news) {
   const shares = current.shares || {}
   return {
     ...news,
+    attachments: Array.isArray(news?.attachments) ? news.attachments : [],
     stats: {
       views: Number(current.views || 0),
       shares: {
@@ -290,6 +297,7 @@ export async function createNews(payload) {
     publishedAt: new Date().toISOString(),
     imageUrl: payload.imageUrl ?? null,
     galleryUrls: Array.isArray(payload.galleryUrls) ? payload.galleryUrls : [],
+    attachments: Array.isArray(payload.attachments) ? payload.attachments : [],
   }
   mockStore = [created, ...mockStore]
   return created

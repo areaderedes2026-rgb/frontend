@@ -266,6 +266,9 @@ function NewsDetailContent({ id }) {
   }
 
   const gallery = Array.isArray(item.galleryUrls) ? item.galleryUrls : []
+  const attachments = Array.isArray(item.attachments)
+    ? item.attachments.filter((a) => String(a?.url || '').trim())
+    : []
   const reading = readingMinutes(item)
   const publishedHour = item.publishedAt
     ? new Date(item.publishedAt).toLocaleTimeString('es-AR', {
@@ -408,6 +411,43 @@ function NewsDetailContent({ id }) {
                 </div>
               </div>
             </RevealOnScroll>
+
+            {attachments.length > 0 ? (
+              <RevealOnScroll variant="newsCardSlow" delayMs={160}>
+                <div className="mt-9 rounded-2xl border border-[#ddd7ca] bg-[#fcfcfa] p-5 shadow-sm sm:p-6">
+                  <h2 className="news-editorial-section-label text-[#4b505a]">Documentos</h2>
+                  <ul className="mt-4 space-y-3">
+                    {attachments.map((file, i) => {
+                      const href = String(file.url || '').trim()
+                      const label = String(file.label || '').trim() || 'Ver documento'
+                      const isDrive = /drive\.google\.com/i.test(href)
+                      return (
+                        <li key={`${href}-${i}`}>
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group flex items-center justify-between gap-3 rounded-xl border border-[#ddd7ca] bg-white px-4 py-3.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md"
+                          >
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold text-slate-900">
+                                {label}
+                              </span>
+                              <span className="mt-0.5 block text-xs text-slate-500">
+                                {isDrive ? 'Abre el enlace de Drive' : 'Abre el PDF en una pestaña nueva'}
+                              </span>
+                            </span>
+                            <span className="shrink-0 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white group-hover:bg-sky-800">
+                              Ver
+                            </span>
+                          </a>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              </RevealOnScroll>
+            ) : null}
 
             {gallery.length > 0 ? (
               <RevealOnScroll variant="newsCardSlow" delayMs={190}>
