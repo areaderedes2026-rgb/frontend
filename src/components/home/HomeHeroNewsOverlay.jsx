@@ -151,16 +151,6 @@ export function HomeHeroNewsOverlay({
     }
   }
 
-  const gridClass =
-    {
-      1: 'grid-cols-1',
-      2: 'grid-cols-2',
-      3: 'grid-cols-3',
-      4: 'grid-cols-4',
-      5: 'grid-cols-5',
-      6: 'grid-cols-6',
-    }[pageSize] || 'grid-cols-1'
-
   if (loading && !visible.length) {
     return (
       <div
@@ -168,7 +158,14 @@ export function HomeHeroNewsOverlay({
         aria-busy="true"
         aria-label="Cargando noticias"
       >
-        <div className={`grid gap-3 ${gridClass}`}>
+        <div
+          className="mx-auto grid w-fit max-w-full justify-center gap-3"
+          style={{
+            gridTemplateColumns: single
+              ? 'minmax(0, 24rem)'
+              : `repeat(${pageSize}, minmax(11rem, 17.5rem))`,
+          }}
+        >
           {Array.from({ length: pageSize }).map((_, i) => (
             <div key={i} className="overflow-hidden rounded-2xl border border-white/12 bg-white/10">
               <div className="aspect-[16/10] animate-pulse bg-white/10" />
@@ -185,9 +182,15 @@ export function HomeHeroNewsOverlay({
 
   if (!visible.length) return null
 
+  const columnsStyle = {
+    gridTemplateColumns: single
+      ? 'minmax(0, 24rem)'
+      : `repeat(${visible.length}, minmax(11rem, 17.5rem))`,
+  }
+
   return (
     <div
-      className={`relative mx-auto w-full ${single ? 'max-w-md px-8' : 'max-w-none md:px-12'}`}
+      className="relative mx-auto w-full"
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onClickCapture={(event) => {
@@ -197,6 +200,7 @@ export function HomeHeroNewsOverlay({
         swiped.current = false
       }}
     >
+      <div className={`relative mx-auto ${single ? 'max-w-md px-8' : 'w-fit max-w-full px-9'}`}>
       {canCycle ? (
         <>
           <button
@@ -218,7 +222,11 @@ export function HomeHeroNewsOverlay({
         </>
       ) : null}
 
-      <div className={`grid items-stretch gap-3 ${gridClass}`} aria-live="polite">
+      <div
+        className="grid w-full items-stretch justify-center gap-3"
+        style={columnsStyle}
+        aria-live="polite"
+      >
         {visible.map((item, i) => (
           <NewsCard
             key={`${item.id}-${i}`}
@@ -227,6 +235,7 @@ export function HomeHeroNewsOverlay({
             dense={pageSize >= 5}
           />
         ))}
+      </div>
       </div>
 
       <div className="mt-2.5 flex flex-col items-center gap-1.5 sm:mt-3">

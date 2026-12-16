@@ -244,12 +244,12 @@ export function HomeHeroBanner({
             ) : null}
             {showHighlights ? (
               <div className="flex min-h-0 flex-1 items-center justify-center py-2 sm:py-3">
-                <HomeHeroHeadline content={highlights} />
+                <HomeHeroHighlightCircles content={highlights} preview={preview} />
               </div>
             ) : null}
             {showHighlights ? (
               <div className="shrink-0">
-                <HomeHeroHighlightCircles content={highlights} preview={preview} />
+                <HomeHeroHeadline content={highlights} />
               </div>
             ) : null}
           </>
