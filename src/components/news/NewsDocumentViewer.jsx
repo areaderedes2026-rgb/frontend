@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { resolveMediaUrl } from '../../utils/imageUrl.js'
+import { PdfFitViewer } from './PdfFitViewer.jsx'
 
 function driveFileId(url) {
   const raw = String(url || '').trim()
@@ -23,15 +24,10 @@ function openUrlFor(url) {
   return href
 }
 
-function embedUrlFor(url) {
+function drivePreviewUrl(url) {
   const href = resolveMediaUrl(url) || String(url || '').trim()
-  if (!href) return ''
-  if (isDriveUrl(href)) {
-    const id = driveFileId(href)
-    return id ? `https://drive.google.com/file/d/${id}/preview` : href
-  }
-  const joiner = href.includes('#') ? '&' : '#'
-  return `${href}${joiner}toolbar=1&navpanes=0`
+  const id = driveFileId(href)
+  return id ? `https://drive.google.com/file/d/${id}/preview` : href
 }
 
 function PdfGlyph() {
@@ -97,34 +93,37 @@ function DocumentPreviewDialog({ file, onClose }) {
   const titleId = useId()
   const label = String(file?.label || '').trim() || 'Folleto'
   const href = openUrlFor(file?.url)
-  const embedSrc = embedUrlFor(file?.url)
+  const drive = isDriveUrl(file?.url)
 
   useEffect(() => {
-    const prev = document.body.style.overflow
+    const prevBody = document.body.style.overflow
+    const prevHtml = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
     function onKey(e) {
       if (e.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => {
-      document.body.style.overflow = prev
+      document.body.style.overflow = prevBody
+      document.documentElement.style.overflow = prevHtml
       document.removeEventListener('keydown', onKey)
     }
   }, [onClose])
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0f1319]/80 p-0 backdrop-blur-[2px] sm:items-center sm:p-5"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-[#0f1319]/80 sm:items-center sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
       onClick={onClose}
     >
       <div
-        className="flex h-[min(100dvh,100%)] w-full max-w-5xl flex-col overflow-hidden bg-[#fcfcfa] shadow-2xl sm:h-[min(92dvh,56rem)] sm:rounded-2xl"
+        className="flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden bg-[#fcfcfa] sm:h-[min(92dvh,56rem)] sm:max-w-5xl sm:rounded-2xl sm:shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center gap-3 border-b border-[#ddd7ca] bg-white px-4 py-3 sm:px-5">
+        <div className="flex shrink-0 items-center gap-2 border-b border-[#ddd7ca] bg-white px-3 py-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] sm:gap-3 sm:px-5 sm:py-3 sm:pt-3">
           <p
             id={titleId}
             className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 sm:text-base"
@@ -150,13 +149,17 @@ function DocumentPreviewDialog({ file, onClose }) {
             <CloseGlyph />
           </button>
         </div>
-        <div className="min-h-0 flex-1 bg-slate-100">
-          <iframe
-            title={label}
-            src={embedSrc}
-            className="block h-full w-full border-0 bg-white"
-            allow="fullscreen"
-          />
+        <div className="min-h-0 min-w-0 flex-1 overflow-hidden bg-slate-200">
+          {drive ? (
+            <iframe
+              title={label}
+              src={drivePreviewUrl(file.url)}
+              className="block h-full w-full max-w-full border-0 bg-white"
+              allow="fullscreen"
+            />
+          ) : (
+            <PdfFitViewer url={href} fallbackHref={href} title={label} />
+          )}
         </div>
       </div>
     </div>
