@@ -68,7 +68,7 @@ export function HomeNewsSection({ news = [], loading = false }) {
 
   if (loading && !sorted.length) {
     return (
-      <section id="noticias" className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20">
+      <section id="noticias" className="city-section">
         <Container>
           <div className="h-12 w-64 rounded-xl bg-[#EEF0EA]" />
           <div className="mt-8 grid gap-[18px] min-[1200px]:grid-cols-[1.6fr_1fr]">
@@ -89,7 +89,7 @@ export function HomeNewsSection({ news = [], loading = false }) {
   return (
     <section
       id="noticias"
-      className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20"
+      className="city-section"
       aria-labelledby="titulo-noticias-inicio"
     >
       <Container>

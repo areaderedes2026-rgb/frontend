@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { RevealOnScroll } from '../../components/home/RevealOnScroll.jsx'
 import { Container } from '../../components/ui/Container.jsx'
 import { PageListHeroHeader } from '../../components/shared/PageListHeroHeader.jsx'
-import { InteractiveMap } from '../../components/map/InteractiveMap.jsx'
+import { LazyInteractiveMap } from '../../components/map/LazyInteractiveMap.jsx'
 import { BentoGrid } from '../../components/discover/BentoGrid.jsx'
 import { DEFAULT_TOURISM_PAGE_CONTENT } from '../../data/tourismPageContent.js'
 import {
@@ -186,7 +186,7 @@ export function Turismo() {
           <h2 className="font-display text-[28px] font-bold text-city-ink min-[1200px]:text-[36px]">Mapa turístico</h2>
           <p className="mt-2 text-sm text-city-muted">Capas Turismo, Gastronomía y Hospedajes.</p>
           <div className="mt-5 overflow-hidden rounded-[28px]">
-            <InteractiveMap
+            <LazyInteractiveMap
               variant="embed"
               places={mapData.places}
               categories={mapData.categories}

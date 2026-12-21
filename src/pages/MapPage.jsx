@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { InteractiveMap } from '../components/map/InteractiveMap.jsx'
+import { LazyInteractiveMap } from '../components/map/LazyInteractiveMap.jsx'
 import { fetchPublicWorks } from '../services/worksService.js'
 import { fetchPublicEvents } from '../services/eventsService.js'
 import { useGuideMapData } from '../hooks/useGuideMapData.js'
@@ -29,7 +29,7 @@ export function MapPage() {
   const categories = useMemo(() => mapData.categories || [], [mapData.categories])
 
   return (
-    <InteractiveMap
+    <LazyInteractiveMap
       variant="full"
       places={mapData.places || []}
       categories={categories}

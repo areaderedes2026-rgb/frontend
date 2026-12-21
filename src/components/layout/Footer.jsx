@@ -1,136 +1,229 @@
 import { Link } from 'react-router-dom'
+import { useRadio } from '../../context/radioContext.js'
 import { useFdcPublic } from '../../hooks/useFdcPublic.js'
-import { APP_NAME, ROUTES } from '../../utils/constants.js'
+import { APP_NAME, MUNICIPAL_WHATSAPP, ROUTES, SOCIAL_LINKS } from '../../utils/constants.js'
 import { Container } from '../ui/Container.jsx'
+
+function SocialPill({ href, label, children }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={label}
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/14 text-[13px] font-bold uppercase text-white/85 transition hover:border-white/40 hover:bg-white/8 hover:text-white"
+    >
+      {children}
+    </a>
+  )
+}
+
+function FooterLink({ to, children }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex min-h-11 items-center text-[15px] text-white/78 transition hover:text-white"
+    >
+      {children}
+    </Link>
+  )
+}
+
+function FooterRadio() {
+  const { label, subtitle, toggle, playing, connecting } = useRadio()
+  return (
+    <button
+      type="button"
+      onClick={() => toggle()}
+      className="mt-4 flex w-full max-w-[280px] items-center gap-3 rounded-full bg-white/8 px-3 py-2 text-left ring-1 ring-white/10 transition hover:bg-white/12"
+      aria-label={playing ? 'Pausar radio en vivo' : 'Escuchar la radio en vivo'}
+    >
+      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-city-ink">
+        {playing || connecting ? (
+          <span className="h-3.5 w-3.5 rounded-sm bg-city-ink" aria-hidden />
+        ) : (
+          <span
+            className="ml-0.5 h-0 w-0 border-y-[7px] border-l-[12px] border-y-transparent border-l-city-ink"
+            aria-hidden
+          />
+        )}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[15px] font-bold text-white">{label}</span>
+        <span className="block truncate text-[13px] text-white/55">
+          {connecting ? 'Conectando…' : playing ? 'En vivo ahora' : subtitle || 'Escuchá la radio en vivo'}
+        </span>
+      </span>
+    </button>
+  )
+}
 
 export function Footer() {
   const year = new Date().getFullYear()
   const { isPublic: fdcPublic } = useFdcPublic()
-  return (
-    <footer className="relative mt-auto overflow-hidden bg-[#171b22] text-white">
-      <div className="absolute inset-x-0 top-0 h-24 bg-slate-50" aria-hidden />
-      <svg
-        className="relative z-0 -mb-px block h-24 w-full text-[#171b22] sm:h-28 lg:h-32"
-        viewBox="0 0 1440 160"
-        preserveAspectRatio="none"
-        aria-hidden
-      >
-        <path
-          fill="currentColor"
-          d="M0 52L48 56C96 60 192 68 288 66C384 64 480 52 576 58C672 64 768 88 864 88C960 88 1056 64 1152 56C1248 48 1344 56 1392 60L1440 64V160H0V52Z"
-        />
-      </svg>
+  const waHref = `https://wa.me/${MUNICIPAL_WHATSAPP.phone}`
 
-      <Container className="relative z-10 pt-8 pb-8 sm:pt-10 sm:pb-10">
-        <div className="grid gap-8 text-center sm:grid-cols-2 sm:text-left lg:grid-cols-3 lg:gap-12">
-          <div className="space-y-3">
-            <p className="text-lg font-semibold tracking-tight text-white">{APP_NAME}</p>
-            <p className="mx-auto max-w-sm text-sm leading-relaxed text-white/82 sm:mx-0">
-              Gobierno local al servicio de la comunidad. Información oficial y
-              canales de atención al vecino.
-            </p>
-          </div>
+  return (
+    <footer className="relative mt-auto overflow-hidden bg-[#071018] text-white">
+      <Container className="relative z-10 pt-12 pb-8 min-[768px]:pt-16 min-[1200px]:pt-20">
+        <div className="grid gap-10 min-[1024px]:grid-cols-[minmax(220px,0.9fr)_repeat(4,minmax(0,1fr))] min-[1024px]:gap-8">
           <div>
-            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
-              Enlaces
+            <div className="flex items-center gap-3">
+              <img src="/favicon.png?v=2" alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />
+              <div>
+                <p className="font-display text-[18px] font-bold leading-tight">{APP_NAME}</p>
+                <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+                  Tucumán · Argentina
+                </p>
+              </div>
+            </div>
+            <p className="mt-4 max-w-sm text-[14px] leading-relaxed text-white/62">
+              Portal oficial. Atención al público de lunes a viernes en el edificio municipal.
             </p>
-            <ul className="space-y-2.5 text-sm">
+            <div className="mt-5 flex flex-wrap gap-2">
+              <SocialPill href={SOCIAL_LINKS.facebook} label="Facebook de la Municipalidad de Trancas">
+                f
+              </SocialPill>
+              <SocialPill href={SOCIAL_LINKS.instagram} label="Instagram de la Municipalidad de Trancas">
+                ig
+              </SocialPill>
+              <SocialPill href={SOCIAL_LINKS.youtube} label="YouTube de la Municipalidad de Trancas">
+                yt
+              </SocialPill>
+              <SocialPill href={waHref} label="WhatsApp oficial de la Municipalidad de Trancas">
+                wa
+              </SocialPill>
+            </div>
+            <FooterRadio />
+          </div>
+
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/45">Municipio</p>
+            <ul className="mt-3 space-y-0.5">
               <li>
-                <Link
-                  to="/news"
-                  className="text-white/88 transition-colors hover:text-white"
-                >
-                  Noticias
-                </Link>
+                <FooterLink to={ROUTES.governmentIntendencia}>Gobierno</FooterLink>
               </li>
               <li>
-                <Link
-                  to="/services"
-                  className="text-white/88 transition-colors hover:text-white"
-                >
-                  Trámites y servicios
-                </Link>
+                <FooterLink to={ROUTES.areas}>Áreas municipales</FooterLink>
               </li>
               <li>
-                <Link
-                  to="/areas"
-                  className="text-white/88 transition-colors hover:text-white"
-                >
-                  Áreas municipales
-                </Link>
+                <FooterLink to={ROUTES.news}>Noticias</FooterLink>
+              </li>
+              <li>
+                <FooterLink to={ROUTES.atencionCiudadano}>Atención al vecino</FooterLink>
               </li>
               {fdcPublic ? (
                 <li>
-                  <Link
-                    to={ROUTES.fiestaDelCaballo}
-                    className="text-white/88 transition-colors hover:text-white"
-                  >
-                    Fiesta del Caballo
-                  </Link>
+                  <FooterLink to={ROUTES.fiestaDelCaballo}>Fiesta del Caballo</FooterLink>
                 </li>
               ) : null}
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/45">Ciudad</p>
+            <ul className="mt-3 space-y-0.5">
               <li>
-                <Link
-                  to={ROUTES.ofertaAcademica}
-                  className="text-white/88 transition-colors hover:text-white"
-                >
-                  Oferta académica
-                </Link>
+                <FooterLink to="/#tu-barrio">Tu barrio</FooterLink>
               </li>
               <li>
-                <Link
-                  to={ROUTES.catalogoGastronomico}
-                  className="text-white/88 transition-colors hover:text-white"
-                >
-                  Gastronomía
-                </Link>
+                <FooterLink to={ROUTES.works}>Obras en marcha</FooterLink>
               </li>
               <li>
-                <Link
-                  to={ROUTES.catalogoHospedajes}
-                  className="text-white/88 transition-colors hover:text-white"
-                >
-                  Hospedajes
-                </Link>
+                <FooterLink to={ROUTES.map}>Mapa</FooterLink>
               </li>
               <li>
-                <Link
-                  to={ROUTES.atencionCiudadano}
-                  className="text-white/88 transition-colors hover:text-white"
-                >
-                  Atención al ciudadano
-                </Link>
+                <FooterLink to={ROUTES.events}>Agenda</FooterLink>
               </li>
             </ul>
           </div>
+
           <div>
-            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
-              Legal
-            </p>
-            <p className="text-sm leading-relaxed text-white/82">
-              Los contenidos de este sitio son de carácter informativo. Para
-              requisitos legales consultá las resoluciones publicadas en el boletín
-              oficial.
-            </p>
-            <p className="mt-4 text-xs text-white/70">
-              <Link
-                to="/admin/login"
-                className="transition-colors hover:text-white"
-              >
-                Área interna
-              </Link>
-            </p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/45">Servicios</p>
+            <ul className="mt-3 space-y-0.5">
+              <li>
+                <FooterLink to={ROUTES.services}>Trámites y servicios</FooterLink>
+              </li>
+              <li>
+                <FooterLink to={ROUTES.participa}>Participá</FooterLink>
+              </li>
+              <li>
+                <FooterLink to={ROUTES.turismo}>Turismo</FooterLink>
+              </li>
+              <li>
+                <FooterLink to={ROUTES.turismoGastronomia}>Gastronomía y hospedajes</FooterLink>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/45">Contacto</p>
+            <ul className="mt-3 space-y-0.5">
+              <li>
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center text-[15px] text-white/78 hover:text-white"
+                >
+                  WhatsApp oficial
+                </a>
+              </li>
+              <li>
+                <FooterLink to="/#emergencias">Emergencias</FooterLink>
+              </li>
+              <li>
+                <FooterLink to={ROUTES.news}>Prensa</FooterLink>
+              </li>
+              <li>
+                <FooterLink to={ROUTES.map}>Cómo llegar</FooterLink>
+              </li>
+            </ul>
           </div>
         </div>
+
+        <p className="mt-12 font-display text-[clamp(3.4rem,8vw,9.5rem)] font-bold leading-[0.85] tracking-[-0.06em] text-white">
+          Trancas<span className="text-city-blue">.</span>
+        </p>
       </Container>
-      <div className="relative z-10 border-t border-white/10 bg-[#141922]">
-        <Container className="flex flex-col gap-1 py-5 text-center text-xs text-white/78 sm:flex-row sm:justify-between sm:text-left">
-          <span>
+
+      <div className="relative z-10 border-t border-white/10">
+        <Container className="flex flex-col gap-3 py-5 text-[13px] text-white/55 min-[768px]:flex-row min-[768px]:items-center min-[768px]:justify-between">
+          <p>
             © {year} {APP_NAME}
-          </span>
-          <span className="hidden sm:inline">Trancas, Tucumán</span>
+          </p>
+          <nav aria-label="Enlaces legales" className="flex flex-wrap gap-x-3 gap-y-1">
+            <Link to="/accesibilidad" className="min-h-11 inline-flex items-center hover:text-white">
+              Accesibilidad
+            </Link>
+            <span aria-hidden className="hidden items-center min-[768px]:inline-flex">
+              ·
+            </span>
+            <Link to="/privacidad" className="min-h-11 inline-flex items-center hover:text-white">
+              Privacidad
+            </Link>
+            <span aria-hidden className="hidden items-center min-[768px]:inline-flex">
+              ·
+            </span>
+            <Link to="/terminos" className="min-h-11 inline-flex items-center hover:text-white">
+              Términos
+            </Link>
+            <span aria-hidden className="hidden items-center min-[768px]:inline-flex">
+              ·
+            </span>
+            <Link to="/mapa-del-sitio" className="min-h-11 inline-flex items-center hover:text-white">
+              Mapa del sitio
+            </Link>
+          </nav>
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center justify-start text-white/78 hover:text-white min-[768px]:justify-end"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            ↑ Volver arriba
+          </button>
         </Container>
       </div>
     </footer>
-  ) 
-}   
+  )
+}

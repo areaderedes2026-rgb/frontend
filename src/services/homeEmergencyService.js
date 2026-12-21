@@ -26,6 +26,7 @@ export function mapHomeEmergencyContent(value) {
     showTitle: normalizeHeroToggle(value.showTitle, true),
     showSubtitle: normalizeHeroToggle(value.showSubtitle, true),
     numbers: Array.isArray(value.numbers) ? value.numbers : [],
+    whatsapp: value.whatsapp && typeof value.whatsapp === 'object' ? value.whatsapp : {},
     updatedAt: value.updatedAt || null,
   }
 }
@@ -33,7 +34,10 @@ export function mapHomeEmergencyContent(value) {
 export async function fetchHomeEmergencyContent() {
   const b = base()
   if (!b) return mergeHomeEmergencyContent(DEFAULT_HOME_EMERGENCY_CONTENT, {})
-  const res = await fetch(`${b}/api/home-emergency`)
+  const ac = new AbortController()
+  const t = setTimeout(() => ac.abort(), 8000)
+  const res = await fetch(`${b}/api/home-emergency`, { signal: ac.signal })
+  clearTimeout(t)
   if (!res.ok) {
     throw new Error((await apiErrorMessage(res)) || 'No se pudo cargar los números de emergencia.')
   }

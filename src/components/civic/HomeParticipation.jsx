@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { SectionHeader } from '../city/SectionHeader.jsx'
 import { Container } from '../ui/Container.jsx'
@@ -7,7 +7,9 @@ import { fetchCivicHome } from '../../services/civicService.js'
 import { PollCard } from './PollCard.jsx'
 import { ReportCTA } from './ReportCTA.jsx'
 import { ReportTracker } from './ReportTracker.jsx'
-import { ReportWizard } from './ReportWizard.jsx'
+const ReportWizard = lazy(() =>
+  import('./ReportWizard.jsx').then((m) => ({ default: m.ReportWizard })),
+)
 
 export function HomeParticipation() {
   const [params, setParams] = useSearchParams()
@@ -39,7 +41,7 @@ export function HomeParticipation() {
   }
 
   return (
-    <section id="participa" className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20" aria-labelledby="titulo-participa-inicio">
+    <section id="participa" className="city-section" aria-labelledby="titulo-participa-inicio">
       <Container>
         <SectionHeader
           titleId="titulo-participa-inicio"
@@ -81,23 +83,27 @@ export function HomeParticipation() {
           </div>
         ) : null}
       </Container>
-      <ReportWizard
-        open={open}
-        initialCategory={category}
-        categories={data.allCategories?.length ? data.allCategories : data.categories}
-        onClose={() => {
-          setOpen(false)
-          if (params.get('reporte')) {
-            params.delete('reporte')
-            params.delete('categoria')
-            setParams(params, { replace: true })
-          }
-        }}
-        onTrack={(code) => {
-          setOpen(false)
-          setTrackCode(code)
-        }}
-      />
+      {open ? (
+        <Suspense fallback={null}>
+          <ReportWizard
+            open={open}
+            initialCategory={category}
+            categories={data.allCategories?.length ? data.allCategories : data.categories}
+            onClose={() => {
+              setOpen(false)
+              if (params.get('reporte')) {
+                params.delete('reporte')
+                params.delete('categoria')
+                setParams(params, { replace: true })
+              }
+            }}
+            onTrack={(code) => {
+              setOpen(false)
+              setTrackCode(code)
+            }}
+          />
+        </Suspense>
+      ) : null}
     </section>
   )
 }

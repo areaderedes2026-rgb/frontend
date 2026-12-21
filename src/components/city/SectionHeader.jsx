@@ -15,7 +15,7 @@ export function SectionHeader({
       className={`flex flex-col gap-4 min-[1200px]:flex-row min-[1200px]:items-end min-[1200px]:justify-between min-[1200px]:gap-10 ${className}`}
     >
       <div className="min-w-0 max-w-3xl">
-        <MaskReveal as="h2" className="font-display text-[38px] font-bold leading-[1.05] tracking-[-0.025em] text-city-ink min-[1200px]:text-[56px]">
+        <MaskReveal as="h2" className="font-display text-[clamp(2rem,1.15rem+3.2vw,3.5rem)] font-bold leading-[1.05] tracking-[-0.025em] text-city-ink">
           <span id={titleId}>
             {title}
             {highlight ? <span className="text-city-blue"> {highlight}</span> : null}

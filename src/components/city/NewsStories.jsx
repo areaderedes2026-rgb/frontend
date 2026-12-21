@@ -1,6 +1,9 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
-import { StoryViewer } from './StoryViewer.jsx'
+
+const StoryViewer = lazy(() =>
+  import('./StoryViewer.jsx').then((m) => ({ default: m.StoryViewer })),
+)
 
 const STORAGE_KEY = 'trancas.news.stories.seen.v2'
 
@@ -107,11 +110,13 @@ export function NewsStories({ groups = [] }) {
         })}
       </ul>
       {open ? (
-        <StoryViewer
-          category={open.name}
-          items={(open.items || []).slice(0, 5)}
-          onClose={() => setOpen(null)}
-        />
+        <Suspense fallback={null}>
+          <StoryViewer
+            category={open.name}
+            items={(open.items || []).slice(0, 5)}
+            onClose={() => setOpen(null)}
+          />
+        </Suspense>
       ) : null}
     </>
   )

@@ -1,0 +1,151 @@
+import { lazy, Suspense, useEffect } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AdminLayout } from '../components/layout/AdminLayout.jsx'
+import { Login } from '../pages/admin/Login.jsx'
+import { ProtectedRoute } from './ProtectedRoute.jsx'
+import { RequireAdminOutlet } from './RequireAdminOutlet.jsx'
+import { RequireStaffOutlet } from './RequireStaffOutlet.jsx'
+import { AdminIndexRedirect } from './AdminIndexRedirect.jsx'
+import { adminRouteLoaders } from './adminRoutePreload.js'
+
+const Dashboard = lazy(adminRouteLoaders.dashboard)
+const AdminNews = lazy(adminRouteLoaders.news)
+const AdminWorks = lazy(adminRouteLoaders.works)
+const AdminEvents = lazy(adminRouteLoaders.events)
+const AdminNewsStats = lazy(adminRouteLoaders.newsStats)
+const AdminAreaProfiles = lazy(adminRouteLoaders.areas)
+const AdminHistory = lazy(adminRouteLoaders.history)
+const AdminCitizenAttention = lazy(adminRouteLoaders.citizenAttention)
+const AdminCitizenInquiries = lazy(adminRouteLoaders.citizenInquiries)
+const AdminCivicReports = lazy(adminRouteLoaders.civicReports)
+const AdminCivicCategories = lazy(adminRouteLoaders.civicCategories)
+const AdminCivicPolls = lazy(adminRouteLoaders.civicPolls)
+const AdminServices = lazy(adminRouteLoaders.services)
+const AdminTourismPlaces = lazy(adminRouteLoaders.tourismPlaces)
+const AdminTourismHome = lazy(adminRouteLoaders.tourismHome)
+const CreateNews = lazy(adminRouteLoaders.createNews)
+const EditNews = lazy(adminRouteLoaders.editNews)
+const AdminSettingsLayout = lazy(adminRouteLoaders.settingsLayout)
+const AdminSettingsHome = lazy(adminRouteLoaders.settingsHome)
+const AdminCategories = lazy(adminRouteLoaders.settingsCategories)
+const AdminSettingsHomeBanners = lazy(adminRouteLoaders.settingsHomeBanners)
+const AdminSettingsHomeMap = lazy(adminRouteLoaders.settingsHomeMap)
+const AdminSettingsHomeEmergency = lazy(adminRouteLoaders.settingsHomeEmergency)
+const AdminSettingsHomeLive = lazy(adminRouteLoaders.settingsHomeLive)
+const AdminSettingsNeighborhoods = lazy(adminRouteLoaders.settingsNeighborhoods)
+const AdminIntendencia = lazy(adminRouteLoaders.settingsIntendencia)
+const AdminLegisladorEste = lazy(adminRouteLoaders.settingsLegisladorEste)
+const AdminConcejoDeliberante = lazy(adminRouteLoaders.settingsConcejoDeliberante)
+const AdminOfertaAcademica = lazy(adminRouteLoaders.ofertaAcademica)
+const AdminGastronomicCatalog = lazy(adminRouteLoaders.gastronomicCatalog)
+const AdminLodgingCatalog = lazy(adminRouteLoaders.lodgingCatalog)
+const AdminFdc = lazy(adminRouteLoaders.fdc)
+const AdminFdcStallApplications = lazy(adminRouteLoaders.fdcSolicitudes)
+const AdminFdcFaqInquiries = lazy(adminRouteLoaders.fdcConsultas)
+const AdminUsers = lazy(adminRouteLoaders.settingsUsers)
+const AdminMyAreaServices = lazy(adminRouteLoaders.myAreaServices)
+const AdminAreaServiceEditor = lazy(adminRouteLoaders.areaServiceEditor)
+
+function AdminRouteFallback() {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 shadow-sm">
+      Cargando sección...
+    </div>
+  )
+}
+
+function AdminNoIndex() {
+  useEffect(() => {
+    let robots = document.head.querySelector('meta[name="robots"]')
+    if (!robots) {
+      robots = document.createElement('meta')
+      robots.setAttribute('name', 'robots')
+      document.head.appendChild(robots)
+    }
+    robots.setAttribute('content', 'noindex, nofollow')
+    document.title = 'Panel | Municipalidad de Trancas'
+  }, [])
+  return null
+}
+
+function Page(Component) {
+  return (
+    <Suspense fallback={<AdminRouteFallback />}>
+      <Component />
+    </Suspense>
+  )
+}
+
+export default function AdminApp() {
+  return (
+    <>
+      <AdminNoIndex />
+      <Routes>
+        <Route path="login" element={<Login />} />
+        <Route element={<ProtectedRoute />}>
+          <Route index element={<AdminIndexRedirect />} />
+          <Route element={<AdminLayout />}>
+            <Route path="my-area-services" element={Page(AdminMyAreaServices)} />
+            <Route path="area-services/:areaSlug/:serviceId" element={Page(AdminAreaServiceEditor)} />
+            <Route element={<RequireStaffOutlet />}>
+              <Route path="dashboard" element={Page(Dashboard)} />
+              <Route path="news" element={Page(AdminNews)} />
+              <Route path="works" element={Page(AdminWorks)} />
+              <Route path="events" element={Page(AdminEvents)} />
+              <Route path="news/stats" element={Page(AdminNewsStats)} />
+              <Route path="areas" element={Page(AdminAreaProfiles)} />
+              <Route path="history" element={Page(AdminHistory)} />
+              <Route path="citizen-attention" element={Page(AdminCitizenAttention)} />
+              <Route path="citizen-inquiries" element={Page(AdminCitizenInquiries)} />
+              <Route path="civic-reports" element={Page(AdminCivicReports)} />
+              <Route path="civic-categories" element={Page(AdminCivicCategories)} />
+              <Route path="civic-polls" element={Page(AdminCivicPolls)} />
+              <Route path="services" element={Page(AdminServices)} />
+              <Route path="tourism-places" element={Page(AdminTourismPlaces)} />
+              <Route path="turismo/inicio" element={Page(AdminTourismHome)} />
+              <Route path="oferta-academica" element={Page(AdminOfertaAcademica)} />
+              <Route path="catalogo-gastronomico" element={Page(AdminGastronomicCatalog)} />
+              <Route path="catalogo-hospedajes" element={Page(AdminLodgingCatalog)} />
+              <Route path="fdc" element={Page(AdminFdc)} />
+              <Route path="intendencia" element={Page(AdminIntendencia)} />
+              <Route path="legislador-este" element={Page(AdminLegisladorEste)} />
+              <Route path="concejo-deliberante" element={Page(AdminConcejoDeliberante)} />
+              <Route path="fdc-solicitudes" element={Page(AdminFdcStallApplications)} />
+              <Route path="fdc-consultas" element={Page(AdminFdcFaqInquiries)} />
+              <Route path="news/create" element={Page(CreateNews)} />
+              <Route path="news/edit/:id" element={Page(EditNews)} />
+              <Route path="settings" element={Page(AdminSettingsLayout)}>
+                <Route index element={Page(AdminSettingsHome)} />
+                <Route path="categories" element={Page(AdminCategories)} />
+                <Route path="home-banners" element={Page(AdminSettingsHomeBanners)} />
+                <Route path="home-map" element={Page(AdminSettingsHomeMap)} />
+                <Route path="home-emergency" element={Page(AdminSettingsHomeEmergency)} />
+                <Route path="home-live" element={Page(AdminSettingsHomeLive)} />
+                <Route path="home-neighborhoods" element={Page(AdminSettingsNeighborhoods)} />
+                <Route path="intendencia" element={<Navigate to="/admin/intendencia" replace />} />
+                <Route path="legislador-este" element={<Navigate to="/admin/legislador-este" replace />} />
+                <Route
+                  path="concejo-deliberante"
+                  element={<Navigate to="/admin/concejo-deliberante" replace />}
+                />
+                <Route path="oferta-academica" element={<Navigate to="/admin/oferta-academica" replace />} />
+                <Route
+                  path="catalogo-gastronomico"
+                  element={<Navigate to="/admin/catalogo-gastronomico" replace />}
+                />
+                <Route
+                  path="catalogo-hospedajes"
+                  element={<Navigate to="/admin/catalogo-hospedajes" replace />}
+                />
+                <Route path="history" element={<Navigate to="/admin/history" replace />} />
+                <Route element={<RequireAdminOutlet />}>
+                  <Route path="users" element={Page(AdminUsers)} />
+                </Route>
+              </Route>
+            </Route>
+          </Route>
+        </Route>
+      </Routes>
+    </>
+  )
+}

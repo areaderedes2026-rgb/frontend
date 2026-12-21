@@ -25,6 +25,12 @@ export const SITE_SEARCH_STATIC_ENTRIES = [
   { path: '/gobierno/oferta-academica', title: 'Oferta académica', hints: ['oferta', 'academica', 'académica', 'educación', 'escuelas'] },
   { path: '/turismo/gastronomia', title: 'Gastronomía', hints: ['gastronomia', 'gastronómico', 'bares', 'cafeterias', 'cafeterías', 'restaurantes', 'comida', 'catalogo'] },
   { path: '/turismo/hospedajes', title: 'Hospedajes', hints: ['hospedaje', 'hospedajes', 'hoteles', 'cabañas', 'hostels', 'alojamiento', 'dormir'] },
+  { path: '/obras', title: 'Obras en marcha', hints: ['obras', 'obra publica', 'pavimento'] },
+  { path: '/mapa', title: 'Mapa de Trancas', hints: ['mapa', 'lugares', 'como llegar'] },
+  { path: '/accesibilidad', title: 'Accesibilidad', hints: ['accesibilidad', 'a11y'] },
+  { path: '/privacidad', title: 'Privacidad', hints: ['privacidad', 'datos', 'cookies'] },
+  { path: '/terminos', title: 'Términos de uso', hints: ['terminos', 'condiciones'] },
+  { path: '/mapa-del-sitio', title: 'Mapa del sitio', hints: ['mapa del sitio', 'indice'] },
 ]
 
 export function filterStaticSiteSearch(query, { includeFdc = false } = {}) {

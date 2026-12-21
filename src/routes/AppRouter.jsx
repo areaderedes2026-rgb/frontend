@@ -1,59 +1,20 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { MainLayout } from '../components/layout/MainLayout.jsx'
-import { AdminLayout } from '../components/layout/AdminLayout.jsx'
-import { ProtectedRoute } from './ProtectedRoute.jsx'
 import { Home } from '../pages/Home.jsx'
 import { ServicesLayout } from '../pages/ServicesLayout.jsx'
 import { Services } from '../pages/Services.jsx'
 import { ServicesCategoryPage } from '../pages/ServicesCategoryPage.jsx'
-import { AtencionCiudadano } from '../pages/AtencionCiudadano.jsx'
-import { Login } from '../pages/admin/Login.jsx'
-import { RequireAdminOutlet } from './RequireAdminOutlet.jsx'
-import { RequireStaffOutlet } from './RequireStaffOutlet.jsx'
-import { AdminIndexRedirect } from './AdminIndexRedirect.jsx'
+const AtencionCiudadano = lazy(() =>
+  import('../pages/AtencionCiudadano.jsx').then((m) => ({ default: m.AtencionCiudadano })),
+)
 import { NotFound } from '../pages/NotFound.jsx'
-import { adminRouteLoaders } from './adminRoutePreload.js'
+import { LegalPage } from '../pages/legal/LegalPage.jsx'
+import { SiteMapPage } from '../pages/legal/SiteMapPage.jsx'
 import { publicRouteLoaders } from './publicRoutePreload.js'
 import { useFdcPublic } from '../hooks/useFdcPublic.js'
 
-const Dashboard = lazy(adminRouteLoaders.dashboard)
-const AdminNews = lazy(adminRouteLoaders.news)
-const AdminWorks = lazy(adminRouteLoaders.works)
-const AdminEvents = lazy(adminRouteLoaders.events)
-const AdminNewsStats = lazy(adminRouteLoaders.newsStats)
-const AdminAreaProfiles = lazy(adminRouteLoaders.areas)
-const AdminHistory = lazy(adminRouteLoaders.history)
-const AdminCitizenAttention = lazy(adminRouteLoaders.citizenAttention)
-const AdminCitizenInquiries = lazy(adminRouteLoaders.citizenInquiries)
-const AdminCivicReports = lazy(adminRouteLoaders.civicReports)
-const AdminCivicCategories = lazy(adminRouteLoaders.civicCategories)
-const AdminCivicPolls = lazy(adminRouteLoaders.civicPolls)
-const AdminServices = lazy(adminRouteLoaders.services)
-const AdminTourismPlaces = lazy(adminRouteLoaders.tourismPlaces)
-const AdminTourismHome = lazy(adminRouteLoaders.tourismHome)
-const CreateNews = lazy(adminRouteLoaders.createNews)
-const EditNews = lazy(adminRouteLoaders.editNews)
-const AdminSettingsLayout = lazy(adminRouteLoaders.settingsLayout)
-const AdminSettingsHome = lazy(adminRouteLoaders.settingsHome)
-const AdminCategories = lazy(adminRouteLoaders.settingsCategories)
-const AdminSettingsHomeBanners = lazy(adminRouteLoaders.settingsHomeBanners)
-const AdminSettingsHomeMap = lazy(adminRouteLoaders.settingsHomeMap)
-const AdminSettingsHomeEmergency = lazy(adminRouteLoaders.settingsHomeEmergency)
-const AdminSettingsHomeLive = lazy(adminRouteLoaders.settingsHomeLive)
-const AdminSettingsNeighborhoods = lazy(adminRouteLoaders.settingsNeighborhoods)
-const AdminIntendencia = lazy(adminRouteLoaders.settingsIntendencia)
-const AdminLegisladorEste = lazy(adminRouteLoaders.settingsLegisladorEste)
-const AdminConcejoDeliberante = lazy(adminRouteLoaders.settingsConcejoDeliberante)
-const AdminOfertaAcademica = lazy(adminRouteLoaders.ofertaAcademica)
-const AdminGastronomicCatalog = lazy(adminRouteLoaders.gastronomicCatalog)
-const AdminLodgingCatalog = lazy(adminRouteLoaders.lodgingCatalog)
-const AdminFdc = lazy(adminRouteLoaders.fdc)
-const AdminFdcStallApplications = lazy(adminRouteLoaders.fdcSolicitudes)
-const AdminFdcFaqInquiries = lazy(adminRouteLoaders.fdcConsultas)
-const AdminUsers = lazy(adminRouteLoaders.settingsUsers)
-const AdminMyAreaServices = lazy(adminRouteLoaders.myAreaServices)
-const AdminAreaServiceEditor = lazy(adminRouteLoaders.areaServiceEditor)
+const AdminApp = lazy(() => import('./AdminApp.jsx'))
 const History = lazy(publicRouteLoaders.history)
 const Turismo = lazy(publicRouteLoaders.tourism)
 const Events = lazy(publicRouteLoaders.events)
@@ -82,10 +43,10 @@ function LegacyTourismPlaceRedirect() {
   return <Navigate to={`/turismo/atractivos/${encodeURIComponent(slug)}`} replace />
 }
 
-function AdminRouteFallback() {
+function PublicRouteFallback() {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 shadow-sm">
-      Cargando sección...
+    <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-600 sm:px-6">
+      Cargando contenido...
     </div>
   )
 }
@@ -101,10 +62,10 @@ function PublicFdcRoute() {
   )
 }
 
-function PublicRouteFallback() {
+function AdminFallback() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-600 sm:px-6">
-      Cargando contenido...
+    <div className="flex min-h-dvh items-center justify-center bg-slate-50 text-sm text-slate-600">
+      Cargando panel...
     </div>
   )
 }
@@ -112,336 +73,14 @@ function PublicRouteFallback() {
 export function AppRouter() {
   return (
     <Routes>
-      <Route path="/admin/login" element={<Login />} />
-
-      <Route path="/admin" element={<ProtectedRoute />}>
-        <Route index element={<AdminIndexRedirect />} />
-        <Route element={<AdminLayout />}>
-          <Route
-            path="my-area-services"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminMyAreaServices />
-              </Suspense>
-            }
-          />
-          <Route
-            path="area-services/:areaSlug/:serviceId"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminAreaServiceEditor />
-              </Suspense>
-            }
-          />
-          <Route element={<RequireStaffOutlet />}>
-          <Route
-            path="dashboard"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <Dashboard />
-              </Suspense>
-            }
-          />
-          <Route
-            path="news"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminNews />
-              </Suspense>
-            }
-          />
-          <Route
-            path="works"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminWorks />
-              </Suspense>
-            }
-          />
-          <Route
-            path="events"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminEvents />
-              </Suspense>
-            }
-          />
-          <Route
-            path="news/stats"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminNewsStats />
-              </Suspense>
-            }
-          />
-          <Route
-            path="areas"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminAreaProfiles />
-              </Suspense>
-            }
-          />
-          <Route
-            path="history"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminHistory />
-              </Suspense>
-            }
-          />
-          <Route
-            path="citizen-attention"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminCitizenAttention />
-              </Suspense>
-            }
-          />
-          <Route
-            path="citizen-inquiries"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminCitizenInquiries />
-              </Suspense>
-            }
-          />
-          <Route
-            path="civic-reports"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminCivicReports />
-              </Suspense>
-            }
-          />
-          <Route
-            path="civic-categories"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminCivicCategories />
-              </Suspense>
-            }
-          />
-          <Route
-            path="civic-polls"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminCivicPolls />
-              </Suspense>
-            }
-          />
-          <Route
-            path="services"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminServices />
-              </Suspense>
-            }
-          />
-          <Route
-            path="tourism-places"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminTourismPlaces />
-              </Suspense>
-            }
-          />
-          <Route
-            path="turismo/inicio"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminTourismHome />
-              </Suspense>
-            }
-          />
-          <Route
-            path="oferta-academica"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminOfertaAcademica />
-              </Suspense>
-            }
-          />
-          <Route
-            path="catalogo-gastronomico"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminGastronomicCatalog />
-              </Suspense>
-            }
-          />
-          <Route
-            path="catalogo-hospedajes"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminLodgingCatalog />
-              </Suspense>
-            }
-          />
-          <Route
-            path="fdc"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminFdc />
-              </Suspense>
-            }
-          />
-          <Route
-            path="intendencia"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminIntendencia />
-              </Suspense>
-            }
-          />
-          <Route
-            path="legislador-este"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminLegisladorEste />
-              </Suspense>
-            }
-          />
-          <Route
-            path="concejo-deliberante"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminConcejoDeliberante />
-              </Suspense>
-            }
-          />
-          <Route
-            path="fdc-solicitudes"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminFdcStallApplications />
-              </Suspense>
-            }
-          />
-          <Route
-            path="fdc-consultas"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminFdcFaqInquiries />
-              </Suspense>
-            }
-          />
-          <Route
-            path="news/create"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <CreateNews />
-              </Suspense>
-            }
-          />
-          <Route
-            path="news/edit/:id"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <EditNews />
-              </Suspense>
-            }
-          />
-          <Route
-            path="settings"
-            element={
-              <Suspense fallback={<AdminRouteFallback />}>
-                <AdminSettingsLayout />
-              </Suspense>
-            }
-          >
-            <Route
-              index
-              element={
-                <Suspense fallback={<AdminRouteFallback />}>
-                  <AdminSettingsHome />
-                </Suspense>
-              }
-            />
-            <Route
-              path="categories"
-              element={
-                <Suspense fallback={<AdminRouteFallback />}>
-                  <AdminCategories />
-                </Suspense>
-              }
-            />
-            <Route
-              path="home-banners"
-              element={
-                <Suspense fallback={<AdminRouteFallback />}>
-                  <AdminSettingsHomeBanners />
-                </Suspense>
-              }
-            />
-            <Route
-              path="home-map"
-              element={
-                <Suspense fallback={<AdminRouteFallback />}>
-                  <AdminSettingsHomeMap />
-                </Suspense>
-              }
-            />
-            <Route
-              path="home-emergency"
-              element={
-                <Suspense fallback={<AdminRouteFallback />}>
-                  <AdminSettingsHomeEmergency />
-                </Suspense>
-              }
-            />
-            <Route
-              path="home-live"
-              element={
-                <Suspense fallback={<AdminRouteFallback />}>
-                  <AdminSettingsHomeLive />
-                </Suspense>
-              }
-            />
-            <Route
-              path="home-neighborhoods"
-              element={
-                <Suspense fallback={<AdminRouteFallback />}>
-                  <AdminSettingsNeighborhoods />
-                </Suspense>
-              }
-            />
-            <Route path="intendencia" element={<Navigate to="/admin/intendencia" replace />} />
-            <Route
-              path="legislador-este"
-              element={<Navigate to="/admin/legislador-este" replace />}
-            />
-            <Route
-              path="concejo-deliberante"
-              element={<Navigate to="/admin/concejo-deliberante" replace />}
-            />
-            <Route
-              path="oferta-academica"
-              element={<Navigate to="/admin/oferta-academica" replace />}
-            />
-            <Route
-              path="catalogo-gastronomico"
-              element={<Navigate to="/admin/catalogo-gastronomico" replace />}
-            />
-            <Route
-              path="catalogo-hospedajes"
-              element={<Navigate to="/admin/catalogo-hospedajes" replace />}
-            />
-            <Route path="history" element={<Navigate to="/admin/history" replace />} />
-            <Route element={<RequireAdminOutlet />}>
-              <Route
-                path="users"
-                element={
-                  <Suspense fallback={<AdminRouteFallback />}>
-                    <AdminUsers />
-                  </Suspense>
-                }
-              />
-            </Route>
-          </Route>
-          </Route>
-        </Route>
-      </Route>
+      <Route
+        path="/admin/*"
+        element={
+          <Suspense fallback={<AdminFallback />}>
+            <AdminApp />
+          </Suspense>
+        }
+      />
 
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
@@ -577,7 +216,14 @@ export function AppRouter() {
             </Suspense>
           }
         />
-        <Route path="/atencion-ciudadano" element={<AtencionCiudadano />} />
+        <Route
+          path="/atencion-ciudadano"
+          element={
+            <Suspense fallback={<PublicRouteFallback />}>
+              <AtencionCiudadano />
+            </Suspense>
+          }
+        />
         <Route
           path="/participa"
           element={
@@ -627,6 +273,10 @@ export function AppRouter() {
             </Suspense>
           }
         />
+        <Route path="/accesibilidad" element={<LegalPage slug="accesibilidad" />} />
+        <Route path="/privacidad" element={<LegalPage slug="privacidad" />} />
+        <Route path="/terminos" element={<LegalPage slug="terminos" />} />
+        <Route path="/mapa-del-sitio" element={<SiteMapPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

@@ -109,12 +109,10 @@ export async function fetchPublicEvents() {
       const list = Array.isArray(data.items) ? data.items : []
       return filterPublicVisibleEvents(list.map(normalize).filter(Boolean))
     } catch {
-      /* API caída: catálogo local solo para previsualizar */
+      return []
     }
   }
-  return filterPublicVisibleEvents(
-    [...mockStore].filter((event) => event.isActive).map(normalize).filter(Boolean),
-  )
+  return []
 }
 
 export async function fetchAdminEvents() {

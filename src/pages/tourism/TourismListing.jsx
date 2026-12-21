@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { Container } from '../../components/ui/Container.jsx'
 import { ListingCard } from '../../components/discover/ListingCard.jsx'
 import { ListMapToggle } from '../../components/discover/ListMapToggle.jsx'
-import { InteractiveMap } from '../../components/map/InteractiveMap.jsx'
+import { LazyInteractiveMap } from '../../components/map/LazyInteractiveMap.jsx'
 import { fetchGastronomicCatalogContent } from '../../services/gastronomicCatalogService.js'
 import { fetchLodgingCatalogContent } from '../../services/lodgingCatalogService.js'
 import {
@@ -208,7 +208,7 @@ function TourismListing({
         <div className="mt-6 hidden min-[768px]:block">{filters}</div>
         {view === 'mapa' ? (
           <div className="mt-6 overflow-hidden rounded-[28px]">
-            <InteractiveMap variant="embed" places={mapBundle.places} categories={mapBundle.categories} initialLayer={layer} />
+            <LazyInteractiveMap variant="embed" places={mapBundle.places} categories={mapBundle.categories} initialLayer={layer} />
           </div>
         ) : (
           <ul className="mt-6 grid gap-4 min-[768px]:grid-cols-2 min-[1200px]:grid-cols-3">

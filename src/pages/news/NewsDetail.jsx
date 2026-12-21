@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Container } from '../../components/ui/Container.jsx'
 import {
@@ -11,6 +11,7 @@ import { NewsCoverMedia } from '../../components/news/NewsCoverMedia.jsx'
 import { NewsDocumentViewer } from '../../components/news/NewsDocumentViewer.jsx'
 import { resolveMediaUrl } from '../../utils/imageUrl.js'
 import { RevealOnScroll } from '../../components/home/RevealOnScroll.jsx'
+import { usePageSeo } from '../../hooks/usePageSeo.js'
 
 export function NewsDetail() {
   const { id } = useParams()
@@ -78,6 +79,38 @@ function NewsDetailContent({ id }) {
   const trackedViewsRef = useRef(new Set())
   const nativeShareAvailable =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  const newsJsonLd = useMemo(() => {
+    if (!item) return undefined
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'NewsArticle',
+      headline: item.title,
+      datePublished: item.publishedAt,
+      description: item.summary || undefined,
+      image: item.coverUrl || item.imageUrl || undefined,
+      author: {
+        '@type': 'Organization',
+        name: 'Municipalidad de Trancas',
+      },
+      publisher: {
+        '@type': 'GovernmentOrganization',
+        name: 'Municipalidad de Trancas',
+        logo: {
+          '@type': 'ImageObject',
+          url: `${typeof window !== 'undefined' ? window.location.origin : ''}/favicon.png?v=2`,
+        },
+      },
+      mainEntityOfPage: typeof window !== 'undefined' ? window.location.href : undefined,
+    }
+  }, [item])
+
+  usePageSeo({
+    title: item?.title ? `${item.title} | Municipalidad de Trancas` : undefined,
+    description: item?.summary || undefined,
+    image: item?.coverUrl || item?.imageUrl,
+    jsonLd: newsJsonLd,
+  })
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })

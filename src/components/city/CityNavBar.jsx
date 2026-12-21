@@ -2,7 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { DEFAULT_HOME_EMERGENCY_CONTENT, mergeHomeEmergencyContent } from '../../data/homeEmergencyContent.js'
+import {
+  DEFAULT_HOME_EMERGENCY_CONTENT,
+  getActiveEmergencyNumbers,
+  mergeHomeEmergencyContent,
+} from '../../data/homeEmergencyContent.js'
+import { toTelHref } from '../../utils/telHref.js'
 import { DEFAULT_HOME_LIVE_CONTENT } from '../../data/homeLiveContent.js'
 import { useFdcPublic } from '../../hooks/useFdcPublic.js'
 import { useSiteSearch } from '../../hooks/useSiteSearch.js'
@@ -246,7 +251,7 @@ export function CityNavBar({ overlay = false }) {
       .then((remote) => {
         if (cancelled) return
         const merged = mergeHomeEmergencyContent(DEFAULT_HOME_EMERGENCY_CONTENT, remote || {})
-        setEmergencies((merged.numbers || []).filter((n) => n.isActive !== false && n.phone))
+        setEmergencies(getActiveEmergencyNumbers(merged))
       })
       .catch(() => {
         if (!cancelled) setEmergencies(DEFAULT_HOME_EMERGENCY_CONTENT.numbers.filter((n) => n.phone))
@@ -584,7 +589,8 @@ export function CityNavBar({ overlay = false }) {
                       {emergencies.map((item) => (
                         <a
                           key={item.id}
-                          href={`tel:${String(item.phone).replace(/[^\d+]/g, '')}`}
+                          href={toTelHref(item.phone)}
+                          aria-label={`Llamar a ${item.label} de Trancas, ${item.phone}`}
                           className="flex min-h-11 items-center justify-between rounded-2xl bg-white/8 px-3 text-sm"
                         >
                           <span className="inline-flex items-center gap-2 font-semibold">
@@ -647,7 +653,7 @@ export function CityNavBar({ overlay = false }) {
     <>
       <a
         href="#contenido-principal"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[90] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-city-ink"
+        className="skip-link"
       >
         Saltar al contenido
       </a>

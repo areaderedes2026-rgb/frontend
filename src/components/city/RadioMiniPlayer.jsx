@@ -18,7 +18,7 @@ export function RadioMiniPlayer() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-none fixed inset-x-0 z-[45] flex justify-center px-3 min-[1200px]:inset-x-auto min-[1200px]:right-5 min-[1200px]:bottom-[5.5rem] min-[1200px]:justify-end"
+          className="pointer-events-none fixed inset-x-0 z-[45] flex justify-center px-3 min-[1200px]:inset-x-auto min-[1200px]:right-5 min-[1200px]:bottom-[6.25rem] min-[1200px]:justify-end"
           style={{ bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
         >
           <div className="pointer-events-auto flex w-full max-w-[420px] items-center gap-3 rounded-full border border-white/12 bg-[#0b1b2b]/92 px-2 py-2 pl-2 pr-2 text-white shadow-city-card backdrop-blur-xl min-[1200px]:w-[380px]">

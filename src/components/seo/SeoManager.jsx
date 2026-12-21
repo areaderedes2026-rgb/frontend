@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useFdcPublic } from '../../hooks/useFdcPublic.js'
+import { MUNICIPAL_WHATSAPP, SOCIAL_LINKS } from '../../utils/constants.js'
 
 const DEFAULT_TITLE = 'Municipalidad de Trancas'
 const DEFAULT_DESCRIPTION =
@@ -173,6 +174,78 @@ function routeSeo(pathname, { fdcPublic = false } = {}) {
         'Informacion, ubicacion y detalles de un punto turistico de Trancas.',
     }
   }
+  if (pathname === '/agenda') {
+    return {
+      title: 'Agenda semanal | Municipalidad de Trancas',
+      description: 'Agenda de actividades culturales, deportivas e institucionales de Trancas.',
+    }
+  }
+  if (pathname.startsWith('/agenda/')) {
+    return {
+      title: 'Evento | Municipalidad de Trancas',
+      description: 'Detalle de un evento de la agenda municipal de Trancas.',
+    }
+  }
+  if (pathname === '/obras') {
+    return {
+      title: 'Obras en marcha | Municipalidad de Trancas',
+      description: 'Seguimiento de obras públicas en el municipio de Trancas.',
+    }
+  }
+  if (pathname.startsWith('/obras/')) {
+    return {
+      title: 'Obra | Municipalidad de Trancas',
+      description: 'Detalle de una obra pública en Trancas.',
+    }
+  }
+  if (pathname === '/mapa') {
+    return {
+      title: 'Mapa de Trancas | Municipalidad de Trancas',
+      description: 'Mapa interactivo de lugares, obras y servicios del municipio de Trancas.',
+    }
+  }
+  if (pathname === '/participa') {
+    return {
+      title: 'Participá | Municipalidad de Trancas',
+      description: 'Reportes vecinales y encuestas del municipio de Trancas.',
+    }
+  }
+  if (pathname === '/accesibilidad') {
+    return {
+      title: 'Accesibilidad | Municipalidad de Trancas',
+      description: 'Accesibilidad del portal oficial de la Municipalidad de Trancas.',
+    }
+  }
+  if (pathname === '/privacidad') {
+    return {
+      title: 'Privacidad | Municipalidad de Trancas',
+      description: 'Privacidad y datos personales en el portal de la Municipalidad de Trancas.',
+    }
+  }
+  if (pathname === '/terminos') {
+    return {
+      title: 'Términos de uso | Municipalidad de Trancas',
+      description: 'Términos de uso del sitio oficial de la Municipalidad de Trancas.',
+    }
+  }
+  if (pathname === '/mapa-del-sitio') {
+    return {
+      title: 'Mapa del sitio | Municipalidad de Trancas',
+      description: 'Índice de páginas del portal oficial de Trancas.',
+    }
+  }
+  if (pathname === '/gobierno/legislador-este') {
+    return {
+      title: 'Legislador por el Este | Municipalidad de Trancas',
+      description: 'Representación legislativa del Este tucumano y articulación con Trancas.',
+    }
+  }
+  if (pathname === '/gobierno/concejo-deliberante') {
+    return {
+      title: 'Concejo Deliberante | Municipalidad de Trancas',
+      description: 'Concejo Deliberante de Trancas: información institucional.',
+    }
+  }
   return { title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION }
 }
 
@@ -190,12 +263,16 @@ function setJsonLd(baseUrl) {
     '@type': 'GovernmentOrganization',
     name: 'Municipalidad de Trancas',
     url: baseUrl,
-    areaServed: 'Trancas, Tucuman, Argentina',
-    sameAs: [
-      'https://www.instagram.com/municipalidaddetrancas/',
-      'https://www.facebook.com/profile.php?id=100050317032987',
-      'https://www.youtube.com/@canal6municipal-trancas888',
-    ],
+    logo: `${baseUrl}/favicon.png?v=2`,
+    areaServed: 'Trancas, Tucumán, Argentina',
+    telephone: `+${MUNICIPAL_WHATSAPP.phone}`,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      telephone: `+${MUNICIPAL_WHATSAPP.phone}`,
+      availableLanguage: ['Spanish'],
+    },
+    sameAs: [SOCIAL_LINKS.instagram, SOCIAL_LINKS.facebook, SOCIAL_LINKS.youtube],
   })
 }
 

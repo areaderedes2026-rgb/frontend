@@ -35,6 +35,45 @@
   --dur-city-slow: 700ms;
 }
 
+@layer components {
+  .city-section {
+    @apply scroll-mt-28 bg-city-bg;
+    padding-block: 3rem;
+  }
+
+  @media (min-width: 768px) {
+    .city-section {
+      padding-block: 4.5rem;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .city-section {
+      padding-block: 6.875rem;
+    }
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: 0.75rem;
+    z-index: 100;
+    transform: translateY(-160%);
+    border-radius: 999px;
+    background: #0b1b2b;
+    color: #fff;
+    padding: 0.7rem 1.1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .skip-link:focus {
+    transform: translateY(0);
+    outline: 2px solid #2f8fe0;
+    outline-offset: 3px;
+  }
+}
+
 @layer base {
   :root {
     /* Fallback antes de que Navbar fije la altura real (barra fija + contenido). */
@@ -77,6 +116,16 @@
  * Ese zoom a veces persiste al actualizar y parece un “zoom” de toda la página.
  * Fuera de @layer para ganar a utilidades Tailwind (text-sm, etc.) en móvil.
  */
+.backdrop-blur-md {
+  -webkit-backdrop-filter: blur(12px);
+}
+.backdrop-blur-xl {
+  -webkit-backdrop-filter: blur(24px);
+}
+.backdrop-blur-2xl {
+  -webkit-backdrop-filter: blur(40px);
+}
+
 @media screen and (max-width: 767px) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='hidden']),
   textarea,
@@ -1293,6 +1342,45 @@ html.city-text-lg {
 }
 .discover-icon-tile:hover .discover-icon-bounce {
   animation: civic-icon-bounce 420ms ease;
+}
+
+@keyframes emergency-ring {
+  0% { box-shadow: 0 0 0 0 rgba(224, 70, 70, 0.55); opacity: 1; }
+  100% { box-shadow: 0 0 0 12px rgba(224, 70, 70, 0); opacity: 0; }
+}
+@keyframes emergency-contact-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes emergency-dot {
+  0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
+}
+
+.emergency-contact-in {
+  animation: emergency-contact-in 520ms var(--ease-city, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.emergency-call-btn {
+  transition: transform 200ms var(--ease-city, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.emergency-call-btn:hover {
+  transform: scale(1.06);
+}
+.emergency-call-ring {
+  animation: emergency-ring 900ms ease-out 1;
+}
+.emergency-dot {
+  animation: emergency-dot 900ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emergency-contact-in,
+  .emergency-call-ring,
+  .emergency-dot,
+  .emergency-call-btn:hover {
+    animation: none !important;
+    transform: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

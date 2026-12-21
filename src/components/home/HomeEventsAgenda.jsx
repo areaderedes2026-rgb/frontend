@@ -77,7 +77,7 @@ export function HomeEventsAgenda({ events = [], loading = false }) {
   }
 
   return (
-    <section id="agenda" className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20" aria-labelledby="titulo-agenda-inicio">
+    <section id="agenda" className="city-section" aria-labelledby="titulo-agenda-inicio">
       <Container>
         <SectionHeader
           title="Qué hacer"

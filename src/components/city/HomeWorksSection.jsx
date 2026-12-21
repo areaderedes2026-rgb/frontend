@@ -13,7 +13,7 @@ export function HomeWorksSection({ works = [], loading = false }) {
   return (
     <section
       id="obras"
-      className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20"
+      className="city-section"
       aria-labelledby="titulo-obras-inicio"
     >
       <Container>

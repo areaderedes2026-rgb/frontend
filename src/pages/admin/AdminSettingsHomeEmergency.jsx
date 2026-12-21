@@ -9,6 +9,7 @@ import { formErrorClass, inputClass, labelClass, textareaClass } from '../../com
 import { useContentEditorConcurrencyConflict } from '../../hooks/useContentEditorConcurrencyConflict.jsx'
 import {
   DEFAULT_HOME_EMERGENCY_CONTENT,
+  EMERGENCY_ICON_OPTIONS,
   mergeHomeEmergencyContent,
 } from '../../data/homeEmergencyContent.js'
 import { normalizeHeroToggle } from '../../data/servicesPageContent.js'
@@ -57,6 +58,7 @@ const EMPTY_NUMBER = {
   label: '',
   phone: '',
   description: '',
+  icon: 'phone',
   sortOrder: '',
   isActive: true,
 }
@@ -105,10 +107,26 @@ export function AdminSettingsHomeEmergency() {
           label: cleanText(item.label),
           phone: cleanText(item.phone),
           description: cleanText(item.description),
+          icon: cleanText(item.icon) || 'phone',
           isActive: item.isActive !== false,
           sortOrder: Math.max(0, Math.round(Number(item.sortOrder) || idx * 10)),
         }))
         .filter((item) => item.label || item.phone),
+      whatsapp: {
+        ...(form.whatsapp || {}),
+        phone: cleanText(form.whatsapp?.phone),
+        message: cleanText(form.whatsapp?.message),
+        alertsEnabled: form.whatsapp?.alertsEnabled === true,
+        alertsUrl: cleanText(form.whatsapp?.alertsUrl),
+        alertsMessage: cleanText(form.whatsapp?.alertsMessage),
+        eyebrow: cleanText(form.whatsapp?.eyebrow),
+        title: cleanText(form.whatsapp?.title),
+        body: cleanText(form.whatsapp?.body),
+        primaryLabel: cleanText(form.whatsapp?.primaryLabel),
+        alertsLabel: cleanText(form.whatsapp?.alertsLabel),
+        mockupNeighbor: cleanText(form.whatsapp?.mockupNeighbor),
+        mockupReply: cleanText(form.whatsapp?.mockupReply),
+      },
     }),
     [contentUpdatedAt, form],
   )
@@ -207,6 +225,7 @@ export function AdminSettingsHomeEmergency() {
       label: String(item.label || ''),
       phone: String(item.phone || ''),
       description: String(item.description || ''),
+      icon: String(item.icon || 'phone'),
       sortOrder: String(item.sortOrder || 0),
       isActive: item.isActive !== false,
     })
@@ -220,6 +239,7 @@ export function AdminSettingsHomeEmergency() {
       label: cleanText(numberDraft.label),
       phone: cleanText(numberDraft.phone),
       description: cleanText(numberDraft.description),
+      icon: cleanText(numberDraft.icon) || 'phone',
       sortOrder: numberDraft.sortOrder,
       isActive: numberDraft.isActive !== false,
     }
@@ -364,6 +384,20 @@ export function AdminSettingsHomeEmergency() {
             />
           </label>
           <label className={labelClass}>
+            Ícono
+            <select
+              className={inputClass}
+              value={numberDraft.icon || 'phone'}
+              onChange={(e) => setNumberDraft((prev) => ({ ...prev, icon: e.target.value }))}
+            >
+              {EMERGENCY_ICON_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={labelClass}>
             Orden
             <input
               className={inputClass}
@@ -408,8 +442,8 @@ export function AdminSettingsHomeEmergency() {
       <AdminPageShell
         showBackLink={false}
         eyebrow="Configuración"
-        title="Números de emergencia"
-        subtitle="Imagen de fondo, overlay, textos y contactos prioritarios que se muestran en el inicio."
+        title="Emergencias y WhatsApp"
+        subtitle="Contactos de emergencia del inicio y del menú, más el canal oficial de WhatsApp y los textos del chat ilustrativo."
         maxWidthClass="max-w-6xl"
         variant="plain"
       >
@@ -427,6 +461,136 @@ export function AdminSettingsHomeEmergency() {
           ) : null}
 
           <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <h2 className="text-base font-semibold text-slate-900">Canal de WhatsApp</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Si dejás el número vacío, la tarjeta de WhatsApp no se muestra. «Activar avisos del barrio» solo aparece si está marcado y hay un link de canal o un mensaje.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className={labelClass}>
+                Número (con 54)
+                <input
+                  className={inputClass}
+                  value={form.whatsapp?.phone || ''}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, whatsapp: { ...prev.whatsapp, phone: e.target.value } }))
+                  }
+                  placeholder="5493816396406"
+                />
+              </label>
+              <label className={labelClass}>
+                Mensaje prearmado
+                <input
+                  className={inputClass}
+                  value={form.whatsapp?.message || ''}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, whatsapp: { ...prev.whatsapp, message: e.target.value } }))
+                  }
+                />
+              </label>
+              <label className={labelClass}>
+                Título de la tarjeta
+                <input
+                  className={inputClass}
+                  value={form.whatsapp?.title || ''}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, whatsapp: { ...prev.whatsapp, title: e.target.value } }))
+                  }
+                />
+              </label>
+              <label className={labelClass}>
+                Etiqueta
+                <input
+                  className={inputClass}
+                  value={form.whatsapp?.eyebrow || ''}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, whatsapp: { ...prev.whatsapp, eyebrow: e.target.value } }))
+                  }
+                />
+              </label>
+              <label className={`${labelClass} sm:col-span-2`}>
+                Texto
+                <textarea
+                  className={`${textareaClass} min-h-20`}
+                  value={form.whatsapp?.body || ''}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, whatsapp: { ...prev.whatsapp, body: e.target.value } }))
+                  }
+                />
+              </label>
+              <label className={`${labelClass} sm:col-span-2`}>
+                Pregunta del mockup (vecino)
+                <input
+                  className={inputClass}
+                  value={form.whatsapp?.mockupNeighbor || ''}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      whatsapp: { ...prev.whatsapp, mockupNeighbor: e.target.value },
+                    }))
+                  }
+                />
+              </label>
+              <label className={`${labelClass} sm:col-span-2`}>
+                Respuesta del mockup (municipio)
+                <input
+                  className={inputClass}
+                  value={form.whatsapp?.mockupReply || ''}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, whatsapp: { ...prev.whatsapp, mockupReply: e.target.value } }))
+                  }
+                />
+              </label>
+              <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={form.whatsapp?.alertsEnabled === true}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      whatsapp: { ...prev.whatsapp, alertsEnabled: e.target.checked },
+                    }))
+                  }
+                />
+                Mostrar «Activar avisos del barrio»
+              </label>
+              <label className={labelClass}>
+                Link del canal o lista (opcional)
+                <input
+                  className={inputClass}
+                  value={form.whatsapp?.alertsUrl || ''}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, whatsapp: { ...prev.whatsapp, alertsUrl: e.target.value } }))
+                  }
+                  placeholder="https://whatsapp.com/channel/…"
+                />
+              </label>
+              <label className={labelClass}>
+                Mensaje de avisos (usa {'{barrio}'})
+                <input
+                  className={inputClass}
+                  value={form.whatsapp?.alertsMessage || ''}
+                  disabled={loading || saving}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      whatsapp: { ...prev.whatsapp, alertsMessage: e.target.value },
+                    }))
+                  }
+                />
+              </label>
+            </div>
+          </section>
+
+          <section className="hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
             <h2 className="text-base font-semibold text-slate-900">Portada de la sección</h2>
             <p className="mt-1 text-sm text-slate-500">
               La imagen se usa como fondo completo. El overlay controla el contraste de los textos.

@@ -35,7 +35,7 @@ export function HomeDiscoverTrancas() {
   )
 
   return (
-    <section id="descubri" className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20" aria-labelledby="titulo-descubri">
+    <section id="descubri" className="city-section" aria-labelledby="titulo-descubri">
       <Container>
         <SectionHeader
           titleId="titulo-descubri"

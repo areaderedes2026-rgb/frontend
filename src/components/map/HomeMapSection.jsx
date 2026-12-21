@@ -10,7 +10,7 @@ import { getActiveLodgingVenues } from '../../data/lodgingCatalogContent.js'
 import { mergeGuideMap } from '../../utils/tourismMapLayers.js'
 import { Container } from '../ui/Container.jsx'
 import { SectionHeader } from '../city/SectionHeader.jsx'
-import { InteractiveMap } from './InteractiveMap.jsx'
+import { LazyInteractiveMap } from './LazyInteractiveMap.jsx'
 
 export function HomeMapSection() {
   const ref = useRef(null)
@@ -67,7 +67,7 @@ export function HomeMapSection() {
   }, [ready])
 
   return (
-    <section id="mapa" className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20" aria-labelledby="titulo-mapa-inicio">
+    <section id="mapa" className="city-section" aria-labelledby="titulo-mapa-inicio">
       <Container>
         <SectionHeader
           title="Todo Trancas"
@@ -79,7 +79,7 @@ export function HomeMapSection() {
       <div ref={ref} className="mt-8">
         <Container>
           {ready ? (
-            <InteractiveMap
+            <LazyInteractiveMap
               variant="embed"
               places={data.places || []}
               categories={data.categories || []}

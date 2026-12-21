@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Container } from '../components/ui/Container.jsx'
 import { SectionHeader } from '../components/city/SectionHeader.jsx'
 import { PollCard } from '../components/civic/PollCard.jsx'
 import { ReportTracker } from '../components/civic/ReportTracker.jsx'
-import { ReportWizard } from '../components/civic/ReportWizard.jsx'
+
+const ReportWizard = lazy(() =>
+  import('../components/civic/ReportWizard.jsx').then((m) => ({ default: m.ReportWizard })),
+)
 import { fetchCivicHome, fetchCivicPolls } from '../services/civicService.js'
 import { listMyReports } from '../utils/civicStorage.js'
 
@@ -115,13 +118,17 @@ export function Participa() {
           ) : null}
         </section>
       </Container>
-      <ReportWizard
-        open={open}
-        initialCategory={category}
-        categories={home.allCategories || []}
-        onClose={() => setOpen(false)}
-        onTrack={() => setOpen(false)}
-      />
+      {open ? (
+        <Suspense fallback={null}>
+          <ReportWizard
+            open={open}
+            initialCategory={category}
+            categories={home.allCategories || []}
+            onClose={() => setOpen(false)}
+            onTrack={() => setOpen(false)}
+          />
+        </Suspense>
+      ) : null}
     </div>
   )
 }

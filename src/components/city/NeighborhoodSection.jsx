@@ -199,7 +199,7 @@ export function NeighborhoodSection({ events = [], mapContent }) {
     : 'Elegí tu barrio para ver información cercana'
 
   return (
-    <section id="tu-barrio" className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20" aria-labelledby="titulo-tu-barrio">
+    <section id="tu-barrio" className="city-section" aria-labelledby="titulo-tu-barrio">
       <Container>
         <SectionHeader
           title="Tu barrio,"
