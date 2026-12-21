@@ -38,6 +38,9 @@ export function AdminSettingsLayout() {
         <NavLink to={ROUTES.adminSettingsHomeLive} className={subNavClass}>
           Inicio en vivo
         </NavLink>
+        <NavLink to={ROUTES.adminSettingsNeighborhoods} className={subNavClass}>
+          Barrios
+        </NavLink>
         {isAdmin ? (
           <NavLink to={ROUTES.adminUsers} className={subNavClass}>
             Usuarios

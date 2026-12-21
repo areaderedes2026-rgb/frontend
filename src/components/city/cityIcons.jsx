@@ -179,6 +179,48 @@ export function IconPause({ className = 'h-4 w-4' }) {
   )
 }
 
+export function IconCone({ className = 'h-5 w-5' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <path d="M12 4 4.5 20h15L12 4Z" />
+      <path d="M8.2 14h7.6M7 17.5h10" />
+    </svg>
+  )
+}
+
+export function IconBolt({ className = 'h-5 w-5' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <path d="M13 3 5.5 13h6L11 21l7.5-10h-6L13 3Z" />
+    </svg>
+  )
+}
+
+export function IconHeart({ className = 'h-5 w-5' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <path d="M12 19.5s-7-4.4-7-9.1A3.9 3.9 0 0 1 12 7.2 3.9 3.9 0 0 1 19 10.4c0 4.7-7 9.1-7 9.1Z" />
+    </svg>
+  )
+}
+
+export function IconPlus({ className = 'h-4 w-4' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
+export function IconLocate({ className = 'h-4 w-4' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 4v2.2M12 17.8V20M4 12h2.2M17.8 12H20" />
+    </svg>
+  )
+}
+
 export function IconPhone({ className = 'h-4 w-4' }) {
   return (
     <svg {...svg} className={className} aria-hidden>

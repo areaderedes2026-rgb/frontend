@@ -8,6 +8,7 @@ import { PageTransitionOutlet } from './PageTransitionOutlet.jsx'
 import { ScrollToTop } from './ScrollToTop.jsx'
 import { preloadCommonPublicRoutes } from '../../routes/publicRoutePreload.js'
 import { SeoManager } from '../seo/SeoManager.jsx'
+import { NeighborhoodProvider } from '../../context/NeighborhoodContext.jsx'
 
 export function MainLayout() {
   const { pathname } = useLocation()
@@ -28,6 +29,7 @@ export function MainLayout() {
   }, [])
 
   return (
+    <NeighborhoodProvider>
     <div className="relative flex min-h-dvh w-full max-w-full flex-col overflow-x-clip bg-city-bg pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0">
       <ScrollToTop />
       <SeoManager />
@@ -46,5 +48,6 @@ export function MainLayout() {
       <MobileTabBar />
       <Footer />
     </div>
+    </NeighborhoodProvider>
   )
 }

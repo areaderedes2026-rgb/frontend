@@ -8,7 +8,7 @@ export const DEFAULT_HOME_LIVE_CONTENT = {
   chips: [
     { id: 'farmacia', label: '¿Qué farmacia está de turno?', href: '#ahora-en-trancas' },
     { id: 'tasas', label: 'Pagar mis tasas', href: ROUTES.services },
-    { id: 'recoleccion', label: '¿Cuándo pasa la recolección?', href: '#ahora-en-trancas' },
+    { id: 'recoleccion', label: '¿Cuándo pasa la recolección?', href: '#tu-barrio' },
     { id: 'eventos', label: 'Eventos de esta semana', href: ROUTES.events },
   ],
   pharmacy: {

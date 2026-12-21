@@ -854,6 +854,27 @@
   animation: city-hero-enter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes city-select-nudge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(47, 143, 224, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(47, 143, 224, 0);
+  }
+}
+
+.city-select-nudge {
+  animation: city-select-nudge 2.2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-select-nudge {
+    animation: none;
+    box-shadow: 0 0 0 2px rgba(47, 143, 224, 0.45);
+  }
+}
+
 html.city-contrast {
   filter: contrast(1.12);
 }

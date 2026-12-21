@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CityHero } from '../components/city/CityHero.jsx'
+import { NeighborhoodSection } from '../components/city/NeighborhoodSection.jsx'
 import { HomeInteractiveMap } from '../components/home/HomeInteractiveMap.jsx'
 import { HomeEventsAgenda } from '../components/home/HomeEventsAgenda.jsx'
 import { HomeEmergencyNumbers } from '../components/home/HomeEmergencyNumbers.jsx'
@@ -178,7 +179,7 @@ export function Home() {
         events={visibleEvents}
         loading={homeHeroLoading}
       />
-      <div id="tu-barrio" className="scroll-mt-24" aria-hidden />
+      <NeighborhoodSection events={visibleEvents} mapContent={homeMapContent} />
 
       <StorySection
         eyebrow="Actualidad municipal"

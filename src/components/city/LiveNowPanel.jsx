@@ -1,9 +1,15 @@
 import { Link } from 'react-router-dom'
+import { useNeighborhood } from '../../context/NeighborhoodContext.jsx'
 import {
   hasPharmacyRow,
   hasRadioRow,
   hasWasteRow,
 } from '../../data/homeLiveContent.js'
+import {
+  formatWasteDays,
+  hasWasteSchedule,
+  isWasteToday,
+} from '../../data/neighborhoodsContent.js'
 import { ROUTES } from '../../utils/constants.js'
 import { pickTodayOrNextEvent } from '../../utils/publicEvents.js'
 import { formatEventTime, isSameLocalDay } from './cityGreeting.js'
@@ -55,9 +61,13 @@ function Row({ icon, tone, kicker, title, meta, to }) {
 }
 
 export function LiveNowPanel({ liveContent, events = [], className = '' }) {
+  const { selected } = useNeighborhood()
   const event = pickTodayOrNextEvent(events)
   const pharmacyOk = hasPharmacyRow(liveContent?.pharmacy)
-  const wasteOk = hasWasteRow(liveContent?.waste)
+  const barrioWaste = selected ? selected.waste : null
+  const barrioWasteOk = hasWasteSchedule(barrioWaste)
+  const fallbackWasteOk = !selected && hasWasteRow(liveContent?.waste)
+  const wastePrompt = !selected
   const radioOk = hasRadioRow(liveContent?.radio)
   const today = event && isSameLocalDay(event.eventDate)
   const time = event ? formatEventTime(event.eventDate) : ''
@@ -105,7 +115,29 @@ export function LiveNowPanel({ liveContent, events = [], className = '' }) {
           />
         ) : null}
 
-        {wasteOk ? (
+        {wastePrompt ? (
+          <Row
+            icon={<IconTruck className="h-4 w-4 text-sky-200" />}
+            tone="bg-sky-400/15"
+            kicker="Recolección"
+            title="Elegí tu barrio"
+            meta="Para ver el horario"
+            to="/#tu-barrio"
+          />
+        ) : barrioWasteOk ? (
+          <Row
+            icon={<IconTruck className="h-4 w-4 text-sky-200" />}
+            tone="bg-sky-400/15"
+            kicker={isWasteToday(barrioWaste.days) ? 'Recolección · Hoy' : 'Recolección'}
+            title={
+              [selected.name, barrioWaste.time ? `${barrioWaste.time} hs` : '']
+                .filter(Boolean)
+                .join(' · ') || selected.name
+            }
+            meta={formatWasteDays(barrioWaste.days) || barrioWaste.note}
+            to="/#tu-barrio"
+          />
+        ) : fallbackWasteOk ? (
           <Row
             icon={<IconTruck className="h-4 w-4 text-sky-200" />}
             tone="bg-sky-400/15"
@@ -115,6 +147,7 @@ export function LiveNowPanel({ liveContent, events = [], className = '' }) {
               'Recolección'
             }
             meta={liveContent.waste.note}
+            to="/#tu-barrio"
           />
         ) : null}
 
@@ -124,7 +157,7 @@ export function LiveNowPanel({ liveContent, events = [], className = '' }) {
           </div>
         ) : null}
 
-        {!event && !pharmacyOk && !wasteOk && !radioOk ? (
+        {!event && !pharmacyOk && !wastePrompt && !barrioWasteOk && !fallbackWasteOk && !radioOk ? (
           <p className="py-3 text-sm text-white/70">En breve, novedades de la ciudad.</p>
         ) : null}
       </div>

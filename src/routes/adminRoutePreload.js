@@ -55,6 +55,10 @@ export const adminRouteLoaders = {
     () => import('../pages/admin/AdminSettingsHomeLive.jsx'),
     'AdminSettingsHomeLive',
   ),
+  settingsNeighborhoods: namedLazy(
+    () => import('../pages/admin/AdminSettingsNeighborhoods.jsx'),
+    'AdminSettingsNeighborhoods',
+  ),
   settingsIntendencia: namedLazy(
     () => import('../pages/admin/AdminIntendencia.jsx'),
     'AdminIntendencia',
