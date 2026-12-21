@@ -1,0 +1,133 @@
+import { Link } from 'react-router-dom'
+import {
+  hasPharmacyRow,
+  hasRadioRow,
+  hasWasteRow,
+} from '../../data/homeLiveContent.js'
+import { ROUTES } from '../../utils/constants.js'
+import { pickTodayOrNextEvent } from '../../utils/publicEvents.js'
+import { formatEventTime, isSameLocalDay } from './cityGreeting.js'
+import { IconPlusCircle, IconStar, IconTruck } from './cityIcons.jsx'
+import { RadioPlayer } from './RadioPlayer.jsx'
+
+function Row({ icon, tone, kicker, title, meta, to }) {
+  const body = (
+    <>
+      <span
+        className={`mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone}`}
+        aria-hidden
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-white/55">
+          {kicker}
+        </span>
+        <span className="block truncate text-sm font-semibold text-white">{title}</span>
+      </span>
+      {meta ? (
+        <span className="max-w-[7.5rem] shrink-0 text-right text-xs leading-snug text-white/70">
+          {meta}
+        </span>
+      ) : null}
+    </>
+  )
+
+  const className =
+    'flex min-h-14 items-start gap-3 rounded-2xl px-1 py-2 text-left transition hover:bg-white/6 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300'
+
+  if (to) {
+    if (String(to).startsWith('http') || String(to).startsWith('#')) {
+      return (
+        <a href={to} className={className}>
+          {body}
+        </a>
+      )
+    }
+    return (
+      <Link to={to} className={className}>
+        {body}
+      </Link>
+    )
+  }
+
+  return <div className={className}>{body}</div>
+}
+
+export function LiveNowPanel({ liveContent, events = [], className = '' }) {
+  const event = pickTodayOrNextEvent(events)
+  const pharmacyOk = hasPharmacyRow(liveContent?.pharmacy)
+  const wasteOk = hasWasteRow(liveContent?.waste)
+  const radioOk = hasRadioRow(liveContent?.radio)
+  const today = event && isSameLocalDay(event.eventDate)
+  const time = event ? formatEventTime(event.eventDate) : ''
+
+  return (
+    <aside
+      id="ahora-en-trancas"
+      className={`city-glass-panel w-full rounded-[30px] border border-white/12 p-5 text-white shadow-city-card min-[1200px]:max-w-[400px] ${className}`}
+      aria-label="Ahora en Trancas"
+    >
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <span className="relative inline-flex h-2.5 w-2.5">
+            <span className="absolute inset-0 rounded-full bg-city-ok motion-safe:animate-ping opacity-60" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-city-ok" />
+          </span>
+          Ahora en Trancas
+        </h2>
+        <p className="text-[11px] text-white/55">En vivo</p>
+      </div>
+
+      <div className="divide-y divide-white/10">
+        {event ? (
+          <Row
+            icon={<IconStar className="h-4 w-4 text-amber-200" />}
+            tone="bg-white/8"
+            kicker={today ? `Hoy${time ? ` · ${time}` : ''}` : time || 'Próximo'}
+            title={event.title}
+            meta={event.place}
+            to={ROUTES.events}
+          />
+        ) : null}
+
+        {pharmacyOk ? (
+          <Row
+            icon={<IconPlusCircle className="h-4 w-4 text-emerald-200" />}
+            tone="bg-emerald-400/15"
+            kicker="Farmacia de turno"
+            title={liveContent.pharmacy.name}
+            meta={
+              liveContent.pharmacy.hours
+                ? `Abierta ${liveContent.pharmacy.hours}`
+                : liveContent.pharmacy.note
+            }
+          />
+        ) : null}
+
+        {wasteOk ? (
+          <Row
+            icon={<IconTruck className="h-4 w-4 text-sky-200" />}
+            tone="bg-sky-400/15"
+            kicker="Recolección"
+            title={
+              [liveContent.waste.zone, liveContent.waste.time].filter(Boolean).join(' · ') ||
+              'Recolección'
+            }
+            meta={liveContent.waste.note}
+          />
+        ) : null}
+
+        {radioOk ? (
+          <div className="pt-3">
+            <RadioPlayer radio={liveContent.radio} />
+          </div>
+        ) : null}
+
+        {!event && !pharmacyOk && !wasteOk && !radioOk ? (
+          <p className="py-3 text-sm text-white/70">En breve, novedades de la ciudad.</p>
+        ) : null}
+      </div>
+    </aside>
+  )
+}

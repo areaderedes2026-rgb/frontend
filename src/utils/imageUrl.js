@@ -6,9 +6,16 @@ export function resolveMediaUrl(url) {
   const t = url.trim()
   if (!t) return ''
   if (t.startsWith('http://') || t.startsWith('https://')) return t
+  const path = t.startsWith('/') ? t : `/${t}`
+  if (
+    !path.startsWith('/uploads') &&
+    !path.startsWith('/api/') &&
+    /\.(jpe?g|png|gif|webp|avif|svg|ico)(\?.*)?$/i.test(path)
+  ) {
+    return path
+  }
   const base = getApiBase()
   if (!base) return t
-  const path = t.startsWith('/') ? t : `/${t}`
   return `${base}${path}`
 }
 

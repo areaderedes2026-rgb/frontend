@@ -2,10 +2,32 @@
 
 @theme {
   --font-sans:
-    'Source Sans 3', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+    'Inter', 'Source Sans 3', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-display:
+    'Inter', ui-sans-serif, system-ui, sans-serif;
   /* Titulares estilo diario (noticias) */
   --font-news-serif:
     'Merriweather', Georgia, 'Times New Roman', serif;
+
+  --color-city-bg: #f3f4ef;
+  --color-city-card: #ffffff;
+  --color-city-ink: #0b1b2b;
+  --color-city-muted: #5f6b76;
+  --color-city-border: #e3e5dd;
+  --color-city-blue: #2f8fe0;
+  --color-city-blue-soft: #e3f0fc;
+  --color-city-blue-photo: #9ed0fa;
+  --color-city-sun: #f2b33d;
+  --color-city-sun-soft: #fdf2dc;
+  --color-city-ok: #1f9d6b;
+  --color-city-ok-soft: #ddf3e9;
+  --color-city-alert: #e04646;
+  --color-city-alert-soft: #fce6e6;
+
+  --radius-city-card: 28px;
+  --radius-city-hero: 40px;
+  --radius-city-nav: 24px;
+  --shadow-city-card: 0 18px 40px -22px rgba(11, 27, 43, 0.22);
 }
 
 @layer base {
@@ -23,7 +45,7 @@
   }
 
   body {
-    @apply m-0 min-h-dvh overflow-y-auto bg-slate-50 p-0 font-sans text-slate-900;
+    @apply m-0 min-h-dvh overflow-y-auto bg-city-bg p-0 font-sans text-city-ink;
     width: 100%;
     max-width: 100%;
     overflow-x: clip;
@@ -415,10 +437,6 @@
     animation: areas-marquee 85s linear infinite;
   }
 
-  .animate-emergency-pulse {
-    animation: emergency-pulse 2.8s ease-out infinite;
-  }
-
   .hero-enter-eyebrow {
     opacity: 0;
     animation: hero-soft-rise 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -699,7 +717,6 @@
   .admin-fade-up-delayed,
   .services-category-enter,
   .admin-floating-save-bar,
-  .animate-emergency-pulse,
   .animate-news-ticker,
   .news-category-marquee-track {
     animation: none !important;
@@ -745,5 +762,103 @@
 .fdc-visit-map .fdc-visit-map-marker {
   background: transparent;
   border: none;
+}
+
+@layer utilities {
+  .city-glass-nav {
+    background: rgba(255, 255, 255, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .city-glass-nav {
+      background: rgba(255, 255, 255, 0.12);
+      -webkit-backdrop-filter: blur(20px) saturate(1.35);
+      backdrop-filter: blur(20px) saturate(1.35);
+    }
+  }
+
+  .city-glass-panel {
+    background: rgba(10, 22, 36, 0.82);
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .city-glass-panel {
+      background: rgba(10, 22, 36, 0.5);
+      -webkit-backdrop-filter: blur(24px) saturate(1.2);
+      backdrop-filter: blur(24px) saturate(1.2);
+    }
+  }
+
+  .city-glass-chip {
+    background: rgba(255, 255, 255, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .city-glass-chip {
+      background: rgba(255, 255, 255, 0.12);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+  }
+
+  .city-chip-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .city-chip-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes city-eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.city-eq-bar {
+  transform-origin: bottom;
+  animation: city-eq 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-eq-bar {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+
+  .city-hero-enter {
+    animation: none !important;
+  }
+}
+
+@keyframes city-hero-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.city-hero-enter {
+  animation: city-hero-enter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.city-contrast {
+  filter: contrast(1.12);
+}
+
+html.city-text-lg {
+  font-size: 112.5%;
 }
 

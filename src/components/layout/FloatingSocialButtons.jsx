@@ -141,7 +141,7 @@ export function FloatingSocialButtons() {
   return (
     <div
       ref={rootRef}
-      className="pointer-events-none fixed bottom-4 right-3 z-40 sm:bottom-5 sm:right-5"
+      className="pointer-events-none fixed right-3 z-40 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-5 md:right-5"
     >
       <div className="pointer-events-auto relative">
         <div

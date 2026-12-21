@@ -29,7 +29,7 @@ export function AdminSettingsHome() {
           </p>
           <p className="mt-2 text-lg font-semibold text-slate-900">Banners principales</p>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Fotos de fondo, noticias destacadas, accesos de portada y rotación automática del hero.
+            Foto de fondo del nuevo hero. Los textos, el asistente y el panel en vivo se editan en «Inicio en vivo».
           </p>
           <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-sky-800 group-hover:text-sky-950">
             Abrir módulo <span aria-hidden>→</span>
@@ -61,6 +61,23 @@ export function AdminSettingsHome() {
           <p className="mt-2 text-lg font-semibold text-slate-900">Mapa interactivo</p>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             Definí centro, zoom y puntos clave del mapa de Trancas en la portada.
+          </p>
+          <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-sky-800 group-hover:text-sky-950">
+            Abrir módulo <span aria-hidden>→</span>
+          </span>
+        </Link>
+        <Link
+          to={ROUTES.adminSettingsHomeLive}
+          onMouseEnter={() => preloadAdminRoute('settingsHomeLive')}
+          onFocus={() => preloadAdminRoute('settingsHomeLive')}
+          className="group admin-fade-up rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-sky-200/80 hover:shadow-md"
+        >
+          <p className="text-xs font-bold uppercase tracking-wide text-sky-700">
+            Inicio
+          </p>
+          <p className="mt-2 text-lg font-semibold text-slate-900">Inicio en vivo</p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            Titular, chips del asistente, farmacia de turno, recolección y radio municipal.
           </p>
           <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-sky-800 group-hover:text-sky-950">
             Abrir módulo <span aria-hidden>→</span>

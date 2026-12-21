@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { HomeHeroBanner } from '../components/home/HomeHeroBanner.jsx'
+import { Link, useLocation } from 'react-router-dom'
+import { CityHero } from '../components/city/CityHero.jsx'
 import { HomeInteractiveMap } from '../components/home/HomeInteractiveMap.jsx'
 import { HomeEventsAgenda } from '../components/home/HomeEventsAgenda.jsx'
 import { HomeEmergencyNumbers } from '../components/home/HomeEmergencyNumbers.jsx'
-import { Link } from 'react-router-dom'
 import { AreasCarousel } from '../components/home/AreasCarousel.jsx'
 import { RevealOnScroll } from '../components/home/RevealOnScroll.jsx'
 import { StorySection } from '../components/home/StorySection.jsx'
 import { NewsCoverMedia } from '../components/news/NewsCoverMedia.jsx'
-import { Container } from '../components/ui/Container.jsx'
 import { LinkButton } from '../components/ui/LinkButton.jsx'
 import { DEFAULT_HOME_HERO_CONTENT, mergeHomeHeroContent } from '../data/homeHeroContent.js'
+import { DEFAULT_HOME_LIVE_CONTENT, mergeHomeLiveContent } from '../data/homeLiveContent.js'
 import {
   DEFAULT_HOME_EMERGENCY_CONTENT,
   mergeHomeEmergencyContent,
@@ -20,6 +20,7 @@ import { useNewsList } from '../hooks/useNewsList.js'
 import { fetchPublicEvents } from '../services/eventsService.js'
 import { fetchHomeEmergencyContent } from '../services/homeEmergencyService.js'
 import { fetchHomeHeroContent } from '../services/homeHeroService.js'
+import { fetchHomeLiveContent } from '../services/homeLiveService.js'
 import { fetchHomeMapContent } from '../services/homeMapService.js'
 import { formatShortDate } from '../utils/formatDate.js'
 import { sortPublicEventsForDisplay } from '../utils/publicEvents.js'
@@ -34,9 +35,11 @@ function excerptWords(text, maxWords = 14) {
 }
 
 export function Home() {
-  const { items: news, loading: newsLoading } = useNewsList()
+  const location = useLocation()
+  const { items: news } = useNewsList()
   const [homeHeroContent, setHomeHeroContent] = useState(DEFAULT_HOME_HERO_CONTENT)
   const [homeHeroLoading, setHomeHeroLoading] = useState(true)
+  const [homeLiveContent, setHomeLiveContent] = useState(DEFAULT_HOME_LIVE_CONTENT)
   const [homeMapContent, setHomeMapContent] = useState(DEFAULT_HOME_MAP_CONTENT)
   const [homeEmergencyContent, setHomeEmergencyContent] = useState(DEFAULT_HOME_EMERGENCY_CONTENT)
   const [homeEmergencyLoading, setHomeEmergencyLoading] = useState(true)
@@ -45,7 +48,6 @@ export function Home() {
 
   const featuredNews = news[0] ?? null
   const secondaryNews = useMemo(() => news.slice(1, 5), [news])
-  const showHeroNews = homeHeroContent?.newsOverlay?.enabled !== false
 
   const visibleEvents = useMemo(() => sortPublicEventsForDisplay(events), [events])
   const showEventsSection = eventsLoading || visibleEvents.length > 0
@@ -74,6 +76,24 @@ export function Home() {
       }
     }
     void loadHero()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadLive() {
+      try {
+        const remote = await fetchHomeLiveContent()
+        if (!cancelled) {
+          setHomeLiveContent(mergeHomeLiveContent(DEFAULT_HOME_LIVE_CONTENT, remote || {}))
+        }
+      } catch {
+        if (!cancelled) setHomeLiveContent(DEFAULT_HOME_LIVE_CONTENT)
+      }
+    }
+    void loadLive()
     return () => {
       cancelled = true
     }
@@ -141,16 +161,25 @@ export function Home() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!location.hash) return
+    const id = location.hash.replace('#', '')
+    const t = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 80)
+    return () => window.clearTimeout(t)
+  }, [location.hash])
+
   return (
     <>
-      <HomeHeroBanner
-        content={homeHeroContent}
+      <CityHero
+        heroContent={homeHeroContent}
+        liveContent={homeLiveContent}
+        events={visibleEvents}
         loading={homeHeroLoading}
-        news={news}
-        newsLoading={newsLoading}
       />
+      <div id="tu-barrio" className="scroll-mt-24" aria-hidden />
 
-      {showHeroNews ? null : (
       <StorySection
         eyebrow="Actualidad municipal"
         title="Noticias destacadas"
@@ -162,6 +191,7 @@ export function Home() {
         }
         tone="light"
         className="relative"
+        id="noticias"
       >
         <div className="grid gap-6 lg:grid-cols-12">
           <RevealOnScroll className="lg:col-span-7" variant="slow">
@@ -227,7 +257,6 @@ export function Home() {
           </RevealOnScroll>
         </div>
       </StorySection>
-      )}
 
       {showEventsSection ? (
         <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />
@@ -251,6 +280,7 @@ export function Home() {
         subtitle="Explorá ubicaciones importantes y conocé información útil directamente desde el mapa interactivo."
         tone={mapTone}
         className="relative"
+        id="mapa"
         contentClassName="pb-6 sm:pb-8"
       >
         <RevealOnScroll variant="slow">

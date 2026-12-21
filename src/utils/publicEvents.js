@@ -16,9 +16,15 @@ export function filterPublicVisibleEvents(events, nowMs = Date.now()) {
   return events.filter((e) => e && isPublicEventStillVisible(e.eventDate, nowMs))
 }
 
-/**
- * Próximo evento a realizarse (el de fecha más cercana hoy o en el futuro).
- */
+/** Evento de hoy si hay; si no, el próximo futuro. */
+export function pickTodayOrNextEvent(events, nowMs = Date.now()) {
+  const sorted = sortPublicEventsForDisplay(events, nowMs)
+  if (!sorted.length) return null
+  const today = startOfLocalDay(nowMs)
+  const todays = sorted.filter((e) => startOfLocalDay(new Date(e.eventDate).getTime()) === today)
+  return todays[0] || sorted[0] || null
+}
+
 export function pickNextFeaturedEvent(events, nowMs = Date.now()) {
   const visible = filterPublicVisibleEvents(events, nowMs)
   let best = null

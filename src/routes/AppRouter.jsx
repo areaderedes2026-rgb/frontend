@@ -35,6 +35,7 @@ const AdminCategories = lazy(adminRouteLoaders.settingsCategories)
 const AdminSettingsHomeBanners = lazy(adminRouteLoaders.settingsHomeBanners)
 const AdminSettingsHomeMap = lazy(adminRouteLoaders.settingsHomeMap)
 const AdminSettingsHomeEmergency = lazy(adminRouteLoaders.settingsHomeEmergency)
+const AdminSettingsHomeLive = lazy(adminRouteLoaders.settingsHomeLive)
 const AdminIntendencia = lazy(adminRouteLoaders.settingsIntendencia)
 const AdminLegisladorEste = lazy(adminRouteLoaders.settingsLegisladorEste)
 const AdminConcejoDeliberante = lazy(adminRouteLoaders.settingsConcejoDeliberante)
@@ -335,6 +336,14 @@ export function AppRouter() {
               element={
                 <Suspense fallback={<AdminRouteFallback />}>
                   <AdminSettingsHomeEmergency />
+                </Suspense>
+              }
+            />
+            <Route
+              path="home-live"
+              element={
+                <Suspense fallback={<AdminRouteFallback />}>
+                  <AdminSettingsHomeLive />
                 </Suspense>
               }
             />

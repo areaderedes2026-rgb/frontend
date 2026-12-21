@@ -35,6 +35,9 @@ export function AdminSettingsLayout() {
         <NavLink to={ROUTES.adminSettingsHomeEmergency} className={subNavClass}>
           Emergencias
         </NavLink>
+        <NavLink to={ROUTES.adminSettingsHomeLive} className={subNavClass}>
+          Inicio en vivo
+        </NavLink>
         {isAdmin ? (
           <NavLink to={ROUTES.adminUsers} className={subNavClass}>
             Usuarios

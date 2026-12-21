@@ -672,7 +672,7 @@ export function AdminSettingsHomeBanners() {
         showBackLink={false}
         eyebrow="Configuración"
         title="Banners principales de Inicio"
-        subtitle="Gestioná el hero de la portada: fotos de fondo, noticias destacadas, accesos circulares y rotación automática."
+        subtitle="Elegí la foto de fondo del hero de portada. El texto, el asistente y el panel «Ahora en Trancas» se editan en Configuración → Inicio en vivo."
         maxWidthClass="max-w-7xl"
         variant="plain"
       >

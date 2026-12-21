@@ -54,6 +54,7 @@ export const ROUTES = {
   adminSettingsHomeBanners: '/admin/settings/home-banners',
   adminSettingsHomeMap: '/admin/settings/home-map',
   adminSettingsHomeEmergency: '/admin/settings/home-emergency',
+  adminSettingsHomeLive: '/admin/settings/home-live',
   adminIntendencia: '/admin/intendencia',
   adminLegisladorEste: '/admin/legislador-este',
   adminConcejoDeliberante: '/admin/concejo-deliberante',
