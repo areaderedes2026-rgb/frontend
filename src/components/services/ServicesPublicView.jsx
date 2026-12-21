@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { RevealOnScroll } from '../home/RevealOnScroll.jsx'
 import { Container } from '../ui/Container.jsx'
 import { LinkButton } from '../ui/LinkButton.jsx'
@@ -31,8 +31,14 @@ export function ServicesPublicView({
   previewMode = false,
   contentReady = true,
 }) {
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchParams] = useSearchParams()
+  const [searchQuery, setSearchQuery] = useState(() => String(searchParams.get('q') || ''))
   const [detailService, setDetailService] = useState(null)
+
+  useEffect(() => {
+    const fromUrl = String(searchParams.get('q') || '')
+    if (fromUrl) setSearchQuery(fromUrl)
+  }, [searchParams])
   const faqList = Array.isArray(content?.faq) ? content.faq : []
   const [openFaq, setOpenFaq] = useState(faqList[0]?.id || '')
 

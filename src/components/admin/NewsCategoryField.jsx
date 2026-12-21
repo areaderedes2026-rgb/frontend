@@ -16,6 +16,9 @@ const MOCK_CATEGORIES = [
   { id: 'm3', name: 'Obras', slug: 'obras', sortOrder: 20 },
   { id: 'm4', name: 'Salud', slug: 'salud', sortOrder: 30 },
   { id: 'm5', name: 'Cultura', slug: 'cultura', sortOrder: 40 },
+  { id: 'm6', name: 'Social', slug: 'social', sortOrder: 50 },
+  { id: 'm7', name: 'Educación', slug: 'educacion', sortOrder: 60 },
+  { id: 'm8', name: 'Atención', slug: 'atencion', sortOrder: 70 },
 ]
 
 function sortCategories(list) {

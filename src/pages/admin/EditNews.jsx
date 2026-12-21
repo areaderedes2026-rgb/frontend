@@ -58,6 +58,7 @@ function EditNewsForm({ id }) {
   const [body, setBody] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [mockCategoryName, setMockCategoryName] = useState('General')
+  const [featured, setFeatured] = useState(false)
   const [imageUrl, setImageUrl] = useState(null)
   const [galleryUrls, setGalleryUrls] = useState([])
   const [attachments, setAttachments] = useState([])
@@ -82,6 +83,7 @@ function EditNewsForm({ id }) {
     setBody(data.body || '')
     setCategoryId(data.categoryId ? String(data.categoryId) : '')
     setMockCategoryName(data.category || 'General')
+    setFeatured(Boolean(data.featured))
     setImageUrl(data.imageUrl ?? null)
     setGalleryUrls(Array.isArray(data.galleryUrls) ? data.galleryUrls : [])
     setAttachments(normalizeNewsAttachments(data.attachments))
@@ -99,6 +101,7 @@ function EditNewsForm({ id }) {
         imageUrl,
         galleryUrls,
         attachments: serializeNewsAttachments(attachments),
+        featured,
       }
       if (isApiConfigured()) {
         if (categoryId) payload.categoryId = Number(categoryId)
@@ -107,7 +110,7 @@ function EditNewsForm({ id }) {
       }
       return payload
     },
-    [attachments, body, categoryId, galleryUrls, imageUrl, mockCategoryName, newsUpdatedAt, summary, title],
+    [attachments, body, categoryId, featured, galleryUrls, imageUrl, mockCategoryName, newsUpdatedAt, summary, title],
   )
 
   const persistContent = useCallback(
@@ -406,6 +409,21 @@ function EditNewsForm({ id }) {
                 disabled={busy}
                 onMockCategoryName={setMockCategoryName}
               />
+              <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                  checked={featured}
+                  onChange={(e) => setFeatured(e.target.checked)}
+                  disabled={busy}
+                />
+                <span>
+                  <span className="font-semibold">Destacar en el inicio</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">
+                    Aparece como nota grande en «Lo que pasa en Trancas». Si ya hay otra destacada, la reemplaza.
+                  </span>
+                </span>
+              </label>
               <label className={labelClass}>
                 Resumen
                 <textarea

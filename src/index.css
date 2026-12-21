@@ -811,6 +811,10 @@
   .city-chip-scroll::-webkit-scrollbar {
     display: none;
   }
+
+  .news-story-ring {
+    background: conic-gradient(from 210deg, #2f8fe0, #7b6cf6, #f2b33d, #2f8fe0);
+  }
 }
 
 @keyframes city-eq {

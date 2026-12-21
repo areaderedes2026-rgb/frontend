@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CityHero } from '../components/city/CityHero.jsx'
+import { HomeNewsSection } from '../components/city/HomeNewsSection.jsx'
 import { NeighborhoodSection } from '../components/city/NeighborhoodSection.jsx'
 import { HomeInteractiveMap } from '../components/home/HomeInteractiveMap.jsx'
 import { HomeEventsAgenda } from '../components/home/HomeEventsAgenda.jsx'
@@ -8,8 +9,6 @@ import { HomeEmergencyNumbers } from '../components/home/HomeEmergencyNumbers.js
 import { AreasCarousel } from '../components/home/AreasCarousel.jsx'
 import { RevealOnScroll } from '../components/home/RevealOnScroll.jsx'
 import { StorySection } from '../components/home/StorySection.jsx'
-import { NewsCoverMedia } from '../components/news/NewsCoverMedia.jsx'
-import { LinkButton } from '../components/ui/LinkButton.jsx'
 import { DEFAULT_HOME_HERO_CONTENT, mergeHomeHeroContent } from '../data/homeHeroContent.js'
 import { DEFAULT_HOME_LIVE_CONTENT, mergeHomeLiveContent } from '../data/homeLiveContent.js'
 import {
@@ -23,21 +22,12 @@ import { fetchHomeEmergencyContent } from '../services/homeEmergencyService.js'
 import { fetchHomeHeroContent } from '../services/homeHeroService.js'
 import { fetchHomeLiveContent } from '../services/homeLiveService.js'
 import { fetchHomeMapContent } from '../services/homeMapService.js'
-import { formatShortDate } from '../utils/formatDate.js'
 import { sortPublicEventsForDisplay } from '../utils/publicEvents.js'
 import { ROUTES } from '../utils/constants.js'
 
-function excerptWords(text, maxWords = 14) {
-  const value = String(text || '').trim()
-  if (!value) return ''
-  const words = value.split(/\s+/)
-  if (words.length <= maxWords) return value
-  return `${words.slice(0, maxWords).join(' ')}...`
-}
-
 export function Home() {
   const location = useLocation()
-  const { items: news } = useNewsList()
+  const { items: news, loading: newsLoading } = useNewsList()
   const [homeHeroContent, setHomeHeroContent] = useState(DEFAULT_HOME_HERO_CONTENT)
   const [homeHeroLoading, setHomeHeroLoading] = useState(true)
   const [homeLiveContent, setHomeLiveContent] = useState(DEFAULT_HOME_LIVE_CONTENT)
@@ -46,9 +36,6 @@ export function Home() {
   const [homeEmergencyLoading, setHomeEmergencyLoading] = useState(true)
   const [events, setEvents] = useState([])
   const [eventsLoading, setEventsLoading] = useState(true)
-
-  const featuredNews = news[0] ?? null
-  const secondaryNews = useMemo(() => news.slice(1, 5), [news])
 
   const visibleEvents = useMemo(() => sortPublicEventsForDisplay(events), [events])
   const showEventsSection = eventsLoading || visibleEvents.length > 0
@@ -181,83 +168,7 @@ export function Home() {
       />
       <NeighborhoodSection events={visibleEvents} mapContent={homeMapContent} />
 
-      <StorySection
-        eyebrow="Actualidad municipal"
-        title="Noticias destacadas"
-        subtitle="Información oficial sobre obras, servicios y actividades del municipio."
-        actions={
-          <LinkButton to={ROUTES.news}>
-            Ver todas las noticias
-          </LinkButton>
-        }
-        tone="light"
-        className="relative"
-        id="noticias"
-      >
-        <div className="grid gap-6 lg:grid-cols-12">
-          <RevealOnScroll className="lg:col-span-7" variant="slow">
-            {featuredNews ? (
-              <Link
-                to={ROUTES.newsDetail(featuredNews.id)}
-                className="group block overflow-hidden rounded-4xl border border-white/70 bg-white/72 shadow-[0_22px_70px_-38px_rgba(23,27,34,0.45)] ring-1 ring-[#171b22]/5 backdrop-blur transition-all duration-500 hover:-translate-y-1 hover:border-sky-200/80 hover:shadow-[0_28px_80px_-36px_rgba(2,132,199,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-              >
-                <div className="relative overflow-hidden">
-                  <NewsCoverMedia
-                    imageUrl={featuredNews.imageUrl}
-                    className="aspect-16/10 w-full"
-                    imgClassName="transition-transform duration-700 group-hover:scale-[1.04]"
-                    loading="lazy"
-                    iconScale="lg"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#171b22]/28 via-transparent to-transparent" />
-                </div>
-                <div className="p-6">
-                  <p className="inline-flex rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-sky-800">
-                    {featuredNews.category} · {formatShortDate(featuredNews.publishedAt)}
-                  </p>
-                  <h3 className="mt-2 font-serif text-2xl font-bold tracking-tight text-[#171b22] group-hover:text-[#0f1319]">
-                    {featuredNews.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4b505a]">
-                    {excerptWords(featuredNews.summary, 24)}
-                  </p>
-                </div>
-              </Link>
-            ) : (
-              <article className="rounded-4xl border border-dashed border-[#d8d1c3] bg-white/65 p-6 text-sm text-[#4b505a] shadow-sm backdrop-blur">
-                Estamos preparando novedades destacadas.
-              </article>
-            )}
-          </RevealOnScroll>
-
-          <RevealOnScroll className="lg:col-span-5 lg:h-full" variant="slow" delayMs={130}>
-            <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:h-full lg:grid-cols-1">
-              {secondaryNews.length > 0 ? (
-                secondaryNews.map((item) => (
-                  <Link
-                    key={item.id}
-                    to={ROUTES.newsDetail(item.id)}
-                    className="group flex h-full flex-col rounded-3xl border border-white/70 bg-white/70 p-4 shadow-[0_16px_50px_-34px_rgba(23,27,34,0.45)] ring-1 ring-[#171b22]/5 backdrop-blur transition-all duration-500 hover:-translate-y-1 hover:border-sky-200/80 hover:bg-white/85 hover:shadow-[0_22px_60px_-34px_rgba(2,132,199,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 sm:p-5"
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-wide text-sky-800">{item.category}</p>
-                    <h4 className="mt-1 line-clamp-2 text-base font-semibold text-[#171b22] group-hover:text-[#0f1319]">
-                      {item.title}
-                    </h4>
-                    <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-[#4b505a] lg:line-clamp-2">
-                      {excerptWords(item.summary, 12)}
-                    </p>
-                  </Link>
-                ))
-              ) : (
-                <article className="rounded-3xl border border-dashed border-[#d8d1c3] bg-white/65 p-4 text-sm text-[#4b505a] sm:p-5">
-                  Próximamente aparecerán más novedades aquí.
-                </article>
-              )}
-
-            </div>
-          </RevealOnScroll>
-        </div>
-      </StorySection>
+      <HomeNewsSection news={news} loading={newsLoading} />
 
       {showEventsSection ? (
         <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />

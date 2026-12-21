@@ -7,6 +7,8 @@ export function SectionHeader({
   action = null,
   className = '',
   titleId,
+  actionWide = false,
+  showActionOnMobile = true,
 }) {
   const padded = String(number ?? '').padStart(2, '0')
 
@@ -36,13 +38,17 @@ export function SectionHeader({
           </p>
         ) : null}
       </div>
-      <div className="hidden min-w-0 shrink-0 min-[1200px]:block min-[1200px]:max-w-[440px]">
+      <div
+        className={`hidden min-w-0 shrink-0 min-[1200px]:block ${
+          actionWide ? 'min-[1200px]:max-w-xl min-[1200px]:flex-1' : 'min-[1200px]:max-w-[440px]'
+        }`}
+      >
         {description ? (
           <p className="text-[16.5px] leading-relaxed text-city-muted">{description}</p>
         ) : null}
         {action}
       </div>
-      {action ? <div className="min-[1200px]:hidden">{action}</div> : null}
+      {action && showActionOnMobile ? <div className="min-[1200px]:hidden">{action}</div> : null}
     </header>
   )
 }

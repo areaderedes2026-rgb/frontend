@@ -37,6 +37,7 @@ Los vecinos pueden dirigir consultas a la Secretaría de Obras Públicas en el h
     imageUrl: null,
     galleryUrls: [],
     attachments: [],
+    featured: true,
   },
   {
     id: '2',
@@ -126,6 +127,7 @@ function withDefaultStats(news) {
   const shares = current.shares || {}
   return {
     ...news,
+    featured: Boolean(news?.featured ?? news?.isFeatured),
     attachments: Array.isArray(news?.attachments) ? news.attachments : [],
     stats: {
       views: Number(current.views || 0),
@@ -294,11 +296,15 @@ export async function createNews(payload) {
   const created = {
     id: String(Date.now()),
     ...payload,
+    featured: Boolean(payload.featured),
     publishedAt: new Date().toISOString(),
     imageUrl: payload.imageUrl ?? null,
     galleryUrls: Array.isArray(payload.galleryUrls) ? payload.galleryUrls : [],
     attachments: Array.isArray(payload.attachments) ? payload.attachments : [],
   }
+  mockStore = created.featured
+    ? mockStore.map((n) => ({ ...n, featured: false }))
+    : mockStore
   mockStore = [created, ...mockStore]
   return created
 }
@@ -319,8 +325,18 @@ export async function updateNews(id, payload) {
   await delay()
   const idx = mockStore.findIndex((n) => n.id === id)
   if (idx === -1) return null
-  const updated = { ...mockStore[idx], ...payload, id }
-  mockStore = [...mockStore.slice(0, idx), updated, ...mockStore.slice(idx + 1)]
+  const updated = {
+    ...mockStore[idx],
+    ...payload,
+    id,
+    featured:
+      payload.featured !== undefined ? Boolean(payload.featured) : Boolean(mockStore[idx].featured),
+  }
+  mockStore = mockStore.map((n, i) => {
+    if (i === idx) return updated
+    if (updated.featured) return { ...n, featured: false }
+    return n
+  })
   return updated
 }
 

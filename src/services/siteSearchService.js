@@ -5,6 +5,9 @@ const AREA_PROFILE_CACHE_MS = 60_000
 let areaProfileCache = null
 let areaProfileCacheAt = 0
 let areaProfileCachePromise = null
+let municipalServiceCache = null
+let municipalServiceCacheAt = 0
+let municipalServiceCachePromise = null
 
 function normalizeItem(raw) {
   if (!raw || typeof raw !== 'object') return null
@@ -129,6 +132,58 @@ function serviceSubtitle(areaTitle, service, normalizedQuery) {
   return [label, context].filter(Boolean).join(' — ')
 }
 
+async function fetchMunicipalServicesForSearch(base, signal) {
+  const now = Date.now()
+  if (municipalServiceCache && now - municipalServiceCacheAt < AREA_PROFILE_CACHE_MS) {
+    return municipalServiceCache
+  }
+  if (municipalServiceCachePromise) return municipalServiceCachePromise
+  municipalServiceCachePromise = (async () => {
+    const res = await fetch(`${base}/api/municipal-services/items`, { signal, credentials: 'omit' })
+    if (!res.ok) return []
+    const data = await readJson(res)
+    const services = Array.isArray(data.services) ? data.services : []
+    municipalServiceCache = services
+    municipalServiceCacheAt = Date.now()
+    return services
+  })()
+  try {
+    return await municipalServiceCachePromise
+  } finally {
+    municipalServiceCachePromise = null
+  }
+}
+
+async function fetchMunicipalServiceFallbackItems(base, query, signal) {
+  const normalizedQuery = normalizeSearchText(query)
+  if (normalizedQuery.length < 2) return []
+  try {
+    const services = await fetchMunicipalServicesForSearch(base, signal)
+    return services
+      .filter((item) => item && item.isActive !== false)
+      .filter((item) =>
+        normalizeSearchText(
+          [item.title, item.summary, item.description, item.category, item.mode].join(' '),
+        ).includes(normalizedQuery),
+      )
+      .slice(0, 8)
+      .map((item) => {
+        const title = String(item.title || '').trim()
+        if (!title) return null
+        return {
+          kind: 'service',
+          id: String(item.slug || item.id || title),
+          title,
+          subtitle: excerpt([item.category, item.summary].filter(Boolean).join(' · '), 130),
+          path: `/services?q=${encodeURIComponent(title)}`,
+        }
+      })
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
 async function fetchAreaServiceFallbackItems(base, query, signal) {
   const normalizedQuery = normalizeSearchText(query)
   if (normalizedQuery.length < 2) return []
@@ -185,7 +240,10 @@ export async function fetchGlobalSearch(query, signal, { includeFdc = false } = 
     const data = await res.json().catch(() => ({}))
     const apiRaw = Array.isArray(data.items) ? data.items : []
     const apiItems = apiRaw.map(normalizeItem).filter(Boolean)
-    const fallbackItems = await fetchAreaServiceFallbackItems(base, trimmed, signal)
+    const fallbackItems = [
+      ...(await fetchMunicipalServiceFallbackItems(base, trimmed, signal)),
+      ...(await fetchAreaServiceFallbackItems(base, trimmed, signal)),
+    ]
     const seen = new Set([...apiItems, ...fallbackItems].map((i) => i.path))
     const merged = [
       ...staticItems.filter((i) => !seen.has(i.path)),
@@ -196,7 +254,10 @@ export async function fetchGlobalSearch(query, signal, { includeFdc = false } = 
   } catch {
     if (signal?.aborted) return { items: [] }
     try {
-      const fallbackItems = await fetchAreaServiceFallbackItems(base, trimmed, signal)
+      const fallbackItems = [
+        ...(await fetchMunicipalServiceFallbackItems(base, trimmed, signal)),
+        ...(await fetchAreaServiceFallbackItems(base, trimmed, signal)),
+      ]
       const seen = new Set(fallbackItems.map((i) => i.path))
       return {
         items: [

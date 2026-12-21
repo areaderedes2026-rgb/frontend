@@ -66,7 +66,7 @@ export function withCloudinaryTransform(url, transform) {
  */
 export function getResponsiveMediaImage(
   url,
-  { widths = [360, 480, 640, 800, 960], fallbackWidth = 640, sizes = '50vw' } = {},
+  { widths = [360, 480, 640, 800, 960], fallbackWidth = 640, sizes = '50vw', gravity = 'auto' } = {},
 ) {
   const resolved = resolveMediaUrl(url)
   if (!resolved) {
@@ -85,14 +85,15 @@ export function getResponsiveMediaImage(
     ? fallbackWidth
     : uniqueWidths[Math.min(uniqueWidths.length - 1, 2)] || fallbackWidth
 
+  const g = gravity === 'north' ? 'g_north' : 'g_auto'
   const src = withCloudinaryTransform(
     resolved,
-    `f_auto,q_auto:good,c_fill,g_auto,w_${fallback}`,
+    `f_auto,q_auto:good,c_fill,${g},w_${fallback}`,
   )
   const srcSet = uniqueWidths
     .map(
       (w) =>
-        `${withCloudinaryTransform(resolved, `f_auto,q_auto:good,c_fill,g_auto,w_${w}`)} ${w}w`,
+        `${withCloudinaryTransform(resolved, `f_auto,q_auto:good,c_fill,${g},w_${w}`)} ${w}w`,
     )
     .join(', ')
   const placeholder = withCloudinaryTransform(
