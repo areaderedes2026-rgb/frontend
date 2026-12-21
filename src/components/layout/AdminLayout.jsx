@@ -296,6 +296,15 @@ export function AdminLayout() {
           Portada
         </NavLink>
         <NavLink
+          to={ROUTES.adminBarrios}
+          onMouseEnter={() => preloadAdminRoute('settingsNeighborhoods')}
+          onFocus={() => preloadAdminRoute('settingsNeighborhoods')}
+          onClick={closeMobile}
+          className={navClass}
+        >
+          Barrios
+        </NavLink>
+        <NavLink
           to={ROUTES.adminNews}
           onMouseEnter={() => preloadAdminRoute('news')}
           onFocus={() => preloadAdminRoute('news')}
@@ -574,7 +583,7 @@ export function AdminLayout() {
           ) : null}
         </div>
         <NavLink
-          to={ROUTES.adminSettings}
+          to={ROUTES.adminSettingsHomeLive}
           onMouseEnter={() => preloadAdminRoute('settingsLayout')}
           onFocus={() => preloadAdminRoute('settingsLayout')}
           onClick={closeMobile}

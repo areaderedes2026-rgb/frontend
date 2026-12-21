@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AdminFloatingSaveBar } from '../../components/admin/AdminFloatingSaveBar.jsx'
 import { AdminPageShell } from '../../components/admin/AdminPageShell.jsx'
+import { EditHotspot } from '../../components/admin/EditHotspot.jsx'
 import { SingleImageUploadField } from '../../components/admin/SingleImageUploadField.jsx'
 import { CityHero } from '../../components/city/CityHero.jsx'
+import { Button } from '../../components/ui/Button.jsx'
+import { Modal } from '../../components/ui/Modal.jsx'
 import { Toast } from '../../components/ui/Toast.jsx'
 import { formErrorClass, inputClass, labelClass } from '../../components/ui/formStyles.js'
 import { DEFAULT_HOME_HERO_CONTENT, mergeHomeHeroContent } from '../../data/homeHeroContent.js'
@@ -39,6 +42,13 @@ function snapshotOf(hero, live) {
     mobileImageUrl: cleanText(slide.mobileImageUrl),
     imageAlt: cleanText(slide.imageAlt),
     overlayOpacity: clampOpacity(slide.overlayOpacity),
+    radio: {
+      enabled: live.radio?.enabled !== false,
+      label: cleanText(live.radio?.label),
+      subtitle: cleanText(live.radio?.subtitle),
+      streamUrl: cleanText(live.radio?.streamUrl),
+      pageUrl: cleanText(live.radio?.pageUrl),
+    },
   })
 }
 
@@ -58,6 +68,7 @@ export function AdminSettingsHome() {
   const [error, setError] = useState('')
   const [toast, setToast] = useState(null)
   const [previewMode, setPreviewMode] = useState('desktop')
+  const [modal, setModal] = useState(null)
 
   const dismissToast = useCallback(() => setToast(null), [])
   const slide = useMemo(() => activeSlideFrom(hero), [hero])
@@ -236,12 +247,204 @@ export function AdminSettingsHome() {
         onSave={() => void handleSave()}
       />
 
+      <Modal
+        open={modal === 'headline'}
+        onClose={() => setModal(null)}
+        title="Editar titular"
+        description="Las dos líneas grandes sobre la foto."
+        footer={
+          <div className="flex justify-end">
+            <Button type="button" onClick={() => setModal(null)}>
+              Listo
+            </Button>
+          </div>
+        }
+      >
+        <div className="grid gap-4">
+          <label className={labelClass}>
+            Primera línea
+            <input
+              className={inputClass}
+              value={live.headlineLine1}
+              maxLength={40}
+              disabled={loading || saving}
+              onChange={(e) => setLive((prev) => ({ ...prev, headlineLine1: e.target.value }))}
+              placeholder="Trancas,"
+            />
+          </label>
+          <label className={labelClass}>
+            Segunda línea (celeste)
+            <input
+              className={inputClass}
+              value={live.headlineLine2}
+              maxLength={48}
+              disabled={loading || saving}
+              onChange={(e) => setLive((prev) => ({ ...prev, headlineLine2: e.target.value }))}
+              placeholder="tierra gaucha."
+            />
+          </label>
+        </div>
+      </Modal>
+
+      <Modal
+        open={modal === 'photo'}
+        onClose={() => setModal(null)}
+        size="wide"
+        title="Foto de fondo"
+        description="Imagen ancha para computadora y, si hace falta, otra para celular."
+        footer={
+          <div className="flex justify-end">
+            <Button type="button" onClick={() => setModal(null)}>
+              Listo
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <SingleImageUploadField
+            label="Imagen de escritorio"
+            helpText="Horizontal. Recomendado 1920 × 1080 o más."
+            value={slide.imageUrl}
+            onChange={(url) => patchSlide('imageUrl', url)}
+            disabled={loading || saving}
+          />
+          <SingleImageUploadField
+            label="Imagen de celular (opcional)"
+            helpText="Si queda vacía, se usa la de escritorio."
+            value={slide.mobileImageUrl}
+            onChange={(url) => patchSlide('mobileImageUrl', url)}
+            disabled={loading || saving}
+          />
+          <label className={labelClass}>
+            Descripción de la imagen
+            <input
+              className={inputClass}
+              value={slide.imageAlt || ''}
+              disabled={loading || saving}
+              onChange={(e) => patchSlide('imageAlt', e.target.value)}
+              placeholder="Paisaje de Trancas"
+            />
+          </label>
+          <label className={labelClass}>
+            Oscuridad de la foto {overlay}%
+            <input
+              type="range"
+              min={0}
+              max={90}
+              step={5}
+              className="mt-3 w-full accent-sky-700"
+              value={overlay}
+              disabled={loading || saving}
+              onChange={(e) => patchSlide('overlayOpacity', Number(e.target.value))}
+            />
+          </label>
+        </div>
+      </Modal>
+
+      <Modal
+        open={modal === 'overlay'}
+        onClose={() => setModal(null)}
+        title="Oscuridad de la foto"
+        description="Subí el valor si el texto no se lee. Bajalo si la foto ya es oscura."
+        footer={
+          <div className="flex justify-end">
+            <Button type="button" onClick={() => setModal(null)}>
+              Listo
+            </Button>
+          </div>
+        }
+      >
+        <label className={labelClass}>
+          Overlay {overlay}%
+          <input
+            type="range"
+            min={0}
+            max={90}
+            step={5}
+            className="mt-3 w-full accent-sky-700"
+            value={overlay}
+            disabled={loading || saving}
+            onChange={(e) => patchSlide('overlayOpacity', Number(e.target.value))}
+          />
+        </label>
+      </Modal>
+
+      <Modal
+        open={modal === 'radio'}
+        onClose={() => setModal(null)}
+        title="Radio municipal"
+        description="Se muestra en el panel «Ahora en Trancas»."
+        footer={
+          <div className="flex justify-end">
+            <Button type="button" onClick={() => setModal(null)}>
+              Listo
+            </Button>
+          </div>
+        }
+      >
+        <div className="grid gap-4">
+          <label className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <input
+              type="checkbox"
+              checked={live.radio?.enabled !== false}
+              disabled={loading || saving}
+              onChange={(e) =>
+                setLive((prev) => ({ ...prev, radio: { ...prev.radio, enabled: e.target.checked } }))
+              }
+            />
+            Mostrar radio
+          </label>
+          <label className={labelClass}>
+            Nombre
+            <input
+              className={inputClass}
+              value={live.radio?.label || ''}
+              disabled={loading || saving}
+              onChange={(e) => setLive((prev) => ({ ...prev, radio: { ...prev.radio, label: e.target.value } }))}
+            />
+          </label>
+          <label className={labelClass}>
+            Subtítulo
+            <input
+              className={inputClass}
+              value={live.radio?.subtitle || ''}
+              disabled={loading || saving}
+              onChange={(e) =>
+                setLive((prev) => ({ ...prev, radio: { ...prev.radio, subtitle: e.target.value } }))
+              }
+            />
+          </label>
+          <label className={labelClass}>
+            URL del stream
+            <input
+              className={inputClass}
+              value={live.radio?.streamUrl || ''}
+              disabled={loading || saving}
+              onChange={(e) =>
+                setLive((prev) => ({ ...prev, radio: { ...prev.radio, streamUrl: e.target.value } }))
+              }
+            />
+          </label>
+          <label className={labelClass}>
+            Página de la radio
+            <input
+              className={inputClass}
+              value={live.radio?.pageUrl || ''}
+              disabled={loading || saving}
+              onChange={(e) =>
+                setLive((prev) => ({ ...prev, radio: { ...prev.radio, pageUrl: e.target.value } }))
+              }
+            />
+          </label>
+        </div>
+      </Modal>
+
       <AdminPageShell
         showBackLink={false}
         eyebrow="Inicio del sitio"
         title="Portada"
-        subtitle="Así se ve el hero público. Cambiá el titular, las fotos y qué tan oscura queda la imagen para que el texto se lea bien."
-        maxWidthClass="max-w-[88rem]"
+        subtitle="Hacé clic en el lápiz de cada zona para editar. Los cambios se publican al guardar."
+        maxWidthClass="max-w-[96rem]"
         variant="plain"
       >
         {!isApiConfigured() ? (
@@ -255,150 +458,71 @@ export function AdminSettingsHome() {
           </p>
         ) : null}
 
-        <div className={`grid gap-6 min-[1200px]:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)] ${dirty ? 'pb-24' : ''}`}>
-          <section className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">Vista previa</h2>
-              <div className="flex rounded-full border border-slate-200 bg-white p-1 text-xs font-semibold">
-                <button
-                  type="button"
-                  className={`min-h-9 rounded-full px-3 ${previewMode === 'desktop' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
-                  onClick={() => setPreviewMode('desktop')}
-                >
-                  Escritorio
-                </button>
-                <button
-                  type="button"
-                  className={`min-h-9 rounded-full px-3 ${previewMode === 'mobile' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
-                  onClick={() => setPreviewMode('mobile')}
-                >
-                  Celular
-                </button>
-              </div>
+        <div className={dirty ? 'pb-24' : ''}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-slate-900">Vista previa</p>
+            <div className="flex rounded-full border border-slate-200 bg-white p-1 text-xs font-semibold">
+              <button
+                type="button"
+                className={`min-h-9 rounded-full px-3 ${previewMode === 'desktop' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
+                onClick={() => setPreviewMode('desktop')}
+              >
+                Escritorio
+              </button>
+              <button
+                type="button"
+                className={`min-h-9 rounded-full px-3 ${previewMode === 'mobile' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
+                onClick={() => setPreviewMode('mobile')}
+              >
+                Celular
+              </button>
             </div>
-            <div
-              className={`pointer-events-none overflow-hidden rounded-[28px] bg-slate-900 shadow-lg ring-1 ring-slate-200 ${
-                previewMode === 'mobile' ? 'mx-auto max-w-[390px]' : ''
-              }`}
-            >
-              {loading ? (
-                <div className="flex h-[420px] items-center justify-center text-sm text-white/70">
-                  Cargando portada…
-                </div>
-              ) : (
-                <CityHero
-                  preview
-                  previewDevice={previewMode}
-                  heroContent={previewHero}
-                  liveContent={previewLive}
-                  events={[]}
-                  loading={false}
-                />
-              )}
-            </div>
-            <p className="mt-3 text-sm text-slate-500">
-              El panel «Ahora en Trancas» muestra radio, eventos y recolección del barrio elegido.
-              La radio se edita en Ahora en vivo; la recolección, en Barrios.
-            </p>
-          </section>
+          </div>
 
-          <form
-            className="min-w-0 space-y-5"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void handleSave()
-            }}
+          <div
+            className={`relative overflow-hidden rounded-[28px] bg-slate-900 shadow-lg ring-1 ring-slate-200 ${
+              previewMode === 'mobile' ? 'mx-auto max-w-[430px]' : 'w-full'
+            }`}
           >
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-base font-semibold text-slate-900">Titular</h2>
-              <p className="mt-1 text-sm text-slate-500">Las dos líneas grandes sobre la foto.</p>
-              <div className="mt-4 grid gap-4">
-                <label className={labelClass}>
-                  Primera línea
-                  <input
-                    className={inputClass}
-                    value={live.headlineLine1}
-                    maxLength={40}
-                    disabled={loading || saving}
-                    onChange={(e) => setLive((prev) => ({ ...prev, headlineLine1: e.target.value }))}
-                    placeholder="Trancas,"
-                  />
-                </label>
-                <label className={labelClass}>
-                  Segunda línea (celeste)
-                  <input
-                    className={inputClass}
-                    value={live.headlineLine2}
-                    maxLength={48}
-                    disabled={loading || saving}
-                    onChange={(e) => setLive((prev) => ({ ...prev, headlineLine2: e.target.value }))}
-                    placeholder="tierra gaucha."
-                  />
-                </label>
+            {loading ? (
+              <div className="flex h-[420px] items-center justify-center text-sm text-white/70">
+                Cargando portada…
               </div>
-            </section>
-
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-base font-semibold text-slate-900">Fotos</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Subí una imagen ancha para computadora. Si en el celular se recorta mal, cargá otra vertical.
-              </p>
-              <div className="mt-4 space-y-4">
-                <SingleImageUploadField
-                  label="Imagen de escritorio"
-                  helpText="Horizontal. Recomendado 1920 × 1080 o más."
-                  value={slide.imageUrl}
-                  onChange={(url) => patchSlide('imageUrl', url)}
-                  disabled={loading || saving}
-                />
-                <SingleImageUploadField
-                  label="Imagen de celular (opcional)"
-                  helpText="Si queda vacía, se usa la de escritorio."
-                  value={slide.mobileImageUrl}
-                  onChange={(url) => patchSlide('mobileImageUrl', url)}
-                  disabled={loading || saving}
-                />
-                <label className={labelClass}>
-                  Descripción de la imagen
-                  <input
-                    className={inputClass}
-                    value={slide.imageAlt || ''}
-                    disabled={loading || saving}
-                    onChange={(e) => patchSlide('imageAlt', e.target.value)}
-                    placeholder="Paisaje de Trancas"
+            ) : (
+              <>
+                <div className="pointer-events-none">
+                  <CityHero
+                    preview
+                    previewDevice={previewMode}
+                    heroContent={previewHero}
+                    liveContent={previewLive}
+                    events={[]}
+                    loading={false}
                   />
-                </label>
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-base font-semibold text-slate-900">Oscuridad de la foto</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Subí el valor si el texto no se lee. Bajalo si la foto ya es oscura.
-              </p>
-              <label className={`${labelClass} mt-4`}>
-                Overlay {overlay}%
-                <input
-                  type="range"
-                  min={0}
-                  max={90}
-                  step={5}
-                  className="mt-3 w-full accent-sky-700"
-                  value={overlay}
-                  disabled={loading || saving}
-                  onChange={(e) => patchSlide('overlayOpacity', Number(e.target.value))}
+                </div>
+                <EditHotspot
+                  label="Editar foto de fondo"
+                  className="absolute right-4 top-4 z-20"
+                  onClick={() => setModal('photo')}
                 />
-              </label>
-            </section>
-
-            <button
-              type="submit"
-              disabled={loading || saving || !dirty || !isApiConfigured()}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {saving ? 'Guardando…' : dirty ? 'Guardar portada' : 'Sin cambios'}
-            </button>
-          </form>
+                <EditHotspot
+                  label="Editar oscuridad de la foto"
+                  className="absolute right-16 top-4 z-20"
+                  onClick={() => setModal('overlay')}
+                />
+                <EditHotspot
+                  label="Editar titular"
+                  className="absolute bottom-[42%] left-4 z-20 min-[768px]:bottom-auto min-[768px]:left-8 min-[768px]:top-[38%] min-[1200px]:left-10"
+                  onClick={() => setModal('headline')}
+                />
+                <EditHotspot
+                  label="Editar radio"
+                  className="absolute bottom-6 right-4 z-20 min-[1200px]:bottom-10 min-[1200px]:right-10"
+                  onClick={() => setModal('radio')}
+                />
+              </>
+            )}
+          </div>
         </div>
       </AdminPageShell>
     </>

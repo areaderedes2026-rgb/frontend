@@ -113,14 +113,16 @@ export default function AdminApp() {
               <Route path="fdc-consultas" element={Page(AdminFdcFaqInquiries)} />
               <Route path="news/create" element={Page(CreateNews)} />
               <Route path="news/edit/:id" element={Page(EditNews)} />
-              <Route path="settings" element={Page(AdminSettingsLayout)}>
+              <Route path="barrios" element={Page(AdminSettingsNeighborhoods)} />
+              <Route path="settings">
                 <Route index element={Page(AdminSettingsHome)} />
+                <Route element={Page(AdminSettingsLayout)}>
                 <Route path="categories" element={Page(AdminCategories)} />
                 <Route path="home-banners" element={<Navigate to="/admin/settings" replace />} />
                 <Route path="home-map" element={Page(AdminSettingsHomeMap)} />
                 <Route path="home-emergency" element={Page(AdminSettingsHomeEmergency)} />
                 <Route path="home-live" element={Page(AdminSettingsHomeLive)} />
-                <Route path="home-neighborhoods" element={Page(AdminSettingsNeighborhoods)} />
+                <Route path="home-neighborhoods" element={<Navigate to="/admin/barrios" replace />} />
                 <Route path="intendencia" element={<Navigate to="/admin/intendencia" replace />} />
                 <Route path="legislador-este" element={<Navigate to="/admin/legislador-este" replace />} />
                 <Route
@@ -139,6 +141,7 @@ export default function AdminApp() {
                 <Route path="history" element={<Navigate to="/admin/history" replace />} />
                 <Route element={<RequireAdminOutlet />}>
                   <Route path="users" element={Page(AdminUsers)} />
+                </Route>
                 </Route>
               </Route>
             </Route>
