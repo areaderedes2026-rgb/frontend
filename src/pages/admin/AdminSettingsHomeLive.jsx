@@ -162,7 +162,7 @@ export function AdminSettingsHomeLive() {
         showBackLink={false}
         eyebrow="Configuración"
         title="Inicio en vivo"
-        subtitle="Textos del hero, sugerencias del asistente, farmacia de turno, recolección y radio municipal. Si farmacia o recolección no están habilitadas o no tienen datos, no se muestran en el portal."
+        subtitle="Panel «Ahora en Trancas»: radio, farmacia de turno y recolección. El titular y la foto de la portada se editan en Portada."
         maxWidthClass="max-w-4xl"
         variant="plain"
       >
@@ -175,27 +175,12 @@ export function AdminSettingsHomeLive() {
 
         <form onSubmit={handleSubmit} className="space-y-8">
           <section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-slate-900">Titular y asistente</h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <h2 className="text-base font-semibold text-slate-900">Sugerencias del buscador</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Textos de ayuda del buscador (si se usan en el sitio). El titular de la foto se cambia en Portada.
+            </p>
+            <div className="mt-4 grid gap-4">
               <label className={labelClass}>
-                Línea 1
-                <input
-                  className={inputClass}
-                  value={form.headlineLine1}
-                  onChange={(e) => setForm((p) => ({ ...p, headlineLine1: e.target.value }))}
-                  disabled={loading}
-                />
-              </label>
-              <label className={labelClass}>
-                Línea 2
-                <input
-                  className={inputClass}
-                  value={form.headlineLine2}
-                  onChange={(e) => setForm((p) => ({ ...p, headlineLine2: e.target.value }))}
-                  disabled={loading}
-                />
-              </label>
-              <label className={`${labelClass} sm:col-span-2`}>
                 Placeholder escritorio
                 <input
                   className={inputClass}
@@ -204,7 +189,7 @@ export function AdminSettingsHomeLive() {
                   disabled={loading}
                 />
               </label>
-              <label className={`${labelClass} sm:col-span-2`}>
+              <label className={labelClass}>
                 Placeholder celular
                 <input
                   className={inputClass}

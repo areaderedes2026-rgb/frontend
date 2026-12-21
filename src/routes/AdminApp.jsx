@@ -28,7 +28,6 @@ const EditNews = lazy(adminRouteLoaders.editNews)
 const AdminSettingsLayout = lazy(adminRouteLoaders.settingsLayout)
 const AdminSettingsHome = lazy(adminRouteLoaders.settingsHome)
 const AdminCategories = lazy(adminRouteLoaders.settingsCategories)
-const AdminSettingsHomeBanners = lazy(adminRouteLoaders.settingsHomeBanners)
 const AdminSettingsHomeMap = lazy(adminRouteLoaders.settingsHomeMap)
 const AdminSettingsHomeEmergency = lazy(adminRouteLoaders.settingsHomeEmergency)
 const AdminSettingsHomeLive = lazy(adminRouteLoaders.settingsHomeLive)
@@ -117,7 +116,7 @@ export default function AdminApp() {
               <Route path="settings" element={Page(AdminSettingsLayout)}>
                 <Route index element={Page(AdminSettingsHome)} />
                 <Route path="categories" element={Page(AdminCategories)} />
-                <Route path="home-banners" element={Page(AdminSettingsHomeBanners)} />
+                <Route path="home-banners" element={<Navigate to="/admin/settings" replace />} />
                 <Route path="home-map" element={Page(AdminSettingsHomeMap)} />
                 <Route path="home-emergency" element={Page(AdminSettingsHomeEmergency)} />
                 <Route path="home-live" element={Page(AdminSettingsHomeLive)} />

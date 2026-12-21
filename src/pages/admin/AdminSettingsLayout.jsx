@@ -15,31 +15,28 @@ export function AdminSettingsLayout() {
   const isAdmin = user?.role === 'admin'
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
+    <div className="mx-auto w-full max-w-[88rem]">
       <nav
         className="admin-fade-up mb-8 flex flex-wrap gap-1 border-b border-slate-200/90 pb-3"
         aria-label="Configuración"
       >
         <NavLink to={ROUTES.adminSettings} end className={subNavClass}>
-          Resumen
+          Portada
         </NavLink>
-        <NavLink to={ROUTES.adminSettingsCategories} className={subNavClass}>
-          Categorías
+        <NavLink to={ROUTES.adminSettingsHomeLive} className={subNavClass}>
+          Ahora en vivo
         </NavLink>
-        <NavLink to={ROUTES.adminSettingsHomeBanners} className={subNavClass}>
-          Banners Inicio
+        <NavLink to={ROUTES.adminSettingsNeighborhoods} className={subNavClass}>
+          Barrios
         </NavLink>
         <NavLink to={ROUTES.adminSettingsHomeMap} className={subNavClass}>
-          Mapa / Lugares
+          Mapa
         </NavLink>
         <NavLink to={ROUTES.adminSettingsHomeEmergency} className={subNavClass}>
           Emergencias
         </NavLink>
-        <NavLink to={ROUTES.adminSettingsHomeLive} className={subNavClass}>
-          Inicio en vivo
-        </NavLink>
-        <NavLink to={ROUTES.adminSettingsNeighborhoods} className={subNavClass}>
-          Barrios
+        <NavLink to={ROUTES.adminSettingsCategories} className={subNavClass}>
+          Categorías
         </NavLink>
         {isAdmin ? (
           <NavLink to={ROUTES.adminUsers} className={subNavClass}>

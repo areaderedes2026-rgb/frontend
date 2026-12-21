@@ -16,11 +16,16 @@ export function CityHero({
   liveContent,
   events = [],
   loading = false,
+  preview = false,
+  previewDevice = 'desktop',
+  className = '',
 }) {
-  const reduce = useReducedMotion()
+  const reduceMotion = useReducedMotion()
+  const reduce = Boolean(reduceMotion || preview)
   const live = mergeHomeLiveContent(DEFAULT_HOME_LIVE_CONTENT, liveContent || {})
   const greeting = getCityGreeting()
   const slide = useMemo(() => getActiveHomeHeroSlides(heroContent)[0], [heroContent])
+  const overlayBase = Math.min(0.9, Math.max(0, Number(slide?.overlayOpacity ?? 65) / 100))
   const [cached, setCached] = useState(() =>
     typeof window === 'undefined' ? { imageUrl: '', mobileImageUrl: '' } : readHeroImageCache(),
   )
@@ -53,61 +58,105 @@ export function CityHero({
     : null
 
   const { scrollY } = useScroll()
-  const imgY = useTransform(scrollY, [0, 480], [0, reduce ? 0 : 80])
-  const contentY = useTransform(scrollY, [0, 360], [0, reduce ? 0 : -28])
-  const contentOp = useTransform(scrollY, [0, 320], [1, reduce ? 1 : 0.15])
-  const dimOp = useTransform(scrollY, [0, 400], [0.55, reduce ? 0.55 : 0.82])
+  const imgY = useTransform(scrollY, [0, 480], [0, preview || reduce ? 0 : 80])
+  const contentY = useTransform(scrollY, [0, 360], [0, preview || reduce ? 0 : -28])
+  const contentOp = useTransform(scrollY, [0, 320], [1, preview || reduce ? 1 : 0.15])
+  const dimOp = useTransform(
+    scrollY,
+    [0, 400],
+    [overlayBase, preview || reduce ? overlayBase : Math.min(0.92, overlayBase + 0.22)],
+  )
 
   const line1 = live.headlineLine1 || 'Trancas,'
   const line2 = live.headlineLine2 || 'tierra gaucha.'
 
   return (
     <section
-      className="relative mx-4 mt-2.5 min-w-0 overflow-hidden rounded-[28px] text-white min-[400px]:mx-5 min-[768px]:mx-6 min-[768px]:mt-4 min-[768px]:rounded-[40px] min-[1200px]:h-[min(100svh-32px,900px)] min-[1200px]:min-h-[640px]"
+      className={`relative mx-4 mt-2.5 min-w-0 overflow-hidden rounded-[28px] text-white min-[400px]:mx-5 min-[768px]:mx-6 min-[768px]:mt-4 min-[768px]:rounded-[40px] min-[1200px]:h-[min(100svh-32px,900px)] min-[1200px]:min-h-[640px] ${
+        preview
+          ? `mx-0 mt-0 min-[400px]:mx-0 min-[768px]:mx-0 min-[768px]:mt-0 min-[768px]:rounded-[28px] ${
+              previewDevice === 'mobile' ? 'h-[620px]' : 'h-[520px]'
+            }`
+          : ''
+      } ${className}`.trim()}
       aria-label="Inicio de Trancas"
     >
-      <motion.div className="absolute inset-0" style={{ y: imgY }}>
+      <motion.div className="absolute inset-0" style={preview ? undefined : { y: imgY }}>
         {desktopMedia?.src || mobileMedia?.src ? (
           <>
-            <div className="absolute inset-0 min-[768px]:hidden">
-              <ProgressiveImage
-                src={mobileMedia?.src || desktopMedia?.src}
-                srcSet={mobileMedia?.srcSet || desktopMedia?.srcSet}
-                sizes={mobileMedia?.sizes || '100vw'}
-                blurSrc={mobileMedia?.placeholder || desktopMedia?.placeholder}
-                alt={alt}
-                width={768}
-                height={960}
-                priority
-                kenBurns={!reduce}
-                objectPosition="center"
-              />
-            </div>
-            <div className="absolute inset-0 hidden min-[768px]:block">
-              <ProgressiveImage
-                src={desktopMedia?.src || mobileMedia?.src}
-                srcSet={desktopMedia?.srcSet}
-                sizes={desktopMedia?.sizes || '100vw'}
-                blurSrc={desktopMedia?.placeholder}
-                alt={alt}
-                width={1600}
-                height={900}
-                priority
-                kenBurns={!reduce}
-                objectPosition="center"
-              />
-            </div>
+            {preview ? (
+              <div className="absolute inset-0">
+                <ProgressiveImage
+                  src={
+                    previewDevice === 'mobile'
+                      ? mobileMedia?.src || desktopMedia?.src
+                      : desktopMedia?.src || mobileMedia?.src
+                  }
+                  srcSet={
+                    previewDevice === 'mobile'
+                      ? mobileMedia?.srcSet || desktopMedia?.srcSet
+                      : desktopMedia?.srcSet
+                  }
+                  sizes="100vw"
+                  blurSrc={
+                    previewDevice === 'mobile'
+                      ? mobileMedia?.placeholder || desktopMedia?.placeholder
+                      : desktopMedia?.placeholder
+                  }
+                  alt={alt}
+                  width={previewDevice === 'mobile' ? 768 : 1600}
+                  height={previewDevice === 'mobile' ? 960 : 900}
+                  priority
+                  kenBurns={false}
+                  objectPosition="center"
+                />
+              </div>
+            ) : (
+              <>
+                <div className="absolute inset-0 min-[768px]:hidden">
+                  <ProgressiveImage
+                    src={mobileMedia?.src || desktopMedia?.src}
+                    srcSet={mobileMedia?.srcSet || desktopMedia?.srcSet}
+                    sizes={mobileMedia?.sizes || '100vw'}
+                    blurSrc={mobileMedia?.placeholder || desktopMedia?.placeholder}
+                    alt={alt}
+                    width={768}
+                    height={960}
+                    priority
+                    kenBurns={!reduce}
+                    objectPosition="center"
+                  />
+                </div>
+                <div className="absolute inset-0 hidden min-[768px]:block">
+                  <ProgressiveImage
+                    src={desktopMedia?.src || mobileMedia?.src}
+                    srcSet={desktopMedia?.srcSet}
+                    sizes={desktopMedia?.sizes || '100vw'}
+                    blurSrc={desktopMedia?.placeholder}
+                    alt={alt}
+                    width={1600}
+                    height={900}
+                    priority
+                    kenBurns={!reduce}
+                    objectPosition="center"
+                  />
+                </div>
+              </>
+            )}
           </>
         ) : (
           <div className="city-media-skeleton absolute inset-0 bg-[#1a2a38]" aria-hidden />
         )}
-        <motion.div className="absolute inset-0 bg-[#071018]" style={{ opacity: dimOp }} />
+        <motion.div
+          className="absolute inset-0 bg-[#071018]"
+          style={{ opacity: preview ? overlayBase : dimOp }}
+        />
         <div className="absolute inset-0 bg-linear-to-b from-[#071018]/40 via-transparent to-[#071018]/78" />
       </motion.div>
 
       <motion.div
-        className="relative z-10 flex h-full min-w-0 flex-col px-4 pb-20 pt-[88px] min-[400px]:px-5 min-[768px]:px-8 min-[768px]:pb-8 min-[1200px]:justify-end min-[1200px]:px-10 min-[1200px]:pb-10 min-[1200px]:pt-[120px]"
-        style={{ y: contentY, opacity: contentOp }}
+        className="relative z-10 flex h-full min-w-0 flex-col px-4 pb-16 pt-[72px] min-[400px]:px-5 min-[768px]:px-8 min-[768px]:pb-8 min-[768px]:pt-[84px] min-[1200px]:justify-end min-[1200px]:px-10 min-[1200px]:pb-12 min-[1200px]:pt-[96px]"
+        style={preview ? undefined : { y: contentY, opacity: contentOp }}
       >
         <div className="grid min-w-0 items-end gap-8 min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,400px)] min-[1200px]:gap-8">
           <div className="min-w-0 max-w-4xl">
@@ -127,21 +176,21 @@ export function CityHero({
                 </span>
               </span>
             </motion.p>
-            <h1 className="mt-5 font-display text-[clamp(2.15rem,11vw,3.25rem)] font-bold leading-[0.92] tracking-[-0.045em] min-[768px]:text-[clamp(52px,8.4vw,120px)]">
-              <span className="block overflow-hidden">
+            <h1 className="mt-4 font-display text-[clamp(2.15rem,10.5vw,3.35rem)] font-bold leading-[1.04] tracking-[-0.04em] min-[768px]:mt-5 min-[768px]:text-[clamp(48px,7.4vw,104px)]">
+              <span className="block overflow-hidden pb-[0.12em]">
                 <motion.span
                   className="block text-white"
-                  initial={reduce ? false : { y: '110%' }}
+                  initial={reduce ? false : { y: '108%' }}
                   animate={{ y: 0 }}
                   transition={{ duration: 0.7, ease: EASE, delay: 0.08 }}
                 >
                   {line1}
                 </motion.span>
               </span>
-              <span className="block overflow-hidden">
+              <span className="-mt-[0.18em] block overflow-hidden pb-[0.16em]">
                 <motion.span
                   className="block text-city-blue-photo"
-                  initial={reduce ? false : { y: '110%' }}
+                  initial={reduce ? false : { y: '108%' }}
                   animate={{ y: 0 }}
                   transition={{ duration: 0.7, ease: EASE, delay: 0.16 }}
                 >

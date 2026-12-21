@@ -130,11 +130,10 @@ export function AdminLayout() {
   const gobiernoActive = intendenciaActive || concejoActive || legisladorActive
 
   const settingsActive =
-    pathname === ROUTES.adminSettings ||
-    (pathname.startsWith(`${ROUTES.adminSettings}/`) &&
-      !pathname.startsWith('/admin/settings/intendencia') &&
-      !pathname.startsWith('/admin/settings/legislador-este') &&
-      !pathname.startsWith('/admin/settings/concejo-deliberante'))
+    pathname.startsWith(`${ROUTES.adminSettings}/`) &&
+    !pathname.startsWith('/admin/settings/intendencia') &&
+    !pathname.startsWith('/admin/settings/legislador-este') &&
+    !pathname.startsWith('/admin/settings/concejo-deliberante')
   const newsActive =
     pathname === ROUTES.adminNews || pathname.startsWith(`${ROUTES.adminNews}/`)
   const areasActive =
@@ -280,7 +279,21 @@ export function AdminLayout() {
           onFocus={() => preloadAdminRoute('dashboard')}
           onClick={closeMobile}
         >
-          Inicio
+          Panel
+        </NavLink>
+        <NavLink
+          to={ROUTES.adminSettings}
+          end
+          onMouseEnter={() => preloadAdminRoute('settingsHome')}
+          onFocus={() => preloadAdminRoute('settingsHome')}
+          onClick={closeMobile}
+          className={({ isActive }) =>
+            navClass({
+              isActive: isActive || pathname === ROUTES.adminSettings,
+            })
+          }
+        >
+          Portada
         </NavLink>
         <NavLink
           to={ROUTES.adminNews}
