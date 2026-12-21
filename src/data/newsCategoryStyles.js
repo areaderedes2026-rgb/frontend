@@ -4,6 +4,8 @@ export const NEWS_CATEGORY_ORDER = [
   'Salud',
   'Educación',
   'Cultura',
+  'Deportes',
+  'Institucional',
   'Atención',
 ]
 

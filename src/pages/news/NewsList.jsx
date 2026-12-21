@@ -13,6 +13,7 @@ import {
   pageHeroToHeaderProps,
 } from '../../data/pageHeroCoverContent.js'
 import { isApiConfigured } from '../../utils/apiConfig.js'
+import { principalNamesFromNews } from '../../data/newsTaxonomy.js'
 
 function NewsCategorySelect({ id, value, options, onChange }) {
   const [open, setOpen] = useState(false)
@@ -316,8 +317,7 @@ export function NewsList() {
   }, [apiEnabled])
 
   const categories = useMemo(() => {
-    const set = new Set(items.map((n) => n.category || 'General'))
-    return ['Todas', ...[...set].sort((a, b) => a.localeCompare(b))]
+    return ['Todas', ...principalNamesFromNews(items)]
   }, [items])
 
   const filtered = useMemo(() => {
@@ -347,10 +347,7 @@ export function NewsList() {
   const showCategoryBands =
     category === 'Todas' && !normalize(query.trim())
 
-  const categoryNamesOrdered = useMemo(() => {
-    const set = new Set(items.map((n) => n.category || 'General'))
-    return [...set].sort((a, b) => a.localeCompare(b))
-  }, [items])
+  const categoryNamesOrdered = useMemo(() => principalNamesFromNews(items), [items])
 
   const categoryMarqueeItems = useMemo(
     () =>

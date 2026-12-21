@@ -19,6 +19,7 @@ import { useFdcPublic } from '../hooks/useFdcPublic.js'
 
 const Dashboard = lazy(adminRouteLoaders.dashboard)
 const AdminNews = lazy(adminRouteLoaders.news)
+const AdminWorks = lazy(adminRouteLoaders.works)
 const AdminEvents = lazy(adminRouteLoaders.events)
 const AdminNewsStats = lazy(adminRouteLoaders.newsStats)
 const AdminAreaProfiles = lazy(adminRouteLoaders.areas)
@@ -66,6 +67,8 @@ const CatalogoHospedajes = lazy(publicRouteLoaders.lodging)
 const FiestaDelCaballo = lazy(publicRouteLoaders.fdc)
 const NewsList = lazy(publicRouteLoaders.newsList)
 const NewsDetail = lazy(publicRouteLoaders.newsDetail)
+const WorksList = lazy(publicRouteLoaders.worksList)
+const WorkDetail = lazy(publicRouteLoaders.workDetail)
 
 function LegacyTourismPlaceRedirect() {
   const { slug = '' } = useParams()
@@ -137,6 +140,14 @@ export function AppRouter() {
             element={
               <Suspense fallback={<AdminRouteFallback />}>
                 <AdminNews />
+              </Suspense>
+            }
+          />
+          <Route
+            path="works"
+            element={
+              <Suspense fallback={<AdminRouteFallback />}>
+                <AdminWorks />
               </Suspense>
             }
           />
@@ -529,6 +540,22 @@ export function AppRouter() {
           element={
             <Suspense fallback={<PublicRouteFallback />}>
               <NewsDetail />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/obras"
+          element={
+            <Suspense fallback={<PublicRouteFallback />}>
+              <WorksList />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/obras/:slug"
+          element={
+            <Suspense fallback={<PublicRouteFallback />}>
+              <WorkDetail />
             </Suspense>
           }
         />

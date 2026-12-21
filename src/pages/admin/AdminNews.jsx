@@ -20,6 +20,7 @@ import {
 import { isApiConfigured } from '../../utils/apiConfig.js'
 import { ROUTES } from '../../utils/constants.js'
 import { inputClass, labelClass } from '../../components/ui/formStyles.js'
+import { AdminNewsStories } from './AdminNewsStories.jsx'
 
 const PAGE_SIZE = 20
 
@@ -140,6 +141,7 @@ export function AdminNews() {
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [page, setPage] = useState(1)
+  const [sectionTab, setSectionTab] = useState('list')
 
   useEffect(() => {
     const msg = location.state?.flash
@@ -335,6 +337,27 @@ export function AdminNews() {
         }
       >
         <h1 className="sr-only">Noticias</h1>
+        <div className="flex gap-2 border-b border-slate-200 pb-3">
+          <button
+            type="button"
+            className={`h-11 rounded-full px-4 text-sm font-semibold ${
+              sectionTab === 'list' ? 'bg-sky-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'
+            }`}
+            onClick={() => setSectionTab('list')}
+          >
+            Noticias
+          </button>
+          <button
+            type="button"
+            className={`h-11 rounded-full px-4 text-sm font-semibold ${
+              sectionTab === 'stories' ? 'bg-sky-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'
+            }`}
+            onClick={() => setSectionTab('stories')}
+          >
+            Historias del inicio
+          </button>
+        </div>
+        {sectionTab === 'stories' ? <AdminNewsStories /> : null}
 
         {!isApiConfigured() ? (
           <div
@@ -361,7 +384,7 @@ export function AdminNews() {
           </div>
         ) : null}
 
-        {loading ? (
+        {sectionTab !== 'list' ? null : loading ? (
           <div className="admin-fade-up rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
             <div className="grid gap-3 sm:grid-cols-12">
               <div className="h-10 animate-pulse rounded-xl bg-slate-100 sm:col-span-5" />

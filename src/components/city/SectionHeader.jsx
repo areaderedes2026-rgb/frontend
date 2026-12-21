@@ -29,7 +29,7 @@ export function SectionHeader({
       </div>
       <div
         className={`hidden min-w-0 shrink-0 min-[1200px]:block ${
-          actionWide ? 'min-[1200px]:max-w-xl min-[1200px]:flex-1' : 'min-[1200px]:max-w-[440px]'
+          actionWide ? 'min-[1200px]:max-w-2xl min-[1200px]:flex-1' : 'min-[1200px]:max-w-[440px]'
         }`}
       >
         {description ? (

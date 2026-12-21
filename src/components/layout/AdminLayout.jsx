@@ -264,6 +264,15 @@ export function AdminLayout() {
         >
           Noticias
         </NavLink>
+        <NavLink
+          to={ROUTES.adminWorks}
+          onMouseEnter={() => preloadAdminRoute('works')}
+          onFocus={() => preloadAdminRoute('works')}
+          onClick={closeMobile}
+          className={navClass}
+        >
+          Obras
+        </NavLink>
 
         <div className="space-y-1">
           <button

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
 import { StoryViewer } from './StoryViewer.jsx'
 
-const STORAGE_KEY = 'trancas.news.stories.seen'
+const STORAGE_KEY = 'trancas.news.stories.seen.v2'
 
 function readSeen() {
   try {
@@ -20,6 +20,14 @@ function writeSeen(map) {
   }
 }
 
+function groupKey(group) {
+  return String(group.id || group.name)
+}
+
+function latestId(group) {
+  return String(group.latest?.id || group.items?.[0]?.id || '')
+}
+
 export function NewsStories({ groups = [] }) {
   const [seen, setSeen] = useState(readSeen)
   const [open, setOpen] = useState(null)
@@ -27,18 +35,25 @@ export function NewsStories({ groups = [] }) {
   const items = useMemo(
     () =>
       groups
-        .map((g) => ({
-          ...g,
-          latest: g.items[0],
-          unseen: g.items[0] && seen[g.name] !== g.items[0].id,
-        }))
-        .filter((g) => g.latest),
+        .map((g) => {
+          const latest = g.latest || g.items?.[0]
+          const key = `${groupKey(g)}:${latestId({ ...g, latest })}`
+          return {
+            ...g,
+            name: g.title || g.name,
+            latest,
+            unseen: latest && seen[groupKey(g)] !== String(latest.id),
+            seenKey: key,
+          }
+        })
+        .filter((g) => g.latest)
+        .slice(0, 8),
     [groups, seen],
   )
 
   function openGroup(group) {
     setOpen(group)
-    const next = { ...seen, [group.name]: group.latest.id }
+    const next = { ...seen, [groupKey(group)]: String(group.latest.id) }
     setSeen(next)
     writeSeen(next)
   }
@@ -47,8 +62,9 @@ export function NewsStories({ groups = [] }) {
     <>
       <ul className="city-chip-scroll flex flex-nowrap gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-1">
         {items.map((group) => {
-          const media = group.latest.imageUrl
-            ? getResponsiveMediaImage(group.latest.imageUrl, {
+          const cover = group.coverUrl || group.coverImageUrl || group.latest.imageUrl
+          const media = cover
+            ? getResponsiveMediaImage(cover, {
                 widths: [86, 128, 172],
                 fallbackWidth: 172,
                 sizes: '86px',
@@ -56,7 +72,7 @@ export function NewsStories({ groups = [] }) {
               })
             : null
           return (
-            <li key={group.name} className="snap-start">
+            <li key={groupKey(group)} className="snap-start">
               <button
                 type="button"
                 onClick={() => openGroup(group)}
@@ -82,7 +98,7 @@ export function NewsStories({ groups = [] }) {
                     )}
                   </span>
                 </span>
-                <span className="line-clamp-1 w-full text-center text-[11.5px] font-semibold text-city-ink min-[768px]:text-[12.5px]">
+                <span className="w-full truncate text-center text-[11.5px] font-semibold text-city-ink min-[768px]:text-[12.5px]">
                   {group.name}
                 </span>
               </button>
@@ -93,7 +109,7 @@ export function NewsStories({ groups = [] }) {
       {open ? (
         <StoryViewer
           category={open.name}
-          items={open.items.slice(0, 5)}
+          items={(open.items || []).slice(0, 5)}
           onClose={() => setOpen(null)}
         />
       ) : null}

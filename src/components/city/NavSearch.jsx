@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { DEFAULT_HOME_LIVE_CONTENT } from '../../data/homeLiveContent.js'
 import { ROUTES } from '../../utils/constants.js'
 import { pushRecentSearch, readRecentSearches } from '../../utils/searchRecent.js'
-import { IconCalendar, IconClose, IconFiles, IconHome, IconSearch } from './cityIcons.jsx'
+import { IconCalendar, IconClose, IconCone, IconFiles, IconHome, IconSearch } from './cityIcons.jsx'
 
 const GROUPS = [
   { id: 'news', label: 'Noticias', kinds: ['news'], icon: IconHome },
+  { id: 'work', label: 'Obras', kinds: ['work'], icon: IconCone },
   { id: 'service', label: 'Servicios / Trámites', kinds: ['area_service', 'service', 'page'], icon: IconFiles },
   { id: 'area', label: 'Áreas', kinds: ['area'], icon: IconHome },
   { id: 'event', label: 'Agenda', kinds: ['event'], icon: IconCalendar },

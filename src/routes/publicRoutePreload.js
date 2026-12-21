@@ -47,6 +47,8 @@ export const publicRouteLoaders = {
   fdc: namedLazy(() => import('../pages/fdc/FiestaDelCaballo.jsx'), 'FiestaDelCaballo'),
   newsList: namedLazy(() => import('../pages/news/NewsList.jsx'), 'NewsList'),
   newsDetail: namedLazy(() => import('../pages/news/NewsDetail.jsx'), 'NewsDetail'),
+  worksList: namedLazy(() => import('../pages/works/WorksList.jsx'), 'WorksList'),
+  workDetail: namedLazy(() => import('../pages/works/WorkDetail.jsx'), 'WorkDetail'),
 }
 
 export function preloadPublicRoute(key) {

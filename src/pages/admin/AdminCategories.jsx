@@ -32,6 +32,9 @@ export function AdminCategories() {
 
   const [cName, setCName] = useState('')
   const [cSlug, setCSlug] = useState('')
+  const [cKind, setCKind] = useState('tag')
+  const [cShowHome, setCShowHome] = useState(false)
+  const [cHomeOrder, setCHomeOrder] = useState(0)
 
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
@@ -63,7 +66,13 @@ export function AdminCategories() {
         throw new Error('El nombre es obligatorio.')
       }
       const existing = items.find((x) => Number(x.id) === Number(modal.id))
-      const payload = { name, forceOverwrite }
+      const payload = {
+        name,
+        forceOverwrite,
+        kind: cKind,
+        showOnHome: cKind === 'principal' && cShowHome,
+        homeOrder: Number(cHomeOrder) || 0,
+      }
       const slug = cSlug.trim()
       if (slug) payload.slug = slug
       payload.expectedUpdatedAt = existing?.updatedAt || null
@@ -72,7 +81,7 @@ export function AdminCategories() {
       await loadFromServer()
       setToast({ type: 'success', message: 'Categoría actualizada.' })
     },
-    [cName, cSlug, items, loadFromServer, modal],
+    [cName, cSlug, cKind, cShowHome, cHomeOrder, items, loadFromServer, modal],
   )
 
   const { conflictDialog, handleConflict } = useContentEditorConcurrencyConflict({
@@ -101,6 +110,9 @@ export function AdminCategories() {
     setFormError('')
     setCName('')
     setCSlug('')
+    setCKind('tag')
+    setCShowHome(false)
+    setCHomeOrder(0)
     setModal({ mode: 'create' })
   }
 
@@ -108,6 +120,9 @@ export function AdminCategories() {
     setFormError('')
     setCName(row.name || '')
     setCSlug(row.slug || '')
+    setCKind(row.kind === 'principal' ? 'principal' : 'tag')
+    setCShowHome(Boolean(row.showOnHome))
+    setCHomeOrder(row.homeOrder || 0)
     setModal({ mode: 'edit', id: row.id })
   }
 
@@ -127,7 +142,12 @@ export function AdminCategories() {
     }
     setModalBusy(true)
     try {
-      const payload = { name }
+      const payload = {
+        name,
+        kind: cKind,
+        showOnHome: cKind === 'principal' && cShowHome,
+        homeOrder: Number(cHomeOrder) || 0,
+      }
       const slug = cSlug.trim()
       if (slug) payload.slug = slug
       await createCategory(payload)
@@ -256,6 +276,40 @@ export function AdminCategories() {
               disabled={modalBusy}
             />
           </label>
+          <label className={labelClass}>
+            Tipo
+            <select
+              className={inputClass}
+              value={cKind}
+              onChange={(e) => setCKind(e.target.value)}
+              disabled={modalBusy}
+            >
+              <option value="tag">Etiqueta</option>
+              <option value="principal">Categoría principal</option>
+            </select>
+          </label>
+          {cKind === 'principal' ? (
+            <>
+              <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={cShowHome}
+                  onChange={(e) => setCShowHome(e.target.checked)}
+                />
+                Mostrar en el inicio
+              </label>
+              <label className={labelClass}>
+                Orden en el inicio
+                <input
+                  className={inputClass}
+                  type="number"
+                  min={0}
+                  value={cHomeOrder}
+                  onChange={(e) => setCHomeOrder(e.target.value)}
+                />
+              </label>
+            </>
+          ) : null}
           <div className="flex flex-row flex-wrap items-center gap-3 pt-1 sm:gap-3">
             <Button type="submit" disabled={modalBusy} className="min-w-28 flex-1 sm:flex-none">
               {modalBusy ? 'Guardando…' : 'Crear'}
@@ -306,6 +360,40 @@ export function AdminCategories() {
               disabled={modalBusy}
             />
           </label>
+          <label className={labelClass}>
+            Tipo
+            <select
+              className={inputClass}
+              value={cKind}
+              onChange={(e) => setCKind(e.target.value)}
+              disabled={modalBusy}
+            >
+              <option value="tag">Etiqueta</option>
+              <option value="principal">Categoría principal</option>
+            </select>
+          </label>
+          {cKind === 'principal' ? (
+            <>
+              <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={cShowHome}
+                  onChange={(e) => setCShowHome(e.target.checked)}
+                />
+                Mostrar en el inicio
+              </label>
+              <label className={labelClass}>
+                Orden en el inicio
+                <input
+                  className={inputClass}
+                  type="number"
+                  min={0}
+                  value={cHomeOrder}
+                  onChange={(e) => setCHomeOrder(e.target.value)}
+                />
+              </label>
+            </>
+          ) : null}
           <div className="flex flex-row flex-wrap items-center gap-3 pt-1 sm:gap-3">
             <Button type="submit" disabled={modalBusy} className="min-w-28 flex-1 sm:flex-none">
               {modalBusy ? 'Guardando…' : 'Guardar'}
@@ -362,6 +450,7 @@ export function AdminCategories() {
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-bold uppercase tracking-wide text-slate-500">
                       <th className="px-4 py-3.5 sm:px-5">Nombre</th>
+                      <th className="px-4 py-3.5 sm:px-5">Tipo</th>
                       <th className="px-4 py-3.5 sm:px-5">Slug</th>
                       <th className="w-[1%] whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
                         Acciones
@@ -376,6 +465,10 @@ export function AdminCategories() {
                       >
                         <td className="max-w-[min(100%,14rem)] px-4 py-3.5 align-middle font-semibold text-slate-900 sm:px-5">
                           {row.name}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-slate-600 sm:px-5">
+                          {row.kind === 'principal' ? 'Principal' : 'Etiqueta'}
+                          {row.showOnHome ? ' · inicio' : ''}
                         </td>
                         <td className="max-w-[min(100%,16rem)] truncate px-4 py-3.5 align-middle font-mono text-xs text-slate-600 sm:px-5">
                           {row.slug}

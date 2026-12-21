@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CityHero } from '../components/city/CityHero.jsx'
 import { HomeNewsSection } from '../components/city/HomeNewsSection.jsx'
+import { HomeWorksSection } from '../components/city/HomeWorksSection.jsx'
 import { NeighborhoodSection } from '../components/city/NeighborhoodSection.jsx'
 import { HomeInteractiveMap } from '../components/home/HomeInteractiveMap.jsx'
 import { HomeEventsAgenda } from '../components/home/HomeEventsAgenda.jsx'
@@ -22,6 +23,7 @@ import { fetchHomeEmergencyContent } from '../services/homeEmergencyService.js'
 import { fetchHomeHeroContent } from '../services/homeHeroService.js'
 import { fetchHomeLiveContent } from '../services/homeLiveService.js'
 import { fetchHomeMapContent } from '../services/homeMapService.js'
+import { fetchHomeWorks } from '../services/worksService.js'
 import { sortPublicEventsForDisplay } from '../utils/publicEvents.js'
 import { ROUTES } from '../utils/constants.js'
 
@@ -36,6 +38,8 @@ export function Home() {
   const [homeEmergencyLoading, setHomeEmergencyLoading] = useState(true)
   const [events, setEvents] = useState([])
   const [eventsLoading, setEventsLoading] = useState(true)
+  const [homeWorks, setHomeWorks] = useState([])
+  const [homeWorksLoading, setHomeWorksLoading] = useState(true)
 
   const visibleEvents = useMemo(() => sortPublicEventsForDisplay(events), [events])
   const showEventsSection = eventsLoading || visibleEvents.length > 0
@@ -150,6 +154,23 @@ export function Home() {
   }, [])
 
   useEffect(() => {
+    let cancelled = false
+    fetchHomeWorks()
+      .then((list) => {
+        if (!cancelled) setHomeWorks(Array.isArray(list) ? list : [])
+      })
+      .catch(() => {
+        if (!cancelled) setHomeWorks([])
+      })
+      .finally(() => {
+        if (!cancelled) setHomeWorksLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
     if (!location.hash) return
     const id = location.hash.replace('#', '')
     const t = window.setTimeout(() => {
@@ -169,6 +190,7 @@ export function Home() {
       <NeighborhoodSection events={visibleEvents} mapContent={homeMapContent} />
 
       <HomeNewsSection news={news} loading={newsLoading} />
+      <HomeWorksSection works={homeWorks} loading={homeWorksLoading} />
 
       {showEventsSection ? (
         <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />

@@ -221,6 +221,60 @@ export function IconLocate({ className = 'h-4 w-4' }) {
   )
 }
 
+export function IconLamp({ className = 'h-5 w-5' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <path d="M9 21h6M12 17v4M7 10.5a5 5 0 1 1 10 0c0 2.2-1.4 3.4-2.2 5.5H9.2C8.4 13.9 7 12.7 7 10.5Z" />
+    </svg>
+  )
+}
+
+export function IconCourt({ className = 'h-5 w-5' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <rect x="4" y="5" width="16" height="14" rx="2" />
+      <path d="M12 5v14M4 12h16" />
+    </svg>
+  )
+}
+
+export function IconDrop({ className = 'h-5 w-5' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <path d="M12 3.5S6.5 10 6.5 14a5.5 5.5 0 0 0 11 0C17.5 10 12 3.5 12 3.5Z" />
+    </svg>
+  )
+}
+
+export function IconTree({ className = 'h-5 w-5' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <path d="M12 21v-6M8 21h8" />
+      <path d="M12 4 7 11h3L6.5 16H17.5L14 11h3L12 4Z" />
+    </svg>
+  )
+}
+
+export function IconBuilding({ className = 'h-5 w-5' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <path d="M5 20V6.5A1.5 1.5 0 0 1 6.5 5h11A1.5 1.5 0 0 1 19 6.5V20" />
+      <path d="M9 20v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01" />
+    </svg>
+  )
+}
+
+export function IconShare({ className = 'h-4 w-4' }) {
+  return (
+    <svg {...svg} className={className} aria-hidden>
+      <circle cx="18" cy="5.5" r="2.4" />
+      <circle cx="6" cy="12" r="2.4" />
+      <circle cx="18" cy="18.5" r="2.4" />
+      <path d="m8.1 13.1 7.8 4.3M15.9 6.6 8.1 10.9" />
+    </svg>
+  )
+}
+
 export function IconPhone({ className = 'h-4 w-4' }) {
   return (
     <svg {...svg} className={className} aria-hidden>

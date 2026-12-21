@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useNeighborhood } from '../../context/NeighborhoodContext.jsx'
 import {
   activeAlerts,
@@ -17,12 +18,15 @@ import { Container } from '../ui/Container.jsx'
 import { EventNearbyCard } from './EventNearbyCard.jsx'
 import { IconBolt, IconCone, IconHeart, IconTruck } from './cityIcons.jsx'
 import { InfoCard } from './InfoCard.jsx'
+import { fetchWorksByNeighborhood, fetchHomeWorks } from '../../services/worksService.js'
+import { ROUTES } from '../../utils/constants.js'
 import { NeighborhoodSelector } from './NeighborhoodSelector.jsx'
 import { SectionHeader } from './SectionHeader.jsx'
 
 export function NeighborhoodSection({ events = [], mapContent }) {
   const { content, neighborhoods, selected, setSlug, selectByLocation } = useNeighborhood()
   const [tick, setTick] = useState(0)
+  const [liveWorks, setLiveWorks] = useState([])
   const mapPoints = mapContent?.points || []
   const cityCenter = mapContent?.center || { lat: -26.2312, lng: -65.2818 }
 
@@ -42,7 +46,32 @@ export function NeighborhoodSection({ events = [], mapContent }) {
       }
     : null
 
-  const work = pickWorkForNeighborhood(content.works, selected?.id)
+  useEffect(() => {
+    let cancelled = false
+    const load = selected?.id
+      ? fetchWorksByNeighborhood(selected.id)
+      : fetchHomeWorks()
+    load
+      .then((list) => {
+        if (!cancelled) setLiveWorks(Array.isArray(list) ? list : [])
+      })
+      .catch(() => {
+        if (!cancelled) setLiveWorks([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selected?.id])
+
+  const mappedWorks = liveWorks.map((w) => ({
+    ...w,
+    neighborhoodIds: w.neighborhoodIds || [],
+    summary: w.description,
+    progress: w.progress,
+  }))
+  const work =
+    mappedWorks.find((w) => w.status === 'en_ejecucion' || w.status === 'por_inaugurar') ||
+    pickWorkForNeighborhood(mappedWorks.length ? mappedWorks : content.works, selected?.id)
   const alerts = activeAlerts(selected?.alerts)
   const currentAlert = alerts[0] || null
   const origin = selected || cityCenter
@@ -70,24 +99,35 @@ export function NeighborhoodSection({ events = [], mapContent }) {
     )
   }
   if (work) {
-    cards.push(
+    const card = (
       <InfoCard
         key="work"
         tone="sun"
         icon={<IconCone className="h-5 w-5" />}
-        badge={work.status === 'planificada' ? 'Planificada' : 'En obra'}
+        badge={work.status === 'planificada' ? 'Planificada' : work.status === 'por_inaugurar' ? 'Por inaugurar' : 'En obra'}
         badgeTone="sun"
         title={work.title}
         detail={work.summary || (selected ? 'Tu barrio · avance de obra' : 'Obra municipal')}
         footer={
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#F1E6C8]" aria-hidden>
-            <div
-              className="h-full rounded-full bg-city-sun"
-              style={{ width: `${work.progress || 0}%` }}
-            />
-          </div>
+          work.progress != null ? (
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#F1E6C8]" aria-hidden>
+              <div
+                className="h-full rounded-full bg-city-sun"
+                style={{ width: `${work.progress || 0}%` }}
+              />
+            </div>
+          ) : null
         }
-      />,
+      />
+    )
+    cards.push(
+      work.slug ? (
+        <Link key="work" to={ROUTES.workDetail(work.slug)} className="min-w-0">
+          {card}
+        </Link>
+      ) : (
+        card
+      ),
     )
   }
   if (selected) {

@@ -5,6 +5,7 @@ function namedLazy(loader, exportName) {
 export const adminRouteLoaders = {
   dashboard: namedLazy(() => import('../pages/admin/Dashboard.jsx'), 'Dashboard'),
   news: namedLazy(() => import('../pages/admin/AdminNews.jsx'), 'AdminNews'),
+  works: namedLazy(() => import('../pages/admin/AdminWorks.jsx'), 'AdminWorks'),
   events: namedLazy(() => import('../pages/admin/AdminEvents.jsx'), 'AdminEvents'),
   newsStats: namedLazy(
     () => import('../pages/admin/AdminNewsStats.jsx'),

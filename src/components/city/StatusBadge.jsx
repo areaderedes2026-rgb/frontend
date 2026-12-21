@@ -1,3 +1,5 @@
+import { workStatusMeta } from '../../data/worksCatalog.js'
+
 const TONES = {
   ok: 'bg-city-ok-soft text-city-ok',
   sun: 'bg-city-sun-soft text-[#b07a12]',
@@ -6,7 +8,17 @@ const TONES = {
   muted: 'bg-[#EEF0EA] text-city-muted',
 }
 
-export function StatusBadge({ children, tone = 'muted', className = '' }) {
+export function StatusBadge({ children, tone = 'muted', status, className = '' }) {
+  if (status) {
+    const meta = workStatusMeta(status)
+    return (
+      <span
+        className={`inline-flex min-h-7 items-center rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] ${meta.badge} ${className}`}
+      >
+        {children || meta.label}
+      </span>
+    )
+  }
   if (!children) return null
   return (
     <span

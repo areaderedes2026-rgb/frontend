@@ -1,10 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { foldCategory, sortCategoryNames } from '../../data/newsCategoryStyles.js'
+import { foldCategory } from '../../data/newsCategoryStyles.js'
+import {
+  isPrincipalCategoryName,
+  principalNamesFromNews,
+} from '../../data/newsTaxonomy.js'
+import { fetchNewsStories } from '../../services/newsService.js'
 import { ROUTES } from '../../utils/constants.js'
 import { Container } from '../ui/Container.jsx'
+import { CategoryChips } from './CategoryChips.jsx'
 import { FeaturedNewsCard } from './FeaturedNewsCard.jsx'
-import { NewsFilters } from './NewsFilters.jsx'
 import { NewsListItem } from './NewsListItem.jsx'
 import { NewsStories } from './NewsStories.jsx'
 import { SectionHeader } from './SectionHeader.jsx'
@@ -15,23 +20,11 @@ function byDate(a, b) {
 
 export function HomeNewsSection({ news = [], loading = false }) {
   const [filter, setFilter] = useState('all')
+  const [storyGroups, setStoryGroups] = useState([])
   const sorted = useMemo(() => [...news].sort(byDate), [news])
 
-  const categories = useMemo(() => {
-    const map = new Map()
-    for (const item of sorted) {
-      const name = String(item.category || '').trim()
-      if (!name) continue
-      if (!map.has(name)) map.set(name, [])
-      map.get(name).push(item)
-    }
-    return sortCategoryNames([...map.keys()]).map((name) => ({
-      name,
-      items: map.get(name) || [],
-    }))
-  }, [sorted])
+  const categoryNames = useMemo(() => principalNamesFromNews(sorted), [sorted])
 
-  const categoryNames = categories.map((c) => c.name)
   const filtered = useMemo(() => {
     if (filter === 'all') return sorted
     const key = foldCategory(filter)
@@ -40,6 +33,38 @@ export function HomeNewsSection({ news = [], loading = false }) {
 
   const featured = filtered.find((item) => item.featured) || filtered[0] || null
   const list = filtered.filter((item) => item.id !== featured?.id).slice(0, 4)
+
+  const fallbackStories = useMemo(() => {
+    const map = new Map()
+    for (const item of sorted) {
+      const name = String(item.category || '').trim()
+      if (!isPrincipalCategoryName(name)) continue
+      if (!map.has(name)) map.set(name, [])
+      map.get(name).push(item)
+    }
+    return categoryNames.map((name) => ({
+      id: `fallback-${name}`,
+      name,
+      title: name.slice(0, 12),
+      items: (map.get(name) || []).slice(0, 5),
+    }))
+  }, [sorted, categoryNames])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchNewsStories()
+      .then((items) => {
+        if (!cancelled) setStoryGroups(Array.isArray(items) ? items : [])
+      })
+      .catch(() => {
+        if (!cancelled) setStoryGroups([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const stories = storyGroups.length ? storyGroups : fallbackStories
 
   if (loading && !sorted.length) {
     return (
@@ -75,8 +100,7 @@ export function HomeNewsSection({ news = [], loading = false }) {
           actionWide
           showActionOnMobile={false}
           action={
-            <NewsFilters
-              wrap
+            <CategoryChips
               className="justify-end"
               categories={categoryNames}
               value={filter}
@@ -87,15 +111,15 @@ export function HomeNewsSection({ news = [], loading = false }) {
       </Container>
 
       <div className="mt-5 min-[1200px]:hidden">
-        <div className="city-chip-scroll pl-4 sm:pl-6 lg:pl-8 xl:pl-10">
-          <NewsFilters categories={categoryNames} value={filter} onChange={setFilter} />
+        <div className="pl-4 sm:pl-6 lg:pl-8 xl:pl-10">
+          <CategoryChips categories={categoryNames} value={filter} onChange={setFilter} />
         </div>
       </div>
 
-      {categories.length ? (
+      {stories.length ? (
         <Container className="mt-6 min-[768px]:mt-8">
           <div className="-mr-4 sm:-mr-6 lg:mr-0">
-            <NewsStories groups={categories} />
+            <NewsStories groups={stories} />
           </div>
         </Container>
       ) : null}

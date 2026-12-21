@@ -340,6 +340,68 @@ export async function updateNews(id, payload) {
   return updated
 }
 
+export async function fetchNewsStories() {
+  if (!API_BASE) return []
+  const res = await fetch(`${API_BASE}/api/news/stories`)
+  if (!res.ok) return []
+  const data = await res.json().catch(() => ({}))
+  return Array.isArray(data.items) ? data.items : []
+}
+
+export async function fetchAdminStoryGroups() {
+  const res = await fetch(`${API_BASE}/api/news/story-groups`, { headers: { ...getAuthHeaders() } })
+  notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudieron cargar las historias.')
+  const data = await res.json().catch(() => ({}))
+  return Array.isArray(data.items) ? data.items : []
+}
+
+export async function createStoryGroup(payload) {
+  const res = await fetch(`${API_BASE}/api/news/story-groups`, {
+    method: 'POST',
+    headers: jsonAuthHeaders(),
+    body: JSON.stringify(payload),
+  })
+  notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo crear el grupo.')
+  const data = await res.json()
+  return data.item
+}
+
+export async function updateStoryGroup(id, payload) {
+  const res = await fetch(`${API_BASE}/api/news/story-groups/${id}`, {
+    method: 'PUT',
+    headers: jsonAuthHeaders(),
+    body: JSON.stringify(payload),
+  })
+  notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo guardar el grupo.')
+  const data = await res.json()
+  return data.item
+}
+
+export async function deleteStoryGroup(id) {
+  const res = await fetch(`${API_BASE}/api/news/story-groups/${id}`, {
+    method: 'DELETE',
+    headers: { ...getAuthHeaders() },
+  })
+  notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo eliminar el grupo.')
+  return true
+}
+
+export async function reorderStoryGroups(ids) {
+  const res = await fetch(`${API_BASE}/api/news/story-groups/reorder`, {
+    method: 'PUT',
+    headers: jsonAuthHeaders(),
+    body: JSON.stringify({ ids }),
+  })
+  notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo reordenar.')
+  const data = await res.json().catch(() => ({}))
+  return Array.isArray(data.items) ? data.items : []
+}
+
 export async function deleteNews(id) {
   if (API_BASE) {
     const res = await fetch(`${API_BASE}/api/news/${id}`, {
