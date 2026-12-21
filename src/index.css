@@ -58,13 +58,13 @@
   }
 }
 
-@keyframes area-float {
+@keyframes emergency-pulse {
   0%,
   100% {
-    transform: translate3d(0, 0, 0);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.22);
   }
   50% {
-    transform: translate3d(0, -0.42rem, 0);
+    box-shadow: 0 0 0 10px rgba(255, 255, 255, 0);
   }
 }
 
@@ -415,8 +415,8 @@
     animation: areas-marquee 85s linear infinite;
   }
 
-  .animate-area-float {
-    animation: area-float 5.4s ease-in-out infinite;
+  .animate-emergency-pulse {
+    animation: emergency-pulse 2.8s ease-out infinite;
   }
 
   .hero-enter-eyebrow {
@@ -699,9 +699,9 @@
   .admin-fade-up-delayed,
   .services-category-enter,
   .admin-floating-save-bar,
+  .animate-emergency-pulse,
   .animate-news-ticker,
-  .news-category-marquee-track,
-  .animate-area-float {
+  .news-category-marquee-track {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

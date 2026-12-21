@@ -4,7 +4,7 @@ import { HomeInteractiveMap } from '../components/home/HomeInteractiveMap.jsx'
 import { HomeEventsAgenda } from '../components/home/HomeEventsAgenda.jsx'
 import { HomeEmergencyNumbers } from '../components/home/HomeEmergencyNumbers.jsx'
 import { Link } from 'react-router-dom'
-import { HomeAreasExplore } from '../components/home/HomeAreasExplore.jsx'
+import { AreasCarousel } from '../components/home/AreasCarousel.jsx'
 import { RevealOnScroll } from '../components/home/RevealOnScroll.jsx'
 import { StorySection } from '../components/home/StorySection.jsx'
 import { NewsCoverMedia } from '../components/news/NewsCoverMedia.jsx'
@@ -50,6 +50,7 @@ export function Home() {
   const visibleEvents = useMemo(() => sortPublicEventsForDisplay(events), [events])
   const showEventsSection = eventsLoading || visibleEvents.length > 0
   const hasPublishedEvents = visibleEvents.length > 0
+  const areasTone = hasPublishedEvents ? 'light' : 'accent'
   const mapTone = hasPublishedEvents ? 'accent' : 'light'
   const accessTone = hasPublishedEvents ? 'light' : 'accent'
   const accessIsAccent = accessTone === 'accent'
@@ -232,11 +233,17 @@ export function Home() {
         <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />
       ) : null}
 
-      <section className="relative isolate overflow-hidden border-y border-[#e8e5dd] bg-white py-14 sm:py-16 lg:py-20">
-        <Container>
-          <HomeAreasExplore />
-        </Container>
-      </section>
+      <StorySection
+        eyebrow="Áreas municipales"
+        title="Explorá las áreas municipales"
+        subtitle="Conocé las dependencias, sus funciones y la información principal de cada área."
+        tone={areasTone}
+        className="relative z-0"
+      >
+        <RevealOnScroll variant="slow">
+          <AreasCarousel showHeader={false} tone={areasTone} />
+        </RevealOnScroll>
+      </StorySection>
 
       <StorySection
         eyebrow="Mapa de Trancas"
