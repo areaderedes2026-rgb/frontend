@@ -98,7 +98,7 @@ export function getResponsiveMediaImage(
     .join(', ')
   const placeholder = withCloudinaryTransform(
     resolved,
-    'f_auto,q_auto:low,e_blur:1200,c_fill,g_auto,w_24',
+    'f_auto,q_auto:low,e_blur:80,c_fill,g_auto,w_40',
   )
 
   return { src, srcSet, placeholder, sizes }

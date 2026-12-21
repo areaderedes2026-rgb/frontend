@@ -127,8 +127,6 @@ export function NeighborhoodSection({ events = [], mapContent }) {
     <section id="tu-barrio" className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20" aria-labelledby="titulo-tu-barrio">
       <Container>
         <SectionHeader
-          number={1}
-          eyebrow="Personalizado"
           title="Tu barrio,"
           highlight="tu información."
           titleId="titulo-tu-barrio"
@@ -140,7 +138,7 @@ export function NeighborhoodSection({ events = [], mapContent }) {
         </p>
 
         <div
-          className={`mt-8 grid grid-cols-2 gap-3 min-[768px]:grid-cols-2 min-[768px]:gap-4 min-[1200px]:grid-flow-dense min-[1200px]:grid-cols-[minmax(260px,420px)_repeat(3,minmax(0,1fr))] min-[1200px]:grid-rows-[minmax(230px,auto)_minmax(230px,auto)] min-[1200px]:gap-[18px] ${
+          className={`mt-8 grid min-w-0 grid-cols-2 gap-3 min-[768px]:grid-cols-2 min-[768px]:gap-4 min-[1200px]:grid-flow-dense min-[1200px]:grid-cols-[minmax(0,420px)_repeat(3,minmax(0,1fr))] min-[1200px]:grid-rows-[minmax(230px,auto)_minmax(230px,auto)] min-[1200px]:gap-[18px] ${
             fading ? 'opacity-70' : 'opacity-100'
           } motion-safe:transition-opacity motion-safe:duration-200`}
         >

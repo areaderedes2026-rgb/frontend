@@ -19,7 +19,7 @@ export function InfoCard({
 }) {
   return (
     <article
-      className={`flex h-full min-h-0 flex-col rounded-[22px] bg-city-card p-4 shadow-city-card min-[768px]:rounded-[28px] min-[768px]:p-6 ${className}`}
+      className={`city-card-lift flex h-full min-h-0 min-w-0 flex-col rounded-[22px] bg-city-card p-4 shadow-city-card min-[768px]:rounded-[28px] min-[768px]:p-6 ${className}`}
     >
       <div className="flex items-start justify-between gap-2">
         <span

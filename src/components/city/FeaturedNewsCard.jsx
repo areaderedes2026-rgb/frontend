@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
 import { ROUTES } from '../../utils/constants.js'
 import { CategoryBadge } from './CategoryBadge.jsx'
+import { ProgressiveImage } from './ProgressiveImage.jsx'
 
 export function FeaturedNewsCard({ news, className = '' }) {
   if (!news) return null
@@ -17,22 +18,24 @@ export function FeaturedNewsCard({ news, className = '' }) {
   return (
     <Link
       to={ROUTES.newsDetail(news.id)}
-      className={`group relative block overflow-hidden rounded-[24px] bg-city-ink text-white min-[768px]:rounded-[28px] focus:outline-none focus-visible:ring-2 focus-visible:ring-city-blue focus-visible:ring-offset-2 ${className}`}
+      viewTransition
+      style={{ viewTransitionName: `news-cover-${news.id}` }}
+      className={`city-card-lift group relative block overflow-hidden rounded-[24px] bg-city-ink text-white min-[768px]:rounded-[28px] focus:outline-none focus-visible:ring-2 focus-visible:ring-city-blue focus-visible:ring-offset-2 ${className}`}
     >
       {media?.src ? (
-        <img
+        <ProgressiveImage
           src={media.src}
-          srcSet={media.srcSet || undefined}
+          srcSet={media.srcSet}
           sizes={media.sizes}
+          blurSrc={media.placeholder}
           alt=""
           width={1280}
           height={560}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-top transition duration-700 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          objectPosition="top"
+          className="city-img-zoom"
         />
       ) : (
-        <div className="absolute inset-0 bg-city-ink" />
+        <div className="city-media-skeleton absolute inset-0" />
       )}
       <div className="absolute inset-0 bg-linear-to-t from-[#071018] via-[#071018]/45 to-transparent" />
       <div className="relative z-10 flex h-full flex-col justify-end p-5 min-[768px]:p-7">

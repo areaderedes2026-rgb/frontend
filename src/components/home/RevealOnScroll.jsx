@@ -8,36 +8,36 @@ function getPrefersReducedMotion() {
 const VARIANTS = {
   default: {
     hidden:
-      'translate-y-8 opacity-0 will-change-[transform,opacity]',
+      'translate-y-6 opacity-0',
     shown: 'translate-y-0 opacity-100',
     transition:
-      'duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
+      'duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
     /** Margen del root para el observer (porcentaje abajo = aparece un poco antes). */
     rootMargin: '0px 0px -6% 0px',
   },
   /** Tarjetas de noticias: sube desde abajo con leve escala (responsive). */
   newsCard: {
     hidden:
-      'translate-y-[2rem] scale-[0.98] opacity-0 will-change-[transform,opacity] sm:translate-y-[2.75rem] sm:scale-[0.985]',
-    shown: 'translate-y-0 scale-100 opacity-100',
+      'translate-y-6 opacity-0',
+    shown: 'translate-y-0 opacity-100',
     transition:
-      'duration-[780ms] ease-[cubic-bezier(0.16,1,0.3,1)]',
+      'duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
     rootMargin: '0px 0px 8% 0px',
   },
   slow: {
     hidden:
-      'translate-y-10 opacity-0 will-change-[transform,opacity]',
+      'translate-y-6 opacity-0',
     shown: 'translate-y-0 opacity-100',
     transition:
-      'duration-[1050ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+      'duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
     rootMargin: '0px 0px -8% 0px',
   },
   newsCardSlow: {
     hidden:
-      'translate-y-[2.25rem] scale-[0.98] opacity-0 will-change-[transform,opacity] sm:translate-y-[3rem] sm:scale-[0.985]',
-    shown: 'translate-y-0 scale-100 opacity-100',
+      'translate-y-6 opacity-0',
+    shown: 'translate-y-0 opacity-100',
     transition:
-      'duration-[1150ms] ease-[cubic-bezier(0.16,1,0.3,1)]',
+      'duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
     rootMargin: '0px 0px 6% 0px',
   },
 }

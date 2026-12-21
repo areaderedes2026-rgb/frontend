@@ -1,13 +1,9 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 
-/**
- * Render directo del `<Outlet />`.
- * Se mantiene como componente único para poder reintroducir transiciones luego,
- * pero priorizando estabilidad de navegación en producción.
- */
 export function PageTransitionOutlet({ className = '' }) {
+  const { pathname } = useLocation()
   return (
-    <div className={`relative min-w-0 w-full ${className}`.trim()}>
+    <div key={pathname} className={`city-page relative min-w-0 w-full ${className}`.trim()}>
       <Outlet />
     </div>
   )

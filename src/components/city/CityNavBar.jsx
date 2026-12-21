@@ -1,22 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { DEFAULT_HOME_EMERGENCY_CONTENT, mergeHomeEmergencyContent } from '../../data/homeEmergencyContent.js'
+import { DEFAULT_HOME_LIVE_CONTENT } from '../../data/homeLiveContent.js'
 import { useFdcPublic } from '../../hooks/useFdcPublic.js'
 import { useSiteSearch } from '../../hooks/useSiteSearch.js'
+import { useUiOverlay } from '../../context/uiOverlayContext.js'
 import { preloadPublicRoute } from '../../routes/publicRoutePreload.js'
 import { fetchHomeEmergencyContent } from '../../services/homeEmergencyService.js'
-import { ROUTES } from '../../utils/constants.js'
-import { SiteSearchPanel } from '../layout/SiteSearchPanel.jsx'
-import {
-  IconAccessibility,
-  IconChevron,
-  IconClose,
-  IconMenu,
-  IconPhone,
-  IconSearch,
-  IconUser,
-} from './cityIcons.jsx'
+import { IconChevron, IconClose, IconMenu, IconPhone, IconSearch } from './cityIcons.jsx'
+import { NavSearch } from './NavSearch.jsx'
+import { RadioPlayer } from './RadioPlayer.jsx'
 import {
   AREAS_LINK,
   ATTENTION_LINK,
@@ -29,38 +24,31 @@ import {
   START_LINKS,
 } from './cityNavConfig.js'
 
-function logoMark(solid) {
+const EASE = [0.22, 1, 0.36, 1]
+
+function logoMark(solid, compact) {
   return (
     <NavLink
       to="/"
       end
-      className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-2xl pr-2 outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+      className="flex min-h-11 min-w-0 items-center gap-2 rounded-2xl pr-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
     >
       <img
         src="/favicon.png?v=2"
         alt=""
-        className="h-10 w-10 rounded-full object-cover min-[1200px]:h-11 min-[1200px]:w-11"
-        width={44}
-        height={44}
+        className={`rounded-full object-cover ${compact ? 'h-9 w-9' : 'h-10 w-10 min-[1200px]:h-11 min-[1200px]:w-11'}`}
+        width={36}
+        height={36}
       />
-      <span className="min-w-0 leading-tight">
-        <span className={`block text-[15px] font-bold tracking-[-0.025em] ${solid ? 'text-city-ink' : 'text-white'}`}>
-          Trancas
-        </span>
-        <span
-          className={`hidden text-[10px] font-semibold uppercase tracking-[0.14em] min-[1200px]:block ${
-            solid ? 'text-city-muted' : 'text-white/75'
-          }`}
-        >
-          Municipalidad · Tucumán
-        </span>
+      <span className={`block truncate text-[15px] font-bold tracking-[-0.025em] ${solid ? 'text-city-ink' : 'text-white'}`}>
+        Trancas
       </span>
     </NavLink>
   )
 }
 
 function desktopLinkClass(isActive, solid) {
-  return `inline-flex min-h-11 items-center rounded-full px-3.5 text-[13px] font-semibold tracking-[-0.01em] transition ${
+  return `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold tracking-[-0.01em] transition ${
     isActive
       ? solid
         ? 'bg-city-ink text-white'
@@ -71,89 +59,7 @@ function desktopLinkClass(isActive, solid) {
   }`
 }
 
-function AccessibilityMenu({ solid }) {
-  const [open, setOpen] = useState(false)
-  const [textLg, setTextLg] = useState(() => document.documentElement.classList.contains('city-text-lg'))
-  const [contrast, setContrast] = useState(() =>
-    document.documentElement.classList.contains('city-contrast'),
-  )
-  const ref = useRef(null)
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('city-text-lg', textLg)
-    document.documentElement.classList.toggle('city-contrast', contrast)
-  }, [contrast, textLg])
-
-  useEffect(() => {
-    if (!open) return
-    function onDoc(e) {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
-    }
-    function onKey(e) {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onDoc)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDoc)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        aria-label="Opciones de accesibilidad"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 ${
-          solid ? 'text-city-ink hover:bg-slate-100' : 'text-white hover:bg-white/12'
-        }`}
-      >
-        <IconAccessibility />
-      </button>
-      {open ? (
-        <div
-          role="dialog"
-          aria-label="Accesibilidad"
-          className="absolute right-0 top-[calc(100%+8px)] z-50 w-56 rounded-2xl border border-city-border bg-white p-3 text-city-ink shadow-city-card"
-        >
-          <p className="px-1 pb-2 text-xs font-semibold uppercase tracking-wide text-city-muted">Accesibilidad</p>
-          <button
-            type="button"
-            className="flex min-h-11 w-full items-center justify-between rounded-xl px-2 text-sm font-semibold hover:bg-slate-50"
-            onClick={() => setTextLg((v) => !v)}
-            aria-pressed={textLg}
-          >
-            Texto más grande
-            <span className="text-city-muted">{textLg ? 'On' : 'Off'}</span>
-          </button>
-          <button
-            type="button"
-            className="flex min-h-11 w-full items-center justify-between rounded-xl px-2 text-sm font-semibold hover:bg-slate-50"
-            onClick={() => setContrast((v) => !v)}
-            aria-pressed={contrast}
-          >
-            Mayor contraste
-            <span className="text-city-muted">{contrast ? 'On' : 'Off'}</span>
-          </button>
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-function Dropdown({
-  id,
-  label,
-  links,
-  active,
-  solid,
-  open,
-  setOpen,
-  closeOther,
-}) {
+function Dropdown({ id, label, links, active, solid, open, setOpen, closeOther }) {
   const ref = useRef(null)
   useEffect(() => {
     if (!open) return
@@ -222,8 +128,30 @@ function Dropdown({
   )
 }
 
+function MobileAccordion({ label, open, onToggle, children }) {
+  return (
+    <div>
+      <button
+        type="button"
+        className="flex h-[52px] w-full items-center justify-between text-left text-[18px] font-semibold"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        <span className="min-w-0 truncate">{label}</span>
+        <IconChevron down className={`h-5 w-5 shrink-0 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+        <div className="min-h-0 overflow-hidden">
+          <div className="pb-2 pl-4">{children}</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function CityNavBar({ overlay = false }) {
   const { isPublic: fdcPublic } = useFdcPublic()
+  const { setMenuOpen, setSearchOpen } = useUiOverlay()
   const location = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -232,17 +160,24 @@ export function CityNavBar({ overlay = false }) {
   const [mobileGov, setMobileGov] = useState(false)
   const [mobileCity, setMobileCity] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const [desktopSearch, setDesktopSearch] = useState(false)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [emergencies, setEmergencies] = useState(DEFAULT_HOME_EMERGENCY_CONTENT.numbers)
+  const lastY = useRef(0)
   const closeBtnRef = useRef(null)
+  const desktopSearchBtnRef = useRef(null)
+  const mobileSearchBtnRef = useRef(null)
   const headerRef = useRef(null)
+  const panelRef = useRef(null)
   const {
     query: searchQuery,
     setQuery: setSearchQuery,
     items: searchItems,
     loading: searchLoading,
+    error: searchError,
     reset: resetSearch,
-  } = useSiteSearch()
+  } = useSiteSearch(200)
 
   const startLinks = useMemo(
     () => (fdcPublic ? START_LINKS : START_LINKS.filter((link) => link.to !== '/fiesta-del-caballo')),
@@ -255,9 +190,7 @@ export function CityNavBar({ overlay = false }) {
   useLayoutEffect(() => {
     const el = headerRef.current
     if (!el) return
-    const sync = () => {
-      document.documentElement.style.setProperty('--navbar-h', `${el.offsetHeight}px`)
-    }
+    const sync = () => document.documentElement.style.setProperty('--navbar-h', `${el.offsetHeight}px`)
     sync()
     const ro = new ResizeObserver(sync)
     ro.observe(el)
@@ -266,14 +199,26 @@ export function CityNavBar({ overlay = false }) {
       ro.disconnect()
       window.removeEventListener('resize', sync)
     }
-  }, [overlay, scrolled])
+  }, [overlay, scrolled, desktopSearch])
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
+    const onScroll = () => {
+      const y = window.scrollY
+      setScrolled(y > 24)
+      if (open || mobileSearchOpen || desktopSearch) {
+        setHidden(false)
+        lastY.current = y
+        return
+      }
+      const delta = y - lastY.current
+      if (y > 72 && delta > 6) setHidden(true)
+      else if (delta < -6 || y < 24) setHidden(false)
+      lastY.current = y
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  }, [desktopSearch, mobileSearchOpen, open])
 
   useEffect(() => {
     document.body.style.overflow = open || mobileSearchOpen ? 'hidden' : ''
@@ -283,8 +228,14 @@ export function CityNavBar({ overlay = false }) {
   }, [mobileSearchOpen, open])
 
   useEffect(() => {
+    setMenuOpen(open)
+    setSearchOpen(mobileSearchOpen || desktopSearch)
+  }, [desktopSearch, mobileSearchOpen, open, setMenuOpen, setSearchOpen])
+
+  useEffect(() => {
     setOpen(false)
     setMobileSearchOpen(false)
+    setDesktopSearch(false)
     resetSearch()
   }, [location.pathname, location.hash, resetSearch])
 
@@ -297,37 +248,56 @@ export function CityNavBar({ overlay = false }) {
         setEmergencies((merged.numbers || []).filter((n) => n.isActive !== false && n.phone))
       })
       .catch(() => {
-        if (!cancelled) {
-          setEmergencies(DEFAULT_HOME_EMERGENCY_CONTENT.numbers.filter((n) => n.phone))
-        }
+        if (!cancelled) setEmergencies(DEFAULT_HOME_EMERGENCY_CONTENT.numbers.filter((n) => n.phone))
       })
     return () => {
       cancelled = true
     }
   }, [])
 
+  const closeSearch = useCallback(() => {
+    setDesktopSearch(false)
+    setMobileSearchOpen(false)
+    resetSearch()
+    requestAnimationFrame(() => {
+      if (window.matchMedia('(min-width: 1200px)').matches) desktopSearchBtnRef.current?.focus()
+      else mobileSearchBtnRef.current?.focus()
+    })
+  }, [resetSearch])
+
   useEffect(() => {
     function onKey(e) {
-      if (e.key !== 'Escape') return
-      setOpen(false)
-      setMobileSearchOpen(false)
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        if (window.matchMedia('(min-width: 1200px)').matches) setDesktopSearch(true)
+        else setMobileSearchOpen(true)
+      }
+      if (e.key === 'Escape') {
+        setOpen(false)
+        closeSearch()
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [])
+  }, [closeSearch])
 
   useEffect(() => {
     if (open) closeBtnRef.current?.focus()
   }, [open])
 
-  const openSearch = useCallback(() => {
-    if (overlay && location.pathname === '/') {
-      window.dispatchEvent(new Event('trancas:focus-assistant'))
-      return
+  useEffect(() => {
+    if (!desktopSearch) return
+    function onDoc(e) {
+      if (panelRef.current && !panelRef.current.contains(e.target)) closeSearch()
     }
-    setOpen(false)
-    setMobileSearchOpen(true)
-  }, [location.pathname, overlay])
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [closeSearch, desktopSearch])
+
+  const overlayPlacement = overlay && !scrolled
+  const iconBtn = `inline-flex h-10 w-10 items-center justify-center rounded-full ${
+    overlayPlacement ? 'bg-white/14 text-white' : 'bg-slate-100 text-city-ink'
+  }`
 
   const navItems = (
     <>
@@ -368,10 +338,7 @@ export function CityNavBar({ overlay = false }) {
       >
         {AREAS_LINK.label}
       </NavLink>
-      <NavLink
-        to={SERVICES_LINK.to}
-        className={({ isActive }) => desktopLinkClass(isActive, solid)}
-      >
+      <NavLink to={SERVICES_LINK.to} className={({ isActive }) => desktopLinkClass(isActive, solid)}>
         {SERVICES_LINK.label}
       </NavLink>
       <Dropdown
@@ -394,46 +361,63 @@ export function CityNavBar({ overlay = false }) {
     </>
   )
 
-  const overlayPlacement = overlay && !scrolled
+  const mobileLinks = [...startLinks, NEWS_LINK, AREAS_LINK, SERVICES_LINK, ATTENTION_LINK]
+
   const bar = (
     <div
-      className={`flex w-full items-center justify-between gap-2 px-2.5 min-[1200px]:px-3 ${
-        overlayPlacement ? 'city-glass-nav' : 'border border-city-border bg-white shadow-city-card'
-      } ${
-        overlayPlacement
-          ? 'h-[62px] rounded-[22px] min-[1200px]:h-[74px] min-[1200px]:rounded-[24px]'
-          : 'h-[62px] rounded-[22px] min-[1200px]:h-[70px] min-[1200px]:rounded-[24px]'
-      }`}
+      ref={panelRef}
+      className={`flex h-[60px] w-full min-w-0 items-center justify-between gap-2 px-3 min-[1200px]:h-[70px] min-[1200px]:px-3 ${
+        overlayPlacement ? 'city-glass-nav text-white' : 'border border-city-border bg-white text-city-ink shadow-city-card'
+      } rounded-[20px] min-[1200px]:rounded-[24px]`}
     >
-      {logoMark(solid)}
-      <nav className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 min-[1200px]:flex" aria-label="Principal">
+      {logoMark(solid, true)}
+      <nav
+        className={`hidden min-w-0 flex-1 items-center justify-center gap-0.5 min-[1200px]:flex motion-safe:transition-[opacity,transform] motion-safe:duration-200 ${
+          desktopSearch ? 'pointer-events-none -translate-y-1 opacity-0' : 'translate-y-0 opacity-100'
+        }`}
+        aria-label="Principal"
+        aria-hidden={desktopSearch}
+      >
         {navItems}
       </nav>
-      <div className="flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          className={`inline-flex h-11 w-11 items-center justify-center rounded-full min-[1200px]:hidden ${
-            solid ? 'text-city-ink hover:bg-slate-100' : 'text-white hover:bg-white/12'
-          }`}
-          aria-label="Buscar"
-          onClick={openSearch}
-        >
-          <IconSearch />
-        </button>
-        <div className="hidden min-[1200px]:flex min-[1200px]:items-center min-[1200px]:gap-1">
-          <AccessibilityMenu solid={solid} />
-          <Link
-            to={ROUTES.adminLogin}
-            aria-label="Ingresar a Mi Trancas / administración"
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${
-              solid ? 'text-city-ink hover:bg-slate-100' : 'text-white hover:bg-white/12'
-            }`}
-          >
-            <IconUser />
-          </Link>
+      <div className="flex min-w-0 shrink-0 items-center gap-1 min-[1200px]:gap-2">
+        <div className="hidden min-[1200px]:flex min-[1200px]:min-w-0 min-[1200px]:items-center min-[1200px]:gap-2">
+          {desktopSearch ? (
+            <motion.div
+              initial={{ flexGrow: 0, opacity: 0.6 }}
+              animate={{ flexGrow: 1, opacity: 1 }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className="min-w-0 flex-1"
+            >
+              <NavSearch
+                query={searchQuery}
+                setQuery={setSearchQuery}
+                items={searchItems}
+                loading={searchLoading}
+                error={searchError}
+                autoFocus
+                suggestions={DEFAULT_HOME_LIVE_CONTENT.chips}
+                onSelect={(item) => {
+                  navigate(item.path)
+                  closeSearch()
+                }}
+                onClose={closeSearch}
+              />
+            </motion.div>
+          ) : (
+            <button
+              ref={desktopSearchBtnRef}
+              type="button"
+              className={iconBtn}
+              aria-label="Buscar"
+              onClick={() => setDesktopSearch(true)}
+            >
+              <IconSearch className="h-5 w-5" />
+            </button>
+          )}
           <Link
             to={MI_TRANCAS_HREF}
-            className={`inline-flex h-12 items-center rounded-full px-5 text-sm font-semibold ${
+            className={`inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold ${
               solid ? 'bg-city-ink text-white hover:bg-black' : 'bg-white text-city-ink hover:bg-white/90'
             }`}
           >
@@ -441,16 +425,26 @@ export function CityNavBar({ overlay = false }) {
           </Link>
         </div>
         <button
+          ref={mobileSearchBtnRef}
           type="button"
-          className={`inline-flex h-11 w-11 items-center justify-center rounded-full min-[1200px]:hidden ${
-            solid ? 'bg-city-ink text-white' : 'bg-white text-city-ink'
-          }`}
+          className={`${iconBtn} min-[1200px]:hidden`}
+          aria-label="Buscar"
+          onClick={() => {
+            setOpen(false)
+            setMobileSearchOpen(true)
+          }}
+        >
+          <IconSearch className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          className={`${iconBtn} min-[1200px]:hidden`}
           aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
           aria-expanded={open}
           aria-controls="menu-ciudad-movil"
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen((v) => !v)}
         >
-          <IconMenu />
+          {open ? <IconClose className="h-5 w-5" /> : <IconMenu className="h-5 w-5" />}
         </button>
       </div>
     </div>
@@ -459,175 +453,177 @@ export function CityNavBar({ overlay = false }) {
   const mobileMenu =
     typeof document !== 'undefined' &&
     createPortal(
-      <div
-        className={`fixed inset-0 z-[80] min-[1200px]:hidden ${open ? '' : 'pointer-events-none'}`}
-        aria-hidden={!open}
-      >
-        <div
-          className={`absolute inset-0 bg-[#071018]/70 transition-opacity ${open ? 'opacity-100' : 'opacity-0'}`}
-          onClick={() => setOpen(false)}
-        />
-        <div
-          id="menu-ciudad-movil"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menú de navegación"
-          inert={open ? undefined : true}
-          className={`absolute inset-0 flex flex-col bg-city-ink text-white transition-transform duration-300 ease-out ${
-            open ? 'translate-y-0' : 'translate-y-full'
-          }`}
-        >
-          <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
-            {logoMark(false)}
-            <button
-              ref={closeBtnRef}
-              type="button"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10"
-              aria-label="Cerrar menú"
-              onClick={() => setOpen(false)}
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            className="fixed inset-0 z-[80] min-[1200px]:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            <button type="button" className="absolute inset-0 bg-[#071018]/70" aria-label="Cerrar menú" onClick={() => setOpen(false)} />
+            <motion.div
+              id="menu-ciudad-movil"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menú de navegación"
+              initial={{ y: '-12%', opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '-8%', opacity: 0 }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className="absolute inset-0 flex flex-col bg-city-ink text-white"
             >
-              <IconClose />
-            </button>
-          </div>
-          <nav className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]" aria-label="Principal móvil">
-            {[...startLinks, NEWS_LINK].map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.end}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  `flex min-h-12 items-center rounded-2xl px-3 text-base font-semibold ${
-                    isActive ? 'bg-white/12' : 'hover:bg-white/6'
-                  }`
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-            <button
-              type="button"
-              className="flex min-h-12 w-full items-center justify-between rounded-2xl px-3 text-base font-semibold"
-              aria-expanded={mobileGov}
-              onClick={() => setMobileGov((v) => !v)}
-            >
-              Gobierno
-              <IconChevron down className={`transition ${mobileGov ? 'rotate-180' : ''}`} />
-            </button>
-            {mobileGov
-              ? GOVERNMENT_LINKS.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={Boolean(item.end)}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center rounded-xl px-6 text-sm font-medium text-white/85"
-                  >
-                    {item.label}
-                  </NavLink>
-                ))
-              : null}
-            <NavLink
-              to={AREAS_LINK.to}
-              end
-              onClick={() => setOpen(false)}
-              className="flex min-h-12 items-center rounded-2xl px-3 text-base font-semibold"
-            >
-              {AREAS_LINK.label}
-            </NavLink>
-            <NavLink
-              to={SERVICES_LINK.to}
-              onClick={() => setOpen(false)}
-              className="flex min-h-12 items-center rounded-2xl px-3 text-base font-semibold"
-            >
-              {SERVICES_LINK.label}
-            </NavLink>
-            <button
-              type="button"
-              className="flex min-h-12 w-full items-center justify-between rounded-2xl px-3 text-base font-semibold"
-              aria-expanded={mobileCity}
-              onClick={() => setMobileCity((v) => !v)}
-            >
-              Nuestra Ciudad
-              <IconChevron down className={`transition ${mobileCity ? 'rotate-180' : ''}`} />
-            </button>
-            {mobileCity
-              ? OUR_CITY_LINKS.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={Boolean(item.end)}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center rounded-xl px-6 text-sm font-medium text-white/85"
-                  >
-                    {item.label}
-                  </NavLink>
-                ))
-              : null}
-            <NavLink
-              to={ATTENTION_LINK.to}
-              onClick={() => setOpen(false)}
-              className="flex min-h-12 items-center rounded-2xl px-3 text-base font-semibold"
-            >
-              {ATTENTION_LINK.ariaLabel}
-            </NavLink>
-            <Link
-              to={MI_TRANCAS_HREF}
-              onClick={() => setOpen(false)}
-              className="mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-white px-5 text-sm font-semibold text-city-ink"
-            >
-              Mi Trancas
-            </Link>
-            {emergencies.length ? (
-              <div className="mt-6 border-t border-white/10 pt-4">
-                <p className="px-3 text-xs font-semibold uppercase tracking-[0.16em] text-white/50">Emergencias</p>
-                <ul className="mt-2 space-y-1">
-                  {emergencies.map((item) => (
-                    <li key={item.id}>
-                      <a
-                        href={`tel:${String(item.phone).replace(/[^\d+]/g, '')}`}
-                        className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm"
-                      >
-                        <span className="inline-flex items-center gap-2 font-semibold">
-                          <IconPhone />
-                          {item.label}
-                        </span>
-                        <span className="text-white/70">{item.phone}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+              <div className="flex h-[60px] items-center justify-between px-4 pt-[max(0px,env(safe-area-inset-top))]">
+                {logoMark(false, true)}
+                <button
+                  ref={closeBtnRef}
+                  type="button"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/14"
+                  aria-label="Cerrar menú"
+                  onClick={() => setOpen(false)}
+                >
+                  <IconClose className="h-5 w-5" />
+                </button>
               </div>
-            ) : null}
-          </nav>
-        </div>
-      </div>,
+              <nav
+                className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2"
+                aria-label="Principal móvil"
+              >
+                {mobileLinks.slice(0, 2).map((link, i) => (
+                  <motion.div
+                    key={link.to}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.04 * i, duration: 0.3, ease: EASE }}
+                  >
+                    <NavLink
+                      to={link.to}
+                      end={link.end}
+                      onClick={() => setOpen(false)}
+                      className="flex h-[52px] items-center text-left text-[18px] font-semibold"
+                    >
+                      {link.label}
+                    </NavLink>
+                  </motion.div>
+                ))}
+                <MobileAccordion label="Gobierno" open={mobileGov} onToggle={() => setMobileGov((v) => !v)}>
+                  {GOVERNMENT_LINKS.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={Boolean(item.end)}
+                      onClick={() => setOpen(false)}
+                      className="flex h-11 items-center text-sm font-medium text-white/85"
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </MobileAccordion>
+                {mobileLinks.slice(2, 4).map((link) => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    end={link.end}
+                    onClick={() => setOpen(false)}
+                    className="flex h-[52px] items-center text-left text-[18px] font-semibold"
+                  >
+                    {link.label}
+                  </NavLink>
+                ))}
+                <MobileAccordion label="Nuestra Ciudad" open={mobileCity} onToggle={() => setMobileCity((v) => !v)}>
+                  {OUR_CITY_LINKS.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={Boolean(item.end)}
+                      onClick={() => setOpen(false)}
+                      className="flex h-11 items-center text-sm font-medium text-white/85"
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
+                </MobileAccordion>
+                <NavLink
+                  to={ATTENTION_LINK.to}
+                  onClick={() => setOpen(false)}
+                  className="flex h-[52px] items-center text-left text-[18px] font-semibold"
+                >
+                  {ATTENTION_LINK.ariaLabel}
+                </NavLink>
+                <Link
+                  to={MI_TRANCAS_HREF}
+                  onClick={() => setOpen(false)}
+                  className="flex h-[52px] items-center text-left text-[18px] font-semibold"
+                >
+                  Mi Trancas
+                </Link>
+                <div className="mt-4 rounded-[24px] bg-white/8 p-4">
+                  <RadioPlayer radio={DEFAULT_HOME_LIVE_CONTENT.radio} compact />
+                </div>
+                {emergencies.length ? (
+                  <div className="mt-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50">Emergencias</p>
+                    <div className="mt-2 grid grid-cols-1 gap-2">
+                      {emergencies.map((item) => (
+                        <a
+                          key={item.id}
+                          href={`tel:${String(item.phone).replace(/[^\d+]/g, '')}`}
+                          className="flex min-h-11 items-center justify-between rounded-2xl bg-white/8 px-3 text-sm"
+                        >
+                          <span className="inline-flex items-center gap-2 font-semibold">
+                            <IconPhone className="h-4 w-4" />
+                            {item.label}
+                          </span>
+                          <span className="text-white/70">{item.phone}</span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </nav>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>,
       document.body,
     )
 
   const searchLayer =
     typeof document !== 'undefined' &&
-    mobileSearchOpen &&
     createPortal(
-      <div className="fixed inset-0 z-[85] flex flex-col min-[1200px]:hidden" role="dialog" aria-modal="true" aria-label="Buscar">
-        <button type="button" className="absolute inset-0 bg-[#05060a]/78" aria-label="Cerrar búsqueda" onClick={() => setMobileSearchOpen(false)} />
-        <div className="relative z-10 mx-3 mt-[max(0.75rem,env(safe-area-inset-top))] overflow-hidden rounded-[1.35rem] bg-[#14171d] p-4">
-          <SiteSearchPanel
-            variant="mobile"
-            query={searchQuery}
-            setQuery={setSearchQuery}
-            items={searchItems}
-            loading={searchLoading}
-            onSelect={(item) => {
-              navigate(item.path)
-              setMobileSearchOpen(false)
-              resetSearch()
-            }}
-            onClose={() => setMobileSearchOpen(false)}
-            autoFocus
-          />
-        </div>
-      </div>,
+      <AnimatePresence>
+        {mobileSearchOpen ? (
+          <motion.div
+            className="fixed inset-0 z-[85] flex flex-col bg-city-ink min-[1200px]:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Buscar"
+            initial={{ y: '-12%', opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: '-8%', opacity: 0 }}
+            transition={{ duration: 0.35, ease: EASE }}
+          >
+            <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+              <NavSearch
+                variant="mobile"
+                query={searchQuery}
+                setQuery={setSearchQuery}
+                items={searchItems}
+                loading={searchLoading}
+                error={searchError}
+                autoFocus
+                suggestions={DEFAULT_HOME_LIVE_CONTENT.chips}
+                onSelect={(item) => {
+                  navigate(item.path)
+                  closeSearch()
+                }}
+                onClose={closeSearch}
+              />
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>,
       document.body,
     )
 
@@ -641,19 +637,11 @@ export function CityNavBar({ overlay = false }) {
       </a>
       <header
         ref={headerRef}
-        className={`z-50 ${
-          overlayPlacement
-            ? 'pointer-events-none absolute inset-x-0 top-0'
-            : 'fixed inset-x-0 top-0'
-        }`}
+        className={`z-50 transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${
+          overlayPlacement ? 'pointer-events-none absolute inset-x-0 top-0' : 'fixed inset-x-0 top-0'
+        } ${hidden ? 'max-[1199px]:-translate-y-[120%]' : 'translate-y-0'}`}
       >
-        <div
-          className={`pointer-events-auto transition-all duration-300 ${
-            overlayPlacement
-              ? 'mx-[18px] mt-[18px] min-[1200px]:mx-[38px] min-[1200px]:mt-[38px]'
-              : 'mx-3 mt-3 min-[1200px]:mx-4 min-[1200px]:mt-3'
-          }`}
-        >
+        <div className="pointer-events-auto mx-3 mt-3 min-w-0 min-[400px]:mx-5 min-[1200px]:mx-6 min-[1200px]:mt-4">
           {bar}
         </div>
       </header>

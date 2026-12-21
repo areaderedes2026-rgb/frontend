@@ -54,7 +54,7 @@ export const DEFAULT_HOME_HERO_CONTENT = {
       eyebrow: 'Municipalidad de Trancas',
       title: 'Trancas tierra gaucha',
       subtitle: '',
-      imageUrl: '/rio.jpeg',
+      imageUrl: '',
       mobileImageUrl: '',
       imageAlt: 'Paisaje de Trancas',
       overlayOpacity: 65,

@@ -29,7 +29,7 @@ function Row({ icon, tone, kicker, title, meta, to }) {
         <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-white/55">
           {kicker}
         </span>
-        <span className="block truncate text-sm font-semibold text-white">{title}</span>
+        <span className="block line-clamp-2 text-sm font-semibold leading-snug text-white">{title}</span>
       </span>
       {meta ? (
         <span className="max-w-[7.5rem] shrink-0 text-right text-xs leading-snug text-white/70">
@@ -75,7 +75,7 @@ export function LiveNowPanel({ liveContent, events = [], className = '' }) {
   return (
     <aside
       id="ahora-en-trancas"
-      className={`city-glass-panel w-full rounded-[30px] border border-white/12 p-5 text-white shadow-city-card min-[1200px]:max-w-[400px] ${className}`}
+      className={`city-glass-panel w-full min-w-0 max-w-full rounded-[30px] border border-white/12 p-4 text-white shadow-city-card min-[768px]:p-5 min-[1200px]:max-w-[400px] ${className}`}
       aria-label="Ahora en Trancas"
     >
       <div className="mb-3 flex items-center justify-between gap-3">

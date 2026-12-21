@@ -987,8 +987,8 @@ export function AdminAreaEditorPreview({
                     </p>
                     <p className="mt-2 text-xs text-slate-500">
                       Se edita desde «Editar identidad» en la portada del borrador.
-                    </p>
-                  </div>
+                      </p>
+                    </div>
                 ) : null}
                 </>
               </SectionCard>
@@ -1007,8 +1007,8 @@ export function AdminAreaEditorPreview({
                         className="h-4 w-4 rounded border-slate-300 text-amber-600"
                         checked={Boolean(form.announcementsSection?.enabled)}
                         onChange={(e) => setAnnouncementsEnabled(e.target.checked)}
-                        disabled={saving}
-                      />
+                    disabled={saving}
+                  />
                       Mostrar en el portal
                     </label>
                     <AddChip
@@ -1083,7 +1083,7 @@ export function AdminAreaEditorPreview({
                     </fieldset>
 
                     {(form.announcementsSection?.items || []).length === 0 ? (
-                      <EmptyHint
+                  <EmptyHint
                         onAdd={() =>
                           openEditor('announcement', null, {
                             ...EMPTY_ANNOUNCEMENT,
@@ -1093,8 +1093,8 @@ export function AdminAreaEditorPreview({
                         addLabel="Agregar anuncio"
                       >
                         Agregá al menos un anuncio para que la sección sea visible.
-                      </EmptyHint>
-                    ) : (
+                  </EmptyHint>
+                ) : (
                       <ul className="space-y-3">
                         {form.announcementsSection.items.map((announcement, idx) => (
                           <li
@@ -1125,8 +1125,8 @@ export function AdminAreaEditorPreview({
                                 </p>
                               </div>
                               <div className="flex shrink-0 gap-1.5">
-                                <EditChip
-                                  label="Editar"
+                          <EditChip
+                            label="Editar"
                                   onClick={() =>
                                     openEditor('announcement', idx, {
                                       ...announcement,
@@ -1134,33 +1134,33 @@ export function AdminAreaEditorPreview({
                                         announcement.linkLabel || 'Más información',
                                     })
                                   }
-                                  disabled={saving}
-                                />
-                                <DeleteChip
-                                  label="Quitar"
-                                  onClick={() =>
-                                    setConfirmRemove({
+                            disabled={saving}
+                          />
+                          <DeleteChip
+                            label="Quitar"
+                            onClick={() =>
+                              setConfirmRemove({
                                       kind: 'announcement',
-                                      index: idx,
+                                index: idx,
                                       title: '¿Quitar este anuncio?',
-                                      description: (
-                                        <>
-                                          Vas a quitar{' '}
-                                          <span className="font-semibold">
+                                description: (
+                                  <>
+                                    Vas a quitar{' '}
+                                    <span className="font-semibold">
                                             «{announcement.title || 'sin título'}»
-                                          </span>{' '}
+                                    </span>{' '}
                                           del borrador.
-                                        </>
-                                      ),
-                                    })
-                                  }
-                                  disabled={saving}
-                                />
-                              </div>
+                                  </>
+                                ),
+                              })
+                            }
+                            disabled={saving}
+                          />
+                        </div>
                             </div>
-                          </li>
-                        ))}
-                      </ul>
+                      </li>
+                    ))}
+                  </ul>
                     )}
                   </>
                 )}
@@ -1227,9 +1227,9 @@ export function AdminAreaEditorPreview({
                           className="group relative overflow-hidden rounded-2xl border border-[#ddd7ca] bg-[#fcfcfa] shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200/80"
                         >
                           <div className="absolute right-2 top-2 z-10 flex gap-1.5 sm:right-3 sm:top-3">
-                            <EditChip
-                              label="Editar"
-                              onClick={() =>
+                          <EditChip
+                            label="Editar"
+                            onClick={() =>
                                 openEditor('service', idx, {
                                   ...EMPTY_SERVICE,
                                   ...service,
@@ -1238,31 +1238,31 @@ export function AdminAreaEditorPreview({
                                   gallerySection: normalizeServiceGallerySection(service.gallerySection),
                                   authoritySection: normalizeServiceAuthoritySection(service.authoritySection),
                                 })
-                              }
-                              disabled={saving}
-                            />
-                            <DeleteChip
-                              label="Quitar"
-                              onClick={() =>
-                                setConfirmRemove({
+                            }
+                            disabled={saving}
+                          />
+                          <DeleteChip
+                            label="Quitar"
+                            onClick={() =>
+                              setConfirmRemove({
                                   kind: 'service',
-                                  index: idx,
+                                index: idx,
                                   title: '¿Quitar este servicio?',
-                                  description: (
-                                    <>
-                                      Vas a quitar{' '}
-                                      <span className="font-semibold">
+                                description: (
+                                  <>
+                                    Vas a quitar{' '}
+                                    <span className="font-semibold">
                                         «{service.title || 'sin título'}»
-                                      </span>{' '}
+                                    </span>{' '}
                                       del borrador. Recordá guardar los cambios para que se aplique en
                                       el portal.
-                                    </>
-                                  ),
-                                })
-                              }
-                              disabled={saving}
-                            />
-                          </div>
+                                  </>
+                                ),
+                              })
+                            }
+                            disabled={saving}
+                          />
+                        </div>
                           <div className="relative aspect-16/10 w-full overflow-hidden bg-[#ece8df]">
                             {srvImg ? (
                               <img
@@ -1274,7 +1274,7 @@ export function AdminAreaEditorPreview({
                             ) : (
                               <div className="flex h-full w-full items-center justify-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                                 Sin imagen
-                              </div>
+                  </div>
                             )}
                           </div>
                           <div className="p-4 sm:p-5">

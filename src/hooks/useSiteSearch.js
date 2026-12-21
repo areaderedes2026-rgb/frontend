@@ -2,12 +2,13 @@ import { startTransition, useCallback, useEffect, useRef, useState } from 'react
 import { fetchGlobalSearch } from '../services/siteSearchService.js'
 import { useFdcPublic } from './useFdcPublic.js'
 
-export function useSiteSearch(debounceMs = 280) {
+export function useSiteSearch(debounceMs = 200) {
   const { isPublic: includeFdc } = useFdcPublic()
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const reqId = useRef(0)
 
   useEffect(() => {
@@ -22,6 +23,7 @@ export function useSiteSearch(debounceMs = 280) {
       const clearId = window.setTimeout(() => {
         setItems([])
         setLoading(false)
+        setError('')
       }, 0)
       return () => window.clearTimeout(clearId)
     }
@@ -30,6 +32,7 @@ export function useSiteSearch(debounceMs = 280) {
     const id = ++reqId.current
     startTransition(() => {
       setLoading(true)
+      setError('')
     })
 
     fetchGlobalSearch(debounced, ac.signal, { includeFdc })
@@ -37,9 +40,10 @@ export function useSiteSearch(debounceMs = 280) {
         if (ac.signal.aborted || reqId.current !== id) return
         setItems(res.items || [])
       })
-      .catch(() => {
+      .catch((err) => {
         if (ac.signal.aborted || reqId.current !== id) return
         setItems([])
+        setError(err?.message || 'error')
       })
       .finally(() => {
         if (ac.signal.aborted || reqId.current !== id) return
@@ -55,7 +59,8 @@ export function useSiteSearch(debounceMs = 280) {
     setDebounced('')
     setItems([])
     setLoading(false)
+    setError('')
   }, [])
 
-  return { query, setQuery, items, loading, debounced, reset }
+  return { query, setQuery, items, loading, error, debounced, reset }
 }

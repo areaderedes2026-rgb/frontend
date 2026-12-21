@@ -41,7 +41,25 @@ export function HomeNewsSection({ news = [], loading = false }) {
   const featured = filtered.find((item) => item.featured) || filtered[0] || null
   const list = filtered.filter((item) => item.id !== featured?.id).slice(0, 4)
 
-  if (!loading && !sorted.length) return null
+  if (loading && !sorted.length) {
+    return (
+      <section id="noticias" className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20">
+        <Container>
+          <div className="h-12 w-64 rounded-xl bg-[#EEF0EA]" />
+          <div className="mt-8 grid gap-[18px] min-[1200px]:grid-cols-[1.6fr_1fr]">
+            <div className="city-media-skeleton h-[430px] rounded-[24px] min-[1200px]:h-[560px]" />
+            <div className="grid gap-3">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="city-media-skeleton h-[104px] rounded-[22px]" />
+              ))}
+            </div>
+          </div>
+        </Container>
+      </section>
+    )
+  }
+
+  if (!sorted.length) return null
 
   return (
     <section
@@ -51,8 +69,6 @@ export function HomeNewsSection({ news = [], loading = false }) {
     >
       <Container>
         <SectionHeader
-          number={2}
-          eyebrow="Actualidad"
           title="Lo que pasa"
           highlight="en Trancas."
           titleId="titulo-noticias-inicio"

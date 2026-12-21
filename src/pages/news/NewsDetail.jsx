@@ -399,13 +399,15 @@ function NewsDetailContent({ id }) {
 
             <RevealOnScroll variant="newsCardSlow" delayMs={90}>
               <div className="mt-7 overflow-hidden rounded-2xl border border-[#ddd7ca] bg-[#fcfcfa] shadow-sm">
-                <NewsCoverMedia
-                  imageUrl={item.imageUrl}
-                  className="aspect-video w-full max-h-[min(34rem,72vh)]"
-                  imgClassName="object-center"
-                  loading="eager"
-                  iconScale="lg"
-                />
+                <div style={{ viewTransitionName: `news-cover-${item.id}` }}>
+                  <NewsCoverMedia
+                    imageUrl={item.imageUrl}
+                    className="aspect-video w-full max-h-[min(34rem,72vh)]"
+                    imgClassName="object-center"
+                    loading="eager"
+                    iconScale="lg"
+                  />
+                </div>
               </div>
             </RevealOnScroll>
 

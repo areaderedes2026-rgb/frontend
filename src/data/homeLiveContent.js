@@ -1,4 +1,5 @@
 import { ROUTES } from '../utils/constants.js'
+import { RADIO_CONFIG } from './radioConfig.js'
 
 export const DEFAULT_HOME_LIVE_CONTENT = {
   headlineLine1: 'Trancas,',
@@ -25,10 +26,10 @@ export const DEFAULT_HOME_LIVE_CONTENT = {
   },
   radio: {
     enabled: true,
-    label: 'FM San Francisco 88.7',
+    label: RADIO_CONFIG.label,
     subtitle: 'Radio municipal · En vivo',
-    streamUrl: '',
-    pageUrl: '',
+    streamUrl: RADIO_CONFIG.streamUrl,
+    pageUrl: RADIO_CONFIG.pageUrl,
   },
 }
 
@@ -86,8 +87,9 @@ function mapRadio(raw, fallback) {
     enabled: cleanBool(src.enabled, base.enabled !== false),
     label: cleanText(src.label ?? base.label, 80) || DEFAULT_HOME_LIVE_CONTENT.radio.label,
     subtitle: cleanText(src.subtitle ?? base.subtitle, 120),
-    streamUrl: cleanText(src.streamUrl ?? base.streamUrl, 2048),
-    pageUrl: cleanText(src.pageUrl ?? base.pageUrl, 2048),
+    streamUrl:
+      cleanText(src.streamUrl ?? base.streamUrl, 2048) || RADIO_CONFIG.streamUrl,
+    pageUrl: cleanText(src.pageUrl ?? base.pageUrl, 2048) || RADIO_CONFIG.pageUrl,
   }
 }
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useUiOverlay } from '../../context/uiOverlayContext.js'
 import { SOCIAL_LINKS } from '../../utils/constants.js'
 import {
   buildWhatsAppUrl,
@@ -115,6 +116,7 @@ const LINKS = [
 ]
 
 export function FloatingSocialButtons() {
+  const { menuOpen, searchOpen } = useUiOverlay()
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
   const menuId = useId()
@@ -141,7 +143,9 @@ export function FloatingSocialButtons() {
   return (
     <div
       ref={rootRef}
-      className="pointer-events-none fixed right-3 z-40 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-5 md:right-5"
+      className={`pointer-events-none fixed right-3 z-40 bottom-[max(1rem,env(safe-area-inset-bottom))] min-[1200px]:bottom-24 min-[1200px]:right-5 ${
+        menuOpen || searchOpen ? 'hidden' : ''
+      }`}
     >
       <div className="pointer-events-auto relative">
         <div
@@ -201,7 +205,7 @@ export function FloatingSocialButtons() {
               : 'Abrir menú de redes sociales y WhatsApp'
           }
           className={[
-            'pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/14',
+            'pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/14 min-[768px]:h-12 min-[768px]:w-12 max-[767px]:h-12 max-[767px]:w-12',
             'bg-slate-950/88 text-white shadow-[0_8px_32px_-8px_rgba(0,0,0,0.55)] backdrop-blur-md',
             'outline-none transition-[transform,box-shadow,border-color,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
             'hover:border-white/22 hover:bg-slate-900/95 hover:shadow-[0_12px_40px_-10px_rgba(0,0,0,0.5)]',

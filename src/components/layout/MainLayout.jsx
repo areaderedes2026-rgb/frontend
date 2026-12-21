@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { CityNavBar } from '../city/CityNavBar.jsx'
-import { MobileTabBar } from '../city/MobileTabBar.jsx'
+import { RadioMiniPlayer } from '../city/RadioMiniPlayer.jsx'
+import { ReadingProgress } from '../city/ReadingProgress.jsx'
 import { Footer } from './Footer.jsx'
 import { FloatingSocialButtons } from './FloatingSocialButtons.jsx'
 import { PageTransitionOutlet } from './PageTransitionOutlet.jsx'
@@ -30,24 +31,25 @@ export function MainLayout() {
 
   return (
     <NeighborhoodProvider>
-    <div className="relative flex min-h-dvh w-full max-w-full flex-col overflow-x-clip bg-city-bg pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0">
-      <ScrollToTop />
-      <SeoManager />
-      <CityNavBar overlay={isHome} />
-      <main
-        id="contenido-principal"
-        className={
-          isHome
-            ? 'min-w-0 flex-1 pb-12 pt-0 sm:pb-16'
-            : 'min-w-0 flex-1 pb-12 pt-[calc(var(--navbar-h,5.5rem)+0.75rem)] sm:pb-16 sm:pt-[calc(var(--navbar-h,5.5rem)+1.25rem)]'
-        }
-      >
-        <PageTransitionOutlet />
-      </main>
-      <FloatingSocialButtons />
-      <MobileTabBar />
-      <Footer />
-    </div>
+      <div className="relative flex min-h-dvh w-full max-w-full min-w-0 flex-col overflow-x-clip bg-city-bg">
+        <ReadingProgress />
+        <ScrollToTop />
+        <SeoManager />
+        <CityNavBar overlay={isHome} />
+        <main
+          id="contenido-principal"
+          className={
+            isHome
+              ? 'min-w-0 flex-1 pb-12 pt-0 sm:pb-16'
+              : 'min-w-0 flex-1 pb-12 pt-[calc(var(--navbar-h,5.5rem)+0.75rem)] sm:pb-16 sm:pt-[calc(var(--navbar-h,5.5rem)+1.25rem)]'
+          }
+        >
+          <PageTransitionOutlet />
+        </main>
+        <FloatingSocialButtons />
+        <RadioMiniPlayer />
+        <Footer />
+      </div>
     </NeighborhoodProvider>
   )
 }
