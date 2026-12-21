@@ -23,8 +23,8 @@ export const SITE_SEARCH_STATIC_ENTRIES = [
   { path: '/gobierno/concejo-deliberante', title: 'Concejo Deliberante', hints: ['concejo', 'deliberante', 'concejales'] },
   { path: '/fiesta-del-caballo', title: 'Fiesta del Caballo', hints: ['fiesta', 'caballo', 'fdc', 'puestos', 'preinscripcion', 'preinscripción', 'faq', 'consultas'] },
   { path: '/gobierno/oferta-academica', title: 'Oferta académica', hints: ['oferta', 'academica', 'académica', 'educación', 'escuelas'] },
-  { path: '/catalogo-gastronomico', title: 'Catálogo gastronómico', hints: ['gastronomia', 'gastronómico', 'bares', 'cafeterias', 'cafeterías', 'restaurantes', 'comida', 'catalogo'] },
-  { path: '/catalogo-hospedajes', title: 'Catálogo de hospedajes', hints: ['hospedaje', 'hospedajes', 'hoteles', 'cabañas', 'hostels', 'alojamiento', 'dormir'] },
+  { path: '/turismo/gastronomia', title: 'Gastronomía', hints: ['gastronomia', 'gastronómico', 'bares', 'cafeterias', 'cafeterías', 'restaurantes', 'comida', 'catalogo'] },
+  { path: '/turismo/hospedajes', title: 'Hospedajes', hints: ['hospedaje', 'hospedajes', 'hoteles', 'cabañas', 'hostels', 'alojamiento', 'dormir'] },
 ]
 
 export function filterStaticSiteSearch(query, { includeFdc = false } = {}) {

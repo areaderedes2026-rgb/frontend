@@ -32,6 +32,13 @@ function mapPlace(value, fallbackId = 0) {
     visitingHours: String(value?.visitingHours || ''),
     sortOrder: Number(value?.sortOrder) || 0,
     isActive: value?.isActive !== false,
+    featured: Boolean(value?.featured),
+    lat: Number.isFinite(Number(value?.lat)) ? Number(value.lat) : null,
+    lng: Number.isFinite(Number(value?.lng)) ? Number(value.lng) : null,
+    mapPlaceSlug: String(value?.mapPlaceSlug || ''),
+    cost: String(value?.cost || ''),
+    accessibility: String(value?.accessibility || ''),
+    tips: String(value?.tips || ''),
     updatedAt: value?.updatedAt || value?.updated_at || null,
   }
 }

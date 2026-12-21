@@ -82,7 +82,7 @@ export function Footer() {
                   to={ROUTES.catalogoGastronomico}
                   className="text-white/88 transition-colors hover:text-white"
                 >
-                  Catálogo gastronómico
+                  Gastronomía
                 </Link>
               </li>
               <li>
@@ -90,7 +90,7 @@ export function Footer() {
                   to={ROUTES.catalogoHospedajes}
                   className="text-white/88 transition-colors hover:text-white"
                 >
-                  Catálogo de hospedajes
+                  Hospedajes
                 </Link>
               </li>
               <li>

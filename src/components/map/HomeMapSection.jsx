@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { fetchPublicWorks } from '../../services/worksService.js'
 import { fetchPublicMap } from '../../services/mapPlacesService.js'
 import { fetchPublicEvents } from '../../services/eventsService.js'
+import { fetchTourismPlacesPublic } from '../../services/tourismPlacesService.js'
+import { fetchGastronomicCatalogContent } from '../../services/gastronomicCatalogService.js'
+import { fetchLodgingCatalogContent } from '../../services/lodgingCatalogService.js'
+import { getActiveGastronomyVenues } from '../../data/gastronomicCatalogContent.js'
+import { getActiveLodgingVenues } from '../../data/lodgingCatalogContent.js'
+import { mergeGuideMap } from '../../utils/tourismMapLayers.js'
 import { Container } from '../ui/Container.jsx'
 import { SectionHeader } from '../city/SectionHeader.jsx'
 import { InteractiveMap } from './InteractiveMap.jsx'
@@ -32,10 +38,25 @@ export function HomeMapSection() {
   useEffect(() => {
     if (!ready) return undefined
     let cancelled = false
-    Promise.all([fetchPublicMap(), fetchPublicWorks(), fetchPublicEvents()])
-      .then(([map, w, ev]) => {
+    Promise.all([
+      fetchPublicMap(),
+      fetchPublicWorks(),
+      fetchPublicEvents(),
+      fetchTourismPlacesPublic().catch(() => []),
+      fetchGastronomicCatalogContent().catch(() => ({})),
+      fetchLodgingCatalogContent().catch(() => ({})),
+    ])
+      .then(([map, w, ev, attractions, gastro, lodging]) => {
         if (cancelled) return
-        setData(map)
+        setData(
+          mergeGuideMap({
+            basePlaces: map.places || [],
+            baseCategories: map.categories || [],
+            attractions: Array.isArray(attractions) ? attractions : [],
+            gastronomy: getActiveGastronomyVenues(gastro),
+            lodging: getActiveLodgingVenues(lodging),
+          }),
+        )
         setWorks(Array.isArray(w) ? w : [])
         setEvents(Array.isArray(ev) ? ev : [])
       })

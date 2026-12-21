@@ -7,7 +7,9 @@ const KIND_LABEL = {
   event: 'Evento',
   area: 'Área municipal',
   area_service: 'Servicio de área',
-  tourism: 'Lugar / turismo',
+  tourism: 'Turismo',
+  gastronomy: 'Gastronomía',
+  lodging: 'Hospedajes',
   page: 'Sitio',
 }
 

@@ -79,6 +79,14 @@ function normalizeVenue(remote) {
     mapsUrl: String(remote.mapsUrl || '').trim(),
     instagram: String(remote.instagram || '').trim(),
     whatsapp: String(remote.whatsapp || '').trim(),
+    email: String(remote.email || '').trim(),
+    website: String(remote.website || '').trim(),
+    services: Array.isArray(remote.services)
+      ? remote.services.map((s) => String(s || '').trim()).filter(Boolean)
+      : String(remote.services || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
     lat: parseOptionalGeoCoord(remote.lat, -90, 90),
     lng: parseOptionalGeoCoord(remote.lng, -180, 180),
     isActive: remote.isActive !== false,

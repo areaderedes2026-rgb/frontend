@@ -13,6 +13,8 @@ export const MAP_CATEGORIES = [
   { slug: 'educacion', name: 'Educación', icon: 'school', color: '#2F8FE0', soft: '#E8F3FC', sortOrder: 30 },
   { slug: 'deportes', name: 'Deportes', icon: 'sport', color: '#2F8B57', soft: '#E7F5EE', sortOrder: 40 },
   { slug: 'turismo', name: 'Turismo', icon: 'star', color: '#F2B33D', soft: '#FBF3DE', sortOrder: 50 },
+  { slug: 'gastronomia', name: 'Gastronomía', icon: 'star', color: '#E07A2F', soft: '#FDF2DC', sortOrder: 55 },
+  { slug: 'hospedajes', name: 'Hospedajes', icon: 'home', color: '#2F8FE0', soft: '#E8F3FC', sortOrder: 56 },
   { slug: 'templos', name: 'Templos', icon: 'church', color: '#6A5AE0', soft: '#ECE9FD', sortOrder: 60 },
   { slug: 'seguridad', name: 'Seguridad', icon: 'shield', color: '#1E3A5F', soft: '#E6EEF5', sortOrder: 70 },
 ]

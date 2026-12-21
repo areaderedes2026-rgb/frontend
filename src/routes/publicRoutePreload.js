@@ -37,12 +37,12 @@ export const publicRouteLoaders = {
     'OfertaAcademica',
   ),
   gastronomy: namedLazy(
-    () => import('../pages/gastronomy/CatalogoGastronomico.jsx'),
-    'CatalogoGastronomico',
+    () => import('../pages/tourism/TourismListing.jsx'),
+    'TurismoGastronomia',
   ),
   lodging: namedLazy(
-    () => import('../pages/lodging/CatalogoHospedajes.jsx'),
-    'CatalogoHospedajes',
+    () => import('../pages/tourism/TourismListing.jsx'),
+    'TurismoHospedajes',
   ),
   fdc: namedLazy(() => import('../pages/fdc/FiestaDelCaballo.jsx'), 'FiestaDelCaballo'),
   newsList: namedLazy(() => import('../pages/news/NewsList.jsx'), 'NewsList'),

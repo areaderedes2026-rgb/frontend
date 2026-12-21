@@ -162,6 +162,10 @@ function emptyVenue(categories, idPrefix = 'local') {
     mapsUrl: '',
     instagram: '',
     whatsapp: '',
+    email: '',
+    website: '',
+    capacity: '',
+    services: [],
     lat: '',
     lng: '',
     isActive: true,
@@ -273,6 +277,15 @@ export function AdminGastronomicCatalogEditorPreview({
         mapsUrl: String(draft?.mapsUrl || '').trim(),
         instagram: String(draft?.instagram || '').trim(),
         whatsapp: String(draft?.whatsapp || '').trim(),
+        email: String(draft?.email || '').trim(),
+        website: String(draft?.website || '').trim(),
+        capacity: String(draft?.capacity || '').trim(),
+        services: Array.isArray(draft?.services)
+          ? draft.services
+          : String(draft?.services || '')
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean),
         isActive: draft?.isActive !== false,
         sortOrder: Number.isFinite(Number(draft.sortOrder)) ? Number(draft.sortOrder) : 0,
       }
@@ -863,6 +876,50 @@ export function AdminGastronomicCatalogEditorPreview({
                     onChange={(e) => setDraftField('instagram', e.target.value)}
                     disabled={saving}
                     placeholder="@usuario o URL"
+                  />
+                </label>
+                <label className={labelClass}>
+                  Email
+                  <input
+                    className={inputClass}
+                    value={editor.draft?.email || ''}
+                    onChange={(e) => setDraftField('email', e.target.value)}
+                    disabled={saving}
+                  />
+                </label>
+                <label className={labelClass}>
+                  Web
+                  <input
+                    className={inputClass}
+                    value={editor.draft?.website || ''}
+                    onChange={(e) => setDraftField('website', e.target.value)}
+                    disabled={saving}
+                    placeholder="https://"
+                  />
+                </label>
+                <label className={labelClass}>
+                  Capacidad
+                  <input
+                    className={inputClass}
+                    value={editor.draft?.capacity || ''}
+                    onChange={(e) => setDraftField('capacity', e.target.value)}
+                    disabled={saving}
+                    placeholder="Solo hospedajes"
+                  />
+                </label>
+                <label className={`${labelClass} sm:col-span-2`}>
+                  Servicios (separados por coma)
+                  <input
+                    className={inputClass}
+                    value={Array.isArray(editor.draft?.services) ? editor.draft.services.join(', ') : editor.draft?.services || ''}
+                    onChange={(e) =>
+                      setDraftField(
+                        'services',
+                        e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                      )
+                    }
+                    disabled={saving}
+                    placeholder="wifi, pileta, delivery…"
                   />
                 </label>
                 <label className={`${labelClass} sm:col-span-2`}>

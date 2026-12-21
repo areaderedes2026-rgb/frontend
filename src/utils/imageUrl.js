@@ -85,7 +85,12 @@ export function getResponsiveMediaImage(
     ? fallbackWidth
     : uniqueWidths[Math.min(uniqueWidths.length - 1, 2)] || fallbackWidth
 
-  const g = gravity === 'north' ? 'g_north' : 'g_auto'
+  let g = 'g_auto'
+  if (gravity === 'north') g = 'g_north'
+  else if (typeof gravity === 'string' && /^\d*\.?\d+\s*,\s*\d*\.?\d+$/.test(gravity)) {
+    const [x, y] = gravity.split(',').map((n) => Number(n.trim()))
+    g = `g_xy_center,x_${Math.round(x * 1000) / 1000},y_${Math.round(y * 1000) / 1000}`
+  }
   const src = withCloudinaryTransform(
     resolved,
     `f_auto,q_auto:good,c_fill,${g},w_${fallback}`,

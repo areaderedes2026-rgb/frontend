@@ -36,9 +36,9 @@ export const OUR_CITY_LINKS = [
     preload: 'governmentOfertaAcademica',
     end: true,
   },
-  { to: '/catalogo-gastronomico', label: 'Catálogo gastronómico', preload: 'gastronomy' },
-  { to: '/catalogo-hospedajes', label: 'Catálogo de hospedajes', preload: 'lodging' },
   { to: '/turismo', label: 'Turismo', preload: 'tourism' },
+  { to: '/turismo/gastronomia', label: 'Gastronomía', preload: 'gastronomy' },
+  { to: '/turismo/hospedajes', label: 'Hospedajes', preload: 'lodging' },
   { to: '/history', label: 'Historia', preload: 'history' },
 ]
 

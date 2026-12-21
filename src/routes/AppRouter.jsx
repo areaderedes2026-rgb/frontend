@@ -31,6 +31,7 @@ const AdminCivicCategories = lazy(adminRouteLoaders.civicCategories)
 const AdminCivicPolls = lazy(adminRouteLoaders.civicPolls)
 const AdminServices = lazy(adminRouteLoaders.services)
 const AdminTourismPlaces = lazy(adminRouteLoaders.tourismPlaces)
+const AdminTourismHome = lazy(adminRouteLoaders.tourismHome)
 const CreateNews = lazy(adminRouteLoaders.createNews)
 const EditNews = lazy(adminRouteLoaders.editNews)
 const AdminSettingsLayout = lazy(adminRouteLoaders.settingsLayout)
@@ -78,7 +79,7 @@ const Participa = lazy(publicRouteLoaders.participa)
 
 function LegacyTourismPlaceRedirect() {
   const { slug = '' } = useParams()
-  return <Navigate to={`/turismo/lugares/${encodeURIComponent(slug)}`} replace />
+  return <Navigate to={`/turismo/atractivos/${encodeURIComponent(slug)}`} replace />
 }
 
 function AdminRouteFallback() {
@@ -242,6 +243,14 @@ export function AppRouter() {
             element={
               <Suspense fallback={<AdminRouteFallback />}>
                 <AdminTourismPlaces />
+              </Suspense>
+            }
+          />
+          <Route
+            path="turismo/inicio"
+            element={
+              <Suspense fallback={<AdminRouteFallback />}>
+                <AdminTourismHome />
               </Suspense>
             }
           />
@@ -453,10 +462,27 @@ export function AppRouter() {
           }
         />
         <Route
-          path="/turismo/lugares/:slug"
+          path="/turismo/atractivos/:slug"
           element={
             <Suspense fallback={<PublicRouteFallback />}>
               <TourismPlaceDetail />
+            </Suspense>
+          }
+        />
+        <Route path="/turismo/lugares/:slug" element={<LegacyTourismPlaceRedirect />} />
+        <Route
+          path="/turismo/gastronomia"
+          element={
+            <Suspense fallback={<PublicRouteFallback />}>
+              <CatalogoGastronomico />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/turismo/hospedajes"
+          element={
+            <Suspense fallback={<PublicRouteFallback />}>
+              <CatalogoHospedajes />
             </Suspense>
           }
         />
@@ -516,22 +542,8 @@ export function AppRouter() {
             </Suspense>
           }
         />
-        <Route
-          path="/catalogo-gastronomico"
-          element={
-            <Suspense fallback={<PublicRouteFallback />}>
-              <CatalogoGastronomico />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/catalogo-hospedajes"
-          element={
-            <Suspense fallback={<PublicRouteFallback />}>
-              <CatalogoHospedajes />
-            </Suspense>
-          }
-        />
+        <Route path="/catalogo-gastronomico" element={<Navigate to="/turismo/gastronomia" replace />} />
+        <Route path="/catalogo-hospedajes" element={<Navigate to="/turismo/hospedajes" replace />} />
         <Route path="/fiesta-del-caballo" element={<PublicFdcRoute />} />
         <Route
           path="/areas"

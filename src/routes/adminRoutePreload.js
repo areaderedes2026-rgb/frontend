@@ -32,6 +32,10 @@ export const adminRouteLoaders = {
     () => import('../pages/admin/AdminTourismPlaces.jsx'),
     'AdminTourismPlaces',
   ),
+  tourismHome: namedLazy(
+    () => import('../pages/admin/AdminTourismHome.jsx'),
+    'AdminTourismHome',
+  ),
   createNews: namedLazy(() => import('../pages/admin/CreateNews.jsx'), 'CreateNews'),
   editNews: namedLazy(() => import('../pages/admin/EditNews.jsx'), 'EditNews'),
   settingsLayout: namedLazy(

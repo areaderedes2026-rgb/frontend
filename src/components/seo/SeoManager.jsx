@@ -138,16 +138,16 @@ function routeSeo(pathname, { fdcPublic = false } = {}) {
         'Oferta academica y formativa en Trancas: terciaria, cursos, idiomas y articulacion universitaria. Informacion orientativa para vecinos.',
     }
   }
-  if (pathname === '/catalogo-gastronomico') {
+  if (pathname === '/catalogo-gastronomico' || pathname === '/turismo/gastronomia') {
     return {
-      title: 'Catalogo gastronomico | Municipalidad de Trancas',
+      title: 'Gastronomía | Descubrí Trancas',
       description:
         'Bares, cafeterias, restaurantes y propuestas gastronomicas de Trancas: nombre, ubicacion, telefono y descripcion de cada local.',
     }
   }
-  if (pathname === '/catalogo-hospedajes') {
+  if (pathname === '/catalogo-hospedajes' || pathname === '/turismo/hospedajes') {
     return {
-      title: 'Catalogo de hospedajes | Municipalidad de Trancas',
+      title: 'Hospedajes | Descubrí Trancas',
       description:
         'Hoteles, cabanas, hostels y alojamientos de Trancas: nombre, ubicacion, telefono y descripcion de cada hospedaje.',
     }
@@ -161,14 +161,14 @@ function routeSeo(pathname, { fdcPublic = false } = {}) {
   }
   if (pathname === '/turismo') {
     return {
-      title: 'Turismo en Trancas | Municipalidad de Trancas',
+      title: 'Descubrí Trancas | Guía turística',
       description:
-        'Puntos turisticos y destinos para descubrir en Trancas y la region.',
+        'Historia, paisajes, gastronomía y hospedajes. Guía turística municipal de Trancas.',
     }
   }
-  if (pathname.startsWith('/turismo/lugares/')) {
+  if (pathname.startsWith('/turismo/lugares/') || pathname.startsWith('/turismo/atractivos/')) {
     return {
-      title: 'Lugar turistico | Municipalidad de Trancas',
+      title: 'Atractivo turístico | Municipalidad de Trancas',
       description:
         'Informacion, ubicacion y detalles de un punto turistico de Trancas.',
     }

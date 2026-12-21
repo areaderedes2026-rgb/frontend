@@ -29,6 +29,7 @@ import {
 import { isApiConfigured } from '../../utils/apiConfig.js'
 import { resolveMediaUrl } from '../../utils/imageUrl.js'
 import { ROUTES } from '../../utils/constants.js'
+import { ATTRACTION_CATEGORIES } from '../../data/discoverTrancasContent.js'
 
 const PAGE_SIZE = 20
 
@@ -53,6 +54,13 @@ const EMPTY_FORM = {
   visitingHours: '',
   sortOrder: 0,
   isActive: true,
+  featured: false,
+  lat: '',
+  lng: '',
+  mapPlaceSlug: '',
+  cost: '',
+  accessibility: '',
+  tips: '',
 }
 
 const TOURISM_PLACE_FORM_ID = 'tourism-place-editor-form'
@@ -75,6 +83,13 @@ function toForm(place) {
     visitingHours: place.visitingHours || '',
     sortOrder: Number(place.sortOrder) || 0,
     isActive: place.isActive !== false,
+    featured: Boolean(place.featured),
+    lat: place.lat ?? '',
+    lng: place.lng ?? '',
+    mapPlaceSlug: place.mapPlaceSlug || '',
+    cost: place.cost || '',
+    accessibility: place.accessibility || '',
+    tips: place.tips || '',
   }
 }
 
@@ -227,6 +242,13 @@ export function AdminTourismPlaces() {
       visitingHours: form.visitingHours.trim(),
       sortOrder: Number(form.sortOrder) || 0,
       isActive: Boolean(form.isActive),
+      featured: Boolean(form.featured),
+      lat: form.lat === '' ? null : Number(form.lat),
+      lng: form.lng === '' ? null : Number(form.lng),
+      mapPlaceSlug: form.mapPlaceSlug.trim(),
+      cost: form.cost.trim(),
+      accessibility: form.accessibility,
+      tips: form.tips,
     }),
     [form, imageUrl, galleryUrls],
   )
@@ -643,11 +665,17 @@ export function AdminTourismPlaces() {
                   Categoría
                   <input
                     className={inputClass}
+                    list="tourism-attraction-categories"
                     value={form.category}
                     onChange={(e) => updateField('category', e.target.value)}
                     disabled={saving}
-                    placeholder="Naturaleza, Patrimonio…"
+                    placeholder="Historia y patrimonio…"
                   />
+                  <datalist id="tourism-attraction-categories">
+                    {ATTRACTION_CATEGORIES.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
                 </label>
                 <label className={labelClass}>
                   Orden
@@ -761,6 +789,72 @@ export function AdminTourismPlaces() {
                     onChange={(e) => updateField('visitingHours', e.target.value)}
                     disabled={saving}
                   />
+                </label>
+                <label className={labelClass}>
+                  Costo / entrada
+                  <input
+                    className={inputClass}
+                    value={form.cost}
+                    onChange={(e) => updateField('cost', e.target.value)}
+                    disabled={saving}
+                  />
+                </label>
+                <label className={`${labelClass} sm:col-span-2 xl:col-span-3`}>
+                  Accesibilidad
+                  <textarea
+                    className={`${textareaClass} min-h-16`}
+                    value={form.accessibility}
+                    onChange={(e) => updateField('accessibility', e.target.value)}
+                    disabled={saving}
+                  />
+                </label>
+                <label className={`${labelClass} sm:col-span-2 xl:col-span-3`}>
+                  Consejos
+                  <textarea
+                    className={`${textareaClass} min-h-16`}
+                    value={form.tips}
+                    onChange={(e) => updateField('tips', e.target.value)}
+                    disabled={saving}
+                  />
+                </label>
+                <label className={labelClass}>
+                  Latitud
+                  <input
+                    className={inputClass}
+                    value={form.lat}
+                    onChange={(e) => updateField('lat', e.target.value)}
+                    disabled={saving}
+                  />
+                </label>
+                <label className={labelClass}>
+                  Longitud
+                  <input
+                    className={inputClass}
+                    value={form.lng}
+                    onChange={(e) => updateField('lng', e.target.value)}
+                    disabled={saving}
+                  />
+                </label>
+                <label className={labelClass}>
+                  Lugar del mapa (slug)
+                  <input
+                    className={inputClass}
+                    value={form.mapPlaceSlug}
+                    onChange={(e) => updateField('mapPlaceSlug', e.target.value)}
+                    disabled={saving}
+                    placeholder="plaza-principal"
+                  />
+                </label>
+                <label className={`${labelClass} sm:col-span-2`}>
+                  <span className="inline-flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(form.featured)}
+                      onChange={(e) => updateField('featured', e.target.checked)}
+                      disabled={saving}
+                    />
+                    Destacado en la guía
+                  </span>
                 </label>
               </div>
             </form>

@@ -1217,6 +1217,103 @@ html.city-text-lg {
   68%, 100% { opacity: 1; }
 }
 
+@keyframes discover-unclip {
+  from {
+    opacity: 0;
+    clip-path: inset(8% 8% 8% 8% round 28px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 round 28px);
+  }
+}
+@keyframes discover-unclip-card {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.discover-unclip {
+  animation: discover-unclip 720ms var(--ease-city, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.discover-unclip:nth-child(2) {
+  animation-delay: 90ms;
+}
+.discover-unclip-card {
+  animation: discover-unclip-card 620ms var(--ease-city, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation-delay: 160ms;
+}
+.discover-unclip-card:nth-child(4) {
+  animation-delay: 220ms;
+}
+
+.discover-tile-img {
+  transform: scale(1.08) translate3d(0, var(--py, 0px), 0);
+  transition: transform 700ms var(--ease-city, cubic-bezier(0.22, 1, 0.36, 1));
+  will-change: transform;
+}
+.discover-tile:hover .discover-tile-img {
+  transform: scale(1.14) translate3d(0, var(--py, 0px), 0);
+}
+.discover-tile-shade {
+  transition: opacity 500ms ease;
+}
+.discover-tile:hover .discover-tile-shade {
+  opacity: 0.92;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.12));
+}
+.discover-tile-copy {
+  transition: transform 500ms var(--ease-city, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.discover-tile:hover .discover-tile-copy {
+  transform: translateY(-6px);
+}
+.discover-tile-arrow {
+  transition: transform 400ms var(--ease-city, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.discover-tile:hover .discover-tile-arrow {
+  transform: rotate(45deg);
+}
+
+.discover-icon-tile {
+  transition: transform 400ms var(--ease-city, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow 400ms ease;
+  box-shadow: 0 10px 28px -18px rgba(11, 27, 43, 0.28);
+}
+.discover-icon-tile:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 40px -22px rgba(11, 27, 43, 0.32);
+}
+.discover-icon-bounce {
+  display: inline-flex;
+}
+.discover-icon-tile:hover .discover-icon-bounce {
+  animation: civic-icon-bounce 420ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discover-unclip,
+  .discover-unclip-card {
+    animation: civic-fade 180ms ease both !important;
+    clip-path: none !important;
+  }
+  .discover-tile-img,
+  .discover-tile:hover .discover-tile-img,
+  .discover-tile-copy,
+  .discover-tile:hover .discover-tile-copy,
+  .discover-tile-arrow,
+  .discover-tile:hover .discover-tile-arrow,
+  .discover-icon-tile:hover,
+  .discover-icon-tile:hover .discover-icon-bounce {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .city-media-skeleton,
   .city-ken-burns,

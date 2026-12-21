@@ -7,6 +7,7 @@ import { NeighborhoodSection } from '../components/city/NeighborhoodSection.jsx'
 import { HomeMapSection } from '../components/map/HomeMapSection.jsx'
 import { HomeEventsAgenda } from '../components/home/HomeEventsAgenda.jsx'
 import { HomeParticipation } from '../components/civic/HomeParticipation.jsx'
+import { HomeDiscoverTrancas } from '../components/discover/HomeDiscoverTrancas.jsx'
 import { HomeEmergencyNumbers } from '../components/home/HomeEmergencyNumbers.jsx'
 import { AreasCarousel } from '../components/home/AreasCarousel.jsx'
 import { RevealOnScroll } from '../components/home/RevealOnScroll.jsx'
@@ -196,6 +197,7 @@ export function Home() {
 
       <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />
       <HomeParticipation />
+      <HomeDiscoverTrancas />
 
       <StorySection
         eyebrow="Áreas municipales"
