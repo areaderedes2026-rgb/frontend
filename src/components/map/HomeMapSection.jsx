@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchPublicWorks } from '../../services/worksService.js'
 import { fetchPublicMap } from '../../services/mapPlacesService.js'
+import { fetchPublicEvents } from '../../services/eventsService.js'
 import { Container } from '../ui/Container.jsx'
 import { SectionHeader } from '../city/SectionHeader.jsx'
 import { InteractiveMap } from './InteractiveMap.jsx'
@@ -10,6 +11,7 @@ export function HomeMapSection() {
   const [ready, setReady] = useState(false)
   const [data, setData] = useState({ places: [], categories: [] })
   const [works, setWorks] = useState([])
+  const [events, setEvents] = useState([])
 
   useEffect(() => {
     const el = ref.current
@@ -30,11 +32,12 @@ export function HomeMapSection() {
   useEffect(() => {
     if (!ready) return undefined
     let cancelled = false
-    Promise.all([fetchPublicMap(), fetchPublicWorks()])
-      .then(([map, w]) => {
+    Promise.all([fetchPublicMap(), fetchPublicWorks(), fetchPublicEvents()])
+      .then(([map, w, ev]) => {
         if (cancelled) return
         setData(map)
         setWorks(Array.isArray(w) ? w : [])
+        setEvents(Array.isArray(ev) ? ev : [])
       })
       .catch(() => {})
     return () => {
@@ -60,6 +63,7 @@ export function HomeMapSection() {
               places={data.places || []}
               categories={data.categories || []}
               works={works}
+              events={events}
             />
           ) : (
             <div className="grid gap-[18px] min-[1200px]:grid-cols-[360px_1fr]">

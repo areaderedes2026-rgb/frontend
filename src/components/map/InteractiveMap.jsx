@@ -138,10 +138,28 @@ function clusterPlaces(places, zoom) {
   return { singles, clusters }
 }
 
+function foldLabel(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+function nextEventForPlace(events, place) {
+  const slug = place?.slug
+  const name = foldLabel(place?.name)
+  return (
+    (events || []).find((e) => e.mapPlaceSlug && e.mapPlaceSlug === slug) ||
+    (events || []).find((e) => name && foldLabel(e.place) === name) ||
+    null
+  )
+}
+
 export function InteractiveMap({
   places = [],
   categories = [],
   works = [],
+  events = [],
   variant = 'embed',
   initialSlug,
   initialLayer,
@@ -191,7 +209,14 @@ export function InteractiveMap({
     [works],
   )
 
-  const allPlaces = useMemo(() => [...places, ...workPlaces], [places, workPlaces])
+  const allPlaces = useMemo(
+    () =>
+      [...places, ...workPlaces].map((p) => ({
+        ...p,
+        nextEvent: nextEventForPlace(events, p),
+      })),
+    [places, workPlaces, events],
+  )
 
   const visible = useMemo(
     () => allPlaces.filter((p) => activeLayers.has(p.categorySlug || p.category)),

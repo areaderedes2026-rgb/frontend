@@ -97,7 +97,7 @@ export function LiveNowPanel({ liveContent, events = [], className = '' }) {
             kicker={today ? `Hoy${time ? ` · ${time}` : ''}` : time || 'Próximo'}
             title={event.title}
             meta={event.place}
-            to={ROUTES.events}
+            to={event.slug ? ROUTES.eventDetail(event.slug) : ROUTES.events}
           />
         ) : null}
 

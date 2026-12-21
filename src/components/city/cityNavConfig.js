@@ -21,8 +21,15 @@ export const ATTENTION_LINK = {
   ariaLabel: 'Atención al ciudadano',
 }
 
+export const PARTICIPA_LINK = {
+  to: '/participa',
+  label: 'Participá',
+  ariaLabel: 'Participación ciudadana',
+  preload: 'participa',
+}
+
 export const OUR_CITY_LINKS = [
-  { to: '/eventos', label: 'Eventos', preload: 'events' },
+  { to: '/agenda', label: 'Eventos', preload: 'events' },
   {
     to: '/gobierno/oferta-academica',
     label: 'Oferta académica',

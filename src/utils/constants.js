@@ -8,7 +8,8 @@ export const ROUTES = {
   tourismPlaceDetail: (slug) => `/turismo/lugares/${slug}`,
   services: '/services',
   serviceCategory: (slug) => `/services/categoria/${slug}`,
-  events: '/eventos',
+  events: '/agenda',
+  eventDetail: (slug) => `/agenda/${encodeURIComponent(slug)}`,
   government: '/gobierno/intendencia',
   governmentIntendencia: '/gobierno/intendencia',
   legisladorEste: '/gobierno/legislador-este',
@@ -25,6 +26,10 @@ export const ROUTES = {
     `/areas/${areaSlug}/servicios/${serviceId}`,
   /** Atención al ciudadano (consultas y contacto). */
   atencionCiudadano: '/atencion-ciudadano',
+  participa: '/participa',
+  adminCivicReports: '/admin/civic-reports',
+  adminCivicCategories: '/admin/civic-categories',
+  adminCivicPolls: '/admin/civic-polls',
   /** Redirige a `atencionCiudadano` en el router. */
   contact: '/contact',
   news: '/news',

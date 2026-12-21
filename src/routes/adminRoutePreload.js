@@ -21,6 +21,12 @@ export const adminRouteLoaders = {
     () => import('../pages/admin/AdminCitizenInquiries.jsx'),
     'AdminCitizenInquiries',
   ),
+  civicReports: namedLazy(() => import('../pages/admin/AdminCivicReports.jsx'), 'AdminCivicReports'),
+  civicCategories: namedLazy(
+    () => import('../pages/admin/AdminCivicCategories.jsx'),
+    'AdminCivicCategories',
+  ),
+  civicPolls: namedLazy(() => import('../pages/admin/AdminCivicPolls.jsx'), 'AdminCivicPolls'),
   services: namedLazy(() => import('../pages/admin/AdminServices.jsx'), 'AdminServices'),
   tourismPlaces: namedLazy(
     () => import('../pages/admin/AdminTourismPlaces.jsx'),

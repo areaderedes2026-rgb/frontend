@@ -26,6 +26,9 @@ import {
   mergePageHeroCover,
 } from '../../data/pageHeroCoverContent.js'
 import { isApiConfigured } from '../../utils/apiConfig.js'
+import { EVENT_CATEGORIES } from '../../data/eventCategories.js'
+import { fetchPublicMap } from '../../services/mapPlacesService.js'
+import { fromDatetimeLocalAr, toDatetimeLocalAr } from '../../utils/eventTime.js'
 
 const PAGE_SIZE = 20
 
@@ -53,9 +56,17 @@ function emptyDraft() {
     id: '',
     title: '',
     eventDate: '',
+    endsAt: '',
+    hasTime: true,
     place: '',
     summary: '',
     flyerUrl: '',
+    categorySlug: 'cultura',
+    mapPlaceSlug: '',
+    isFeatured: false,
+    ticketType: 'free',
+    ticketUrl: '',
+    externalUrl: '',
     sortOrder: 0,
     isActive: true,
   }
@@ -156,6 +167,7 @@ export function AdminEvents() {
   const [page, setPage] = useState(1)
 
   const [flash, setFlash] = useState('')
+  const [mapPlaces, setMapPlaces] = useState([])
   const [toast, setToast] = useState(null)
   const dismissToast = useCallback(() => setToast(null), [])
 
@@ -170,9 +182,8 @@ export function AdminEvents() {
         setDraft({
           ...emptyDraft(),
           ...fresh,
-          eventDate: fresh.eventDate
-            ? new Date(fresh.eventDate).toISOString().slice(0, 16)
-            : '',
+          eventDate: toDatetimeLocalAr(fresh.eventDate),
+          endsAt: toDatetimeLocalAr(fresh.endsAt),
         })
       }
     }
@@ -189,9 +200,17 @@ export function AdminEvents() {
       const payload = {
         title: draft.title.trim(),
         place: draft.place.trim(),
-        eventDate: new Date(draft.eventDate).toISOString(),
+        eventDate: fromDatetimeLocalAr(draft.eventDate),
+        endsAt: draft.endsAt ? fromDatetimeLocalAr(draft.endsAt) : null,
+        hasTime: draft.hasTime !== false,
         summary: draft.summary.trim(),
         flyerUrl: draft.flyerUrl.trim(),
+        categorySlug: draft.categorySlug || 'cultura',
+        mapPlaceSlug: draft.mapPlaceSlug || '',
+        isFeatured: Boolean(draft.isFeatured),
+        ticketType: draft.ticketType === 'paid' ? 'paid' : 'free',
+        ticketUrl: draft.ticketUrl.trim(),
+        externalUrl: draft.externalUrl.trim(),
         sortOrder: Number(draft.sortOrder) || 0,
         isActive: draft.isActive !== false,
         forceOverwrite,
@@ -294,6 +313,20 @@ export function AdminEvents() {
 
   useEffect(() => {
     let cancelled = false
+    fetchPublicMap()
+      .then((data) => {
+        if (!cancelled) setMapPlaces(data.places || [])
+      })
+      .catch(() => {
+        if (!cancelled) setMapPlaces([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
     if (!isApiConfigured()) return () => {}
     fetchSitePageBanner('events')
       .then((content) => {
@@ -386,9 +419,8 @@ export function AdminEvents() {
     setDraft({
       ...emptyDraft(),
       ...item,
-      eventDate: item.eventDate
-        ? new Date(item.eventDate).toISOString().slice(0, 16)
-        : '',
+      eventDate: toDatetimeLocalAr(item.eventDate),
+      endsAt: toDatetimeLocalAr(item.endsAt),
     })
     setFormError('')
     setModalOpen(true)
@@ -550,6 +582,40 @@ export function AdminEvents() {
             />
           </label>
           <label className={labelClass}>
+            Hora de fin (opcional)
+            <input
+              type="datetime-local"
+              className={inputClass}
+              value={draft.endsAt}
+              disabled={saving}
+              onChange={(e) => setDraft((p) => ({ ...p, endsAt: e.target.value }))}
+            />
+          </label>
+          <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700">
+            <input
+              type="checkbox"
+              checked={draft.hasTime !== false}
+              disabled={saving}
+              onChange={(e) => setDraft((p) => ({ ...p, hasTime: e.target.checked }))}
+            />
+            Mostrar hora (si está apagado, solo se publica la fecha)
+          </label>
+          <label className={labelClass}>
+            Categoría
+            <select
+              className={inputClass}
+              value={draft.categorySlug}
+              disabled={saving}
+              onChange={(e) => setDraft((p) => ({ ...p, categorySlug: e.target.value }))}
+            >
+              {EVENT_CATEGORIES.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={labelClass}>
             Lugar
             <input
               className={inputClass}
@@ -558,6 +624,30 @@ export function AdminEvents() {
               placeholder="Ej. Plaza San Martín"
               onChange={(e) => setDraft((p) => ({ ...p, place: e.target.value }))}
             />
+          </label>
+          <label className={labelClass}>
+            Lugar del mapa (opcional)
+            <select
+              className={inputClass}
+              value={draft.mapPlaceSlug}
+              disabled={saving}
+              onChange={(e) => {
+                const slug = e.target.value
+                const hit = mapPlaces.find((p) => p.slug === slug)
+                setDraft((p) => ({
+                  ...p,
+                  mapPlaceSlug: slug,
+                  place: hit?.name || p.place,
+                }))
+              }}
+            >
+              <option value="">Sin vincular</option>
+              {mapPlaces.map((p) => (
+                <option key={p.slug} value={p.slug}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
           </label>
           <label className={labelClass}>
             Orden
@@ -589,6 +679,47 @@ export function AdminEvents() {
               placeholder="Texto breve opcional para acompañar el flyer."
               onChange={(e) => setDraft((p) => ({ ...p, summary: e.target.value }))}
             />
+          </label>
+          <label className={labelClass}>
+            Entrada
+            <select
+              className={inputClass}
+              value={draft.ticketType}
+              disabled={saving}
+              onChange={(e) => setDraft((p) => ({ ...p, ticketType: e.target.value }))}
+            >
+              <option value="free">Gratuita</option>
+              <option value="paid">Con entrada</option>
+            </select>
+          </label>
+          {draft.ticketType === 'paid' ? (
+            <label className={labelClass}>
+              Link de entradas
+              <input
+                className={inputClass}
+                value={draft.ticketUrl}
+                disabled={saving}
+                onChange={(e) => setDraft((p) => ({ ...p, ticketUrl: e.target.value }))}
+              />
+            </label>
+          ) : null}
+          <label className={`${labelClass} md:col-span-2`}>
+            Link externo (opcional)
+            <input
+              className={inputClass}
+              value={draft.externalUrl}
+              disabled={saving}
+              onChange={(e) => setDraft((p) => ({ ...p, externalUrl: e.target.value }))}
+            />
+          </label>
+          <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700">
+            <input
+              type="checkbox"
+              checked={draft.isFeatured === true}
+              disabled={saving}
+              onChange={(e) => setDraft((p) => ({ ...p, isFeatured: e.target.checked }))}
+            />
+            Destacado
           </label>
           <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700">
             <input

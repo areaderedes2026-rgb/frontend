@@ -26,6 +26,9 @@ const AdminAreaProfiles = lazy(adminRouteLoaders.areas)
 const AdminHistory = lazy(adminRouteLoaders.history)
 const AdminCitizenAttention = lazy(adminRouteLoaders.citizenAttention)
 const AdminCitizenInquiries = lazy(adminRouteLoaders.citizenInquiries)
+const AdminCivicReports = lazy(adminRouteLoaders.civicReports)
+const AdminCivicCategories = lazy(adminRouteLoaders.civicCategories)
+const AdminCivicPolls = lazy(adminRouteLoaders.civicPolls)
 const AdminServices = lazy(adminRouteLoaders.services)
 const AdminTourismPlaces = lazy(adminRouteLoaders.tourismPlaces)
 const CreateNews = lazy(adminRouteLoaders.createNews)
@@ -70,6 +73,8 @@ const NewsDetail = lazy(publicRouteLoaders.newsDetail)
 const WorksList = lazy(publicRouteLoaders.worksList)
 const WorkDetail = lazy(publicRouteLoaders.workDetail)
 const MapPage = lazy(publicRouteLoaders.mapPage)
+const EventDetail = lazy(publicRouteLoaders.eventDetail)
+const Participa = lazy(publicRouteLoaders.participa)
 
 function LegacyTourismPlaceRedirect() {
   const { slug = '' } = useParams()
@@ -197,6 +202,30 @@ export function AppRouter() {
             element={
               <Suspense fallback={<AdminRouteFallback />}>
                 <AdminCitizenInquiries />
+              </Suspense>
+            }
+          />
+          <Route
+            path="civic-reports"
+            element={
+              <Suspense fallback={<AdminRouteFallback />}>
+                <AdminCivicReports />
+              </Suspense>
+            }
+          />
+          <Route
+            path="civic-categories"
+            element={
+              <Suspense fallback={<AdminRouteFallback />}>
+                <AdminCivicCategories />
+              </Suspense>
+            }
+          />
+          <Route
+            path="civic-polls"
+            element={
+              <Suspense fallback={<AdminRouteFallback />}>
+                <AdminCivicPolls />
               </Suspense>
             }
           />
@@ -437,11 +466,21 @@ export function AppRouter() {
           <Route index element={<Services />} />
           <Route path="categoria/:categorySlug" element={<ServicesCategoryPage />} />
         </Route>
+        <Route path="/eventos" element={<Navigate to="/agenda" replace />} />
+        <Route path="/eventos/:slug" element={<Navigate to="/agenda" replace />} />
         <Route
-          path="/eventos"
+          path="/agenda"
           element={
             <Suspense fallback={<PublicRouteFallback />}>
               <Events />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/agenda/:slug"
+          element={
+            <Suspense fallback={<PublicRouteFallback />}>
+              <EventDetail />
             </Suspense>
           }
         />
@@ -527,6 +566,14 @@ export function AppRouter() {
           }
         />
         <Route path="/atencion-ciudadano" element={<AtencionCiudadano />} />
+        <Route
+          path="/participa"
+          element={
+            <Suspense fallback={<PublicRouteFallback />}>
+              <Participa />
+            </Suspense>
+          }
+        />
         <Route path="/contact" element={<Navigate to="/atencion-ciudadano" replace />} />
         <Route
           path="/news"

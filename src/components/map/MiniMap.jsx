@@ -1,7 +1,17 @@
+import { useEffect } from 'react'
 import 'leaflet/dist/leaflet.css'
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet'
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { MAP_TILES } from '../../data/mapCatalog.js'
 import { getMapPinIcon } from './mapPinIcons.js'
+
+function Recenter({ lat, lng }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return
+    map.setView([Number(lat), Number(lng)])
+  }, [lat, lng, map])
+  return null
+}
 
 function ClickCapture({ onPick }) {
   useMapEvents({
@@ -34,6 +44,7 @@ export function MiniMap({
         attributionControl
       >
         <TileLayer url={MAP_TILES.url} attribution={MAP_TILES.attribution} maxZoom={MAP_TILES.maxZoom} />
+        <Recenter lat={lat} lng={lng} />
         {onPick ? <ClickCapture onPick={onPick} /> : null}
         <Marker
           position={position}

@@ -15,6 +15,7 @@ import { RadioPlayer } from './RadioPlayer.jsx'
 import {
   AREAS_LINK,
   ATTENTION_LINK,
+  PARTICIPA_LINK,
   GOVERNMENT_LINKS,
   isDropdownLinkActive,
   MI_TRANCAS_HREF,
@@ -358,10 +359,18 @@ export function CityNavBar({ overlay = false }) {
       >
         {ATTENTION_LINK.label}
       </NavLink>
+      <NavLink
+        to={PARTICIPA_LINK.to}
+        aria-label={PARTICIPA_LINK.ariaLabel}
+        onMouseEnter={() => preloadPublicRoute(PARTICIPA_LINK.preload)}
+        className={({ isActive }) => desktopLinkClass(isActive, solid)}
+      >
+        {PARTICIPA_LINK.label}
+      </NavLink>
     </>
   )
 
-  const mobileLinks = [...startLinks, NEWS_LINK, AREAS_LINK, SERVICES_LINK, ATTENTION_LINK]
+  const mobileLinks = [...startLinks, NEWS_LINK, AREAS_LINK, SERVICES_LINK, ATTENTION_LINK, PARTICIPA_LINK]
 
   const bar = (
     <div
@@ -550,6 +559,13 @@ export function CityNavBar({ overlay = false }) {
                   className="flex h-[52px] items-center text-left text-[18px] font-semibold"
                 >
                   {ATTENTION_LINK.ariaLabel}
+                </NavLink>
+                <NavLink
+                  to={PARTICIPA_LINK.to}
+                  onClick={() => setOpen(false)}
+                  className="flex h-[52px] items-center text-left text-[18px] font-semibold"
+                >
+                  {PARTICIPA_LINK.label}
                 </NavLink>
                 <Link
                   to={MI_TRANCAS_HREF}

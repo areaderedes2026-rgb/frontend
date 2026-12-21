@@ -26,7 +26,7 @@ export function EventNearbyCard({ event, className = '' }) {
       className={`city-card-lift min-w-0 overflow-hidden rounded-[22px] bg-city-card shadow-city-card min-[768px]:rounded-[28px] ${className}`}
     >
       <Link
-        to={ROUTES.events}
+        to={event.slug ? ROUTES.eventDetail(event.slug) : ROUTES.events}
         className="flex h-full min-h-11 flex-col min-[1200px]:flex-row min-[1200px]:items-stretch"
       >
         {media?.src ? (

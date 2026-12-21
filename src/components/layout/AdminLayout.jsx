@@ -4,6 +4,7 @@ import { FdcAdminInactiveBadge } from '../admin/FdcAdminModuleStatus.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
 import { useFdcPublic } from '../../hooks/useFdcPublic.js'
 import { APP_NAME, ROUTES } from '../../utils/constants.js'
+import { fetchCivicNewCount } from '../../services/civicService.js'
 import { Container } from '../ui/Container.jsx'
 import { Button } from '../ui/Button.jsx'
 import { PageTransitionOutlet } from './PageTransitionOutlet.jsx'
@@ -114,6 +115,8 @@ export function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [gobiernoOpen, setGobiernoOpen] = useState(false)
   const [nuestraCiudadOpen, setNuestraCiudadOpen] = useState(false)
+  const [civicOpen, setCivicOpen] = useState(false)
+  const [civicNew, setCivicNew] = useState(0)
 
   const intendenciaActive =
     pathname === ROUTES.adminIntendencia ||
@@ -149,6 +152,14 @@ export function AdminLayout() {
   const citizenInquiriesActive =
     pathname === ROUTES.adminCitizenInquiries ||
     pathname.startsWith(`${ROUTES.adminCitizenInquiries}/`)
+  const civicReportsActive =
+    pathname === ROUTES.adminCivicReports || pathname.startsWith(`${ROUTES.adminCivicReports}/`)
+  const civicCategoriesActive =
+    pathname === ROUTES.adminCivicCategories ||
+    pathname.startsWith(`${ROUTES.adminCivicCategories}/`)
+  const civicPollsActive =
+    pathname === ROUTES.adminCivicPolls || pathname.startsWith(`${ROUTES.adminCivicPolls}/`)
+  const civicActive = civicReportsActive || civicCategoriesActive || civicPollsActive
   const servicesActive =
     pathname === ROUTES.adminServices || pathname.startsWith(`${ROUTES.adminServices}/`)
   const ofertaAcademicaActive =
@@ -192,6 +203,20 @@ export function AdminLayout() {
   useEffect(() => {
     if (nuestraCiudadActive) setNuestraCiudadOpen(true)
   }, [nuestraCiudadActive])
+
+  useEffect(() => {
+    if (civicActive) setCivicOpen(true)
+  }, [civicActive])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchCivicNewCount().then((n) => {
+      if (!cancelled) setCivicNew(n)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [pathname])
 
   useEffect(() => {
     const run = () => {
@@ -476,6 +501,54 @@ export function AdminLayout() {
         >
           Consultas
         </NavLink>
+        <div className="space-y-1">
+          <button
+            type="button"
+            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-all duration-200 ${
+              civicActive
+                ? 'bg-sky-50 text-sky-800 ring-1 ring-sky-200/80'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+            aria-expanded={civicOpen}
+            onClick={() => setCivicOpen((v) => !v)}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              Participación
+              {civicNew > 0 ? (
+                <span className="rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{civicNew}</span>
+              ) : null}
+            </span>
+            <ChevronDownIcon open={civicOpen} />
+          </button>
+          {civicOpen ? (
+            <div className="ml-2 space-y-0.5 border-l border-slate-200 pl-2">
+              <NavLink
+                to={ROUTES.adminCivicReports}
+                onMouseEnter={() => preloadAdminRoute('civicReports')}
+                onClick={closeMobile}
+                className={({ isActive }) => subNavClass({ isActive: isActive || civicReportsActive })}
+              >
+                Bandeja de reportes
+              </NavLink>
+              <NavLink
+                to={ROUTES.adminCivicCategories}
+                onMouseEnter={() => preloadAdminRoute('civicCategories')}
+                onClick={closeMobile}
+                className={({ isActive }) => subNavClass({ isActive: isActive || civicCategoriesActive })}
+              >
+                Categorías
+              </NavLink>
+              <NavLink
+                to={ROUTES.adminCivicPolls}
+                onMouseEnter={() => preloadAdminRoute('civicPolls')}
+                onClick={closeMobile}
+                className={({ isActive }) => subNavClass({ isActive: isActive || civicPollsActive })}
+              >
+                Encuestas
+              </NavLink>
+            </div>
+          ) : null}
+        </div>
         <NavLink
           to={ROUTES.adminSettings}
           onMouseEnter={() => preloadAdminRoute('settingsLayout')}

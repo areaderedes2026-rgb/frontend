@@ -72,6 +72,11 @@ export function PlaceCard({
         {open == null ? place.address : open ? 'Abierto' : 'Cerrado'}
         {km != null && Number.isFinite(km) ? ` · A ${formatKm(km)}` : ''}
       </p>
+      {place.nextEvent ? (
+        <p className="mt-1 text-[12.5px] font-semibold text-city-blue">
+          Próximo evento: {place.nextEvent.title}
+        </p>
+      ) : null}
     </>
   )
 

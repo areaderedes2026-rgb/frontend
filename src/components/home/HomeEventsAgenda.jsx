@@ -1,48 +1,226 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { EventAgendaExperience } from '../events/EventAgendaExperience.jsx'
+import { DayStrip } from '../events/DayStrip.jsx'
+import { EmptyState } from '../events/EmptyState.jsx'
+import { EventAlertsCard, eventAlertsHref } from '../events/EventAlertsCard.jsx'
+import { EventCard } from '../events/EventCard.jsx'
+import { WeekTimeline } from '../events/WeekTimeline.jsx'
+import { SectionHeader } from '../city/SectionHeader.jsx'
 import { Container } from '../ui/Container.jsx'
+import { getApiBase } from '../../utils/apiConfig.js'
 import { ROUTES } from '../../utils/constants.js'
-import { SectionBottomWave, SectionTopWave } from './SectionTopWave.jsx'
+import { calendarFeedUrl } from '../../utils/eventIcs.js'
+import {
+  dayKeyAr,
+  eventHasDisplayTime,
+  formatEventTime,
+  groupEventsByDayAr,
+  nextDaysWithEvents,
+  weekDayKeys,
+} from '../../utils/eventTime.js'
 
-const AGENDA_SHELL =
-  'relative isolate z-10 overflow-visible border-t border-white/10 bg-[#171b22] py-12 text-white sm:py-14'
-
-function AgendaWaves() {
+function Skeleton() {
   return (
-    <>
-      <SectionTopWave tone="accent" previousTone="light" />
-      <SectionBottomWave color="#171b22" />
-    </>
+    <div className="grid gap-[18px] min-[768px]:grid-cols-2 min-[1200px]:grid-cols-4" aria-hidden>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="overflow-hidden rounded-[24px]">
+          <div className="mb-4 h-14 w-14 rounded-[18px] bg-white" />
+          <div className="city-media-skeleton h-[180px] rounded-t-[24px]" />
+          <div className="rounded-b-[24px] bg-white p-4">
+            <div className="city-media-skeleton h-5 w-4/5 rounded" />
+            <div className="city-media-skeleton mt-2 h-4 w-2/3 rounded" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function SyncChip() {
+  const href = calendarFeedUrl(getApiBase())
+  if (!href) return null
+  return (
+    <a
+      href={href}
+      className="inline-flex h-11 min-h-11 items-center rounded-full border border-city-border bg-white px-4 text-sm font-semibold text-city-ink"
+    >
+      Sincronizar con mi calendario
+    </a>
   )
 }
 
 export function HomeEventsAgenda({ events = [], loading = false }) {
   const list = Array.isArray(events) ? events : []
-  if (!loading && list.length === 0) return null
+  const grouped = useMemo(() => groupEventsByDayAr(list), [list])
+  const columns = useMemo(() => nextDaysWithEvents(list, 4), [list])
+  const weekKeys = useMemo(() => weekDayKeys(new Date(), 7), [])
+  const weekDays = weekKeys.map((key) => ({ key }))
+  const todayKey = dayKeyAr()
+  const [selectedKey, setSelectedKey] = useState(todayKey)
+  const [dir, setDir] = useState('next')
+
+  const selectedEvents = grouped.get(selectedKey) || []
+  const upcoming = list.filter((e) => dayKeyAr(e.eventDate) > selectedKey).slice(0, 4)
+  const nextHint = list.find((e) => dayKeyAr(e.eventDate) > selectedKey)
+  const alerts = eventAlertsHref()
+  const feed = calendarFeedUrl(getApiBase())
+
+  function selectDay(key, direction) {
+    setDir(direction || (key > selectedKey ? 'next' : 'prev'))
+    setSelectedKey(key)
+  }
+
+  function onSwipe(delta) {
+    const idx = weekKeys.indexOf(selectedKey)
+    if (delta > 40 && idx > 0) selectDay(weekKeys[idx - 1], 'prev')
+    if (delta < -40 && idx < weekKeys.length - 1) selectDay(weekKeys[idx + 1], 'next')
+  }
 
   return (
-    <section className={AGENDA_SHELL} aria-labelledby="titulo-agenda-inicio">
-      <AgendaWaves />
-
-      <Container className="relative z-10">
-        <EventAgendaExperience
-          events={list}
-          loading={loading}
-          variant="dark"
-          headerId="titulo-agenda-inicio"
-          headerAction={
-            <Link
-              to={ROUTES.events}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/14 bg-white/8 px-4 py-2.5 text-sm font-semibold text-sky-100 shadow-sm transition hover:border-sky-200/60 hover:bg-white/12 hover:text-white"
-            >
-              Ver agenda completa
-              <span aria-hidden>→</span>
-            </Link>
+    <section id="agenda" className="scroll-mt-28 bg-city-bg py-12 sm:py-16 lg:py-20" aria-labelledby="titulo-agenda-inicio">
+      <Container>
+        <SectionHeader
+          title="Qué hacer"
+          highlight="esta semana."
+          titleId="titulo-agenda-inicio"
+          showActionOnMobile={false}
+          action={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <SyncChip />
+              <Link
+                to={ROUTES.events}
+                className="inline-flex h-11 min-h-11 items-center rounded-full bg-city-ink px-5 text-sm font-semibold text-white"
+              >
+                Agenda completa
+              </Link>
+            </div>
           }
-          showFeatured={false}
-          railLimit={8}
         />
+
+        <div className="mt-8 hidden min-[768px]:block">
+          {loading ? (
+            <Skeleton />
+          ) : (
+            <WeekTimeline
+              columns={columns}
+              alertsCard={alerts && columns.length < 4 ? <EventAlertsCard /> : null}
+            />
+          )}
+        </div>
       </Container>
+
+      <div className="mt-6 min-[768px]:hidden">
+        <DayStrip
+          days={weekDays}
+          selectedKey={selectedKey}
+          onSelect={selectDay}
+          eventKeys={new Set(grouped.keys())}
+        />
+        <Container className="mt-4">
+          {loading ? (
+            <div className="city-media-skeleton h-[320px] rounded-[24px]" />
+          ) : (
+            <MobileDay
+              selectedKey={selectedKey}
+              events={selectedEvents}
+              upcoming={upcoming}
+              nextHint={nextHint}
+              dir={dir}
+              onSwipe={onSwipe}
+              feed={feed}
+            />
+          )}
+        </Container>
+      </div>
     </section>
+  )
+}
+
+function MobileDay({ selectedKey, events, upcoming, nextHint, dir, onSwipe, feed }) {
+  const [touchX, setTouchX] = useState(null)
+  const featured = events[0]
+  const rest = events.slice(1)
+  const shift = dir === 'next' ? '8px' : '-8px'
+
+  return (
+    <div
+      onTouchStart={(e) => setTouchX(e.changedTouches[0]?.clientX ?? null)}
+      onTouchEnd={(e) => {
+        if (touchX == null) return
+        onSwipe(e.changedTouches[0].clientX - touchX)
+        setTouchX(null)
+      }}
+    >
+      <div
+        key={selectedKey}
+        className="motion-safe:animate-[city-search-in_220ms_var(--ease-city)]"
+        style={{ transform: `translateX(${shift})` }}
+      >
+        {featured ? (
+          <EventCard
+                event={featured}
+                variant="featured"
+                kicker={
+                  selectedKey === dayKeyAr()
+                    ? `HOY${eventHasDisplayTime(featured) ? ` · ${formatEventTime(featured.eventDate)}` : ''}`
+                    : eventHasDisplayTime(featured)
+                      ? formatEventTime(featured.eventDate)
+                      : ''
+                }
+              />
+        ) : (
+          <EmptyState
+            title="No hay actividades este día"
+            detail={nextHint ? `Próximo: ${nextHint.title}` : 'Mirá la agenda completa para otras fechas.'}
+            action={
+              nextHint ? (
+                <Link to={`/agenda/${nextHint.slug || ''}`} className="text-sm font-semibold text-city-blue">
+                  Ver próximo evento
+                </Link>
+              ) : null
+            }
+          />
+        )}
+        {rest.length ? (
+          <div className="mt-3 space-y-2">
+            {rest.map((ev) => (
+              <EventCard key={ev.id} event={ev} variant="row" />
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      {upcoming.length ? (
+        <div className="mt-8">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-city-muted">Próximos</p>
+          <div className="mt-3 space-y-2">
+            {upcoming.map((ev) => (
+              <EventCard key={ev.id} event={ev} variant="compact" />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {eventAlertsHref() ? (
+        <div className="mt-4">
+          <EventAlertsCard variant="row" />
+        </div>
+      ) : null}
+
+      {feed ? (
+        <a
+          href={feed}
+          className="mt-4 inline-flex h-12 min-h-11 w-full items-center justify-center rounded-full border border-city-border bg-white text-sm font-semibold"
+        >
+          Sincronizar calendario
+        </a>
+      ) : null}
+      <Link
+        to={ROUTES.events}
+        className="mt-3 inline-flex h-12 min-h-11 w-full items-center justify-center rounded-full bg-city-ink text-sm font-semibold text-white"
+      >
+        Ver agenda completa →
+      </Link>
+    </div>
   )
 }

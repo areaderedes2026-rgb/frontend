@@ -3,7 +3,7 @@ function namedLazy(loader, exportName) {
 }
 
 export const publicRouteLoaders = {
-  events: namedLazy(() => import('../pages/Events.jsx'), 'Events'),
+  events: namedLazy(() => import('../pages/events/AgendaPage.jsx'), 'AgendaPage'),
   history: namedLazy(() => import('../pages/History.jsx'), 'History'),
   tourism: namedLazy(() => import('../pages/tourism/Turismo.jsx'), 'Turismo'),
   tourismPlaceDetail: namedLazy(
@@ -50,6 +50,8 @@ export const publicRouteLoaders = {
   worksList: namedLazy(() => import('../pages/works/WorksList.jsx'), 'WorksList'),
   workDetail: namedLazy(() => import('../pages/works/WorkDetail.jsx'), 'WorkDetail'),
   mapPage: namedLazy(() => import('../pages/MapPage.jsx'), 'MapPage'),
+  eventDetail: namedLazy(() => import('../pages/events/EventDetail.jsx'), 'EventDetail'),
+  participa: namedLazy(() => import('../pages/Participa.jsx'), 'Participa'),
 }
 
 export function preloadPublicRoute(key) {
