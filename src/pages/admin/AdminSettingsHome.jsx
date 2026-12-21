@@ -297,8 +297,8 @@ export function AdminSettingsHome() {
               )}
             </div>
             <p className="mt-3 text-sm text-slate-500">
-              El panel «Ahora en Trancas» (recolección, radio y eventos) se completa con datos reales del sitio.
-              La radio y los avisos se editan en Inicio en vivo y Barrios.
+              El panel «Ahora en Trancas» muestra radio, eventos y recolección del barrio elegido.
+              La radio se edita en Ahora en vivo; la recolección, en Barrios.
             </p>
           </section>
 

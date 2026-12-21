@@ -43,16 +43,18 @@ export function AdminSettingsHomeLive() {
         href: cleanText(chip.href),
       })),
       pharmacy: {
-        enabled: form.pharmacy.enabled === true,
-        name: cleanText(form.pharmacy.name),
-        hours: cleanText(form.pharmacy.hours),
-        note: cleanText(form.pharmacy.note),
+        ...form.pharmacy,
+        enabled: false,
+        name: cleanText(form.pharmacy?.name),
+        hours: cleanText(form.pharmacy?.hours),
+        note: cleanText(form.pharmacy?.note),
       },
       waste: {
-        enabled: form.waste.enabled === true,
-        zone: cleanText(form.waste.zone),
-        time: cleanText(form.waste.time),
-        note: cleanText(form.waste.note),
+        ...form.waste,
+        enabled: false,
+        zone: cleanText(form.waste?.zone),
+        time: cleanText(form.waste?.time),
+        note: cleanText(form.waste?.note),
       },
       radio: {
         enabled: form.radio.enabled !== false,
@@ -71,7 +73,7 @@ export function AdminSettingsHomeLive() {
       setForm(mergeHomeLiveContent(DEFAULT_HOME_LIVE_CONTENT, saved || {}))
       setContentUpdatedAt(saved?.updatedAt || null)
       setError('')
-      setToast({ type: 'success', message: 'Panel en vivo del inicio actualizado.' })
+      setToast({ type: 'success', message: 'Radio del inicio actualizada.' })
     },
     [buildPayload],
   )
@@ -79,13 +81,13 @@ export function AdminSettingsHomeLive() {
   const { conflictDialog, handleConflict } = useContentEditorConcurrencyConflict({
     reloadFromServer: loadFromServer,
     persistContent,
-    entityLabel: 'el panel en vivo del inicio',
+    entityLabel: 'la radio del inicio',
     onReloadSuccess: () =>
       setToast({ type: 'success', message: 'Se cargó la última versión del servidor.' }),
     onReloadError: (e) =>
       setToast({ type: 'error', message: e.message || 'No se pudo recargar el contenido.' }),
     onForceSaveError: (e) => {
-      const message = e.message || 'No se pudo guardar el panel en vivo.'
+      const message = e.message || 'No se pudo guardar la radio.'
       setError(message)
       setToast({ type: 'error', message })
     },
@@ -102,7 +104,7 @@ export function AdminSettingsHomeLive() {
       try {
         await loadFromServer()
       } catch (e) {
-        if (!cancelled) setError(e.message || 'No se pudo cargar el panel en vivo.')
+        if (!cancelled) setError(e.message || 'No se pudo cargar la radio.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -125,7 +127,7 @@ export function AdminSettingsHomeLive() {
       await persistContent()
     } catch (e) {
       if (handleConflict(e)) return
-      const message = e.message || 'No se pudo guardar el panel en vivo.'
+      const message = e.message || 'No se pudo guardar la radio.'
       setError(message)
       setToast({ type: 'error', message })
     } finally {
@@ -133,36 +135,15 @@ export function AdminSettingsHomeLive() {
     }
   }
 
-  function patchChip(index, field, value) {
-    setForm((prev) => ({
-      ...prev,
-      chips: prev.chips.map((chip, i) => (i === index ? { ...chip, [field]: value } : chip)),
-    }))
-  }
-
-  function addChip() {
-    setForm((prev) => ({
-      ...prev,
-      chips: [...prev.chips, { id: `chip-${prev.chips.length + 1}`, label: '', href: '' }].slice(0, 8),
-    }))
-  }
-
-  function removeChip(index) {
-    setForm((prev) => ({
-      ...prev,
-      chips: prev.chips.filter((_, i) => i !== index),
-    }))
-  }
-
   return (
     <>
-      {toast ? <Toast type={toast.type} message={toast.message} onClose={dismissToast} /> : null}
+      {toast ? <Toast variant={toast.type} message={toast.message} onDismiss={dismissToast} /> : null}
       {conflictDialog}
       <AdminPageShell
         showBackLink={false}
         eyebrow="Configuración"
-        title="Inicio en vivo"
-        subtitle="Panel «Ahora en Trancas»: radio, farmacia de turno y recolección. El titular y la foto de la portada se editan en Portada."
+        title="Ahora en vivo"
+        subtitle="Nombre, stream y página de la radio municipal del panel «Ahora en Trancas». El titular y la foto se editan en Portada. La recolección se carga por barrio."
         maxWidthClass="max-w-4xl"
         variant="plain"
       >
@@ -174,144 +155,6 @@ export function AdminSettingsHomeLive() {
         {error ? <p className={`${formErrorClass} mb-4`}>{error}</p> : null}
 
         <form onSubmit={handleSubmit} className="space-y-8">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-slate-900">Sugerencias del buscador</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Textos de ayuda del buscador (si se usan en el sitio). El titular de la foto se cambia en Portada.
-            </p>
-            <div className="mt-4 grid gap-4">
-              <label className={labelClass}>
-                Placeholder escritorio
-                <input
-                  className={inputClass}
-                  value={form.assistantPlaceholder}
-                  onChange={(e) => setForm((p) => ({ ...p, assistantPlaceholder: e.target.value }))}
-                  disabled={loading}
-                />
-              </label>
-              <label className={labelClass}>
-                Placeholder celular
-                <input
-                  className={inputClass}
-                  value={form.assistantPlaceholderMobile}
-                  onChange={(e) => setForm((p) => ({ ...p, assistantPlaceholderMobile: e.target.value }))}
-                  disabled={loading}
-                />
-              </label>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-slate-900">Chips de sugerencia</h2>
-              <Button type="button" variant="secondary" onClick={addChip} disabled={form.chips.length >= 8}>
-                Agregar
-              </Button>
-            </div>
-            <div className="mt-4 space-y-3">
-              {form.chips.map((chip, index) => (
-                <div key={chip.id || index} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                  <input
-                    className={inputClass}
-                    placeholder="Texto"
-                    value={chip.label}
-                    onChange={(e) => patchChip(index, 'label', e.target.value)}
-                  />
-                  <input
-                    className={inputClass}
-                    placeholder="Enlace (/services o #ahora-en-trancas)"
-                    value={chip.href}
-                    onChange={(e) => patchChip(index, 'href', e.target.value)}
-                  />
-                  <Button type="button" variant="secondary" onClick={() => removeChip(index)}>
-                    Quitar
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <label className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <input
-                type="checkbox"
-                checked={form.pharmacy.enabled === true}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, pharmacy: { ...p.pharmacy, enabled: e.target.checked } }))
-                }
-              />
-              Mostrar farmacia de turno
-            </label>
-            <p className="mt-1 text-sm text-slate-500">Si no hay nombre, la fila no aparece aunque esté marcada.</p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <label className={labelClass}>
-                Nombre
-                <input
-                  className={inputClass}
-                  value={form.pharmacy.name}
-                  onChange={(e) => setForm((p) => ({ ...p, pharmacy: { ...p.pharmacy, name: e.target.value } }))}
-                />
-              </label>
-              <label className={labelClass}>
-                Horario
-                <input
-                  className={inputClass}
-                  value={form.pharmacy.hours}
-                  placeholder="hasta 08:00"
-                  onChange={(e) => setForm((p) => ({ ...p, pharmacy: { ...p.pharmacy, hours: e.target.value } }))}
-                />
-              </label>
-              <label className={labelClass}>
-                Nota
-                <input
-                  className={inputClass}
-                  value={form.pharmacy.note}
-                  onChange={(e) => setForm((p) => ({ ...p, pharmacy: { ...p.pharmacy, note: e.target.value } }))}
-                />
-              </label>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <label className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <input
-                type="checkbox"
-                checked={form.waste.enabled === true}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, waste: { ...p.waste, enabled: e.target.checked } }))
-                }
-              />
-              Mostrar recolección
-            </label>
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <label className={labelClass}>
-                Zona
-                <input
-                  className={inputClass}
-                  value={form.waste.zone}
-                  onChange={(e) => setForm((p) => ({ ...p, waste: { ...p.waste, zone: e.target.value } }))}
-                />
-              </label>
-              <label className={labelClass}>
-                Horario
-                <input
-                  className={inputClass}
-                  value={form.waste.time}
-                  placeholder="21 hs"
-                  onChange={(e) => setForm((p) => ({ ...p, waste: { ...p.waste, time: e.target.value } }))}
-                />
-              </label>
-              <label className={labelClass}>
-                Nota
-                <input
-                  className={inputClass}
-                  value={form.waste.note}
-                  onChange={(e) => setForm((p) => ({ ...p, waste: { ...p.waste, note: e.target.value } }))}
-                />
-              </label>
-            </div>
-          </section>
-
           <section className="rounded-2xl border border-slate-200 bg-white p-5">
             <label className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <input
@@ -329,6 +172,7 @@ export function AdminSettingsHomeLive() {
                 <input
                   className={inputClass}
                   value={form.radio.label}
+                  disabled={loading || saving}
                   onChange={(e) => setForm((p) => ({ ...p, radio: { ...p.radio, label: e.target.value } }))}
                 />
               </label>
@@ -337,6 +181,7 @@ export function AdminSettingsHomeLive() {
                 <input
                   className={inputClass}
                   value={form.radio.subtitle}
+                  disabled={loading || saving}
                   onChange={(e) => setForm((p) => ({ ...p, radio: { ...p.radio, subtitle: e.target.value } }))}
                 />
               </label>
@@ -346,6 +191,7 @@ export function AdminSettingsHomeLive() {
                   className={inputClass}
                   value={form.radio.streamUrl}
                   placeholder="https://…"
+                  disabled={loading || saving}
                   onChange={(e) => setForm((p) => ({ ...p, radio: { ...p.radio, streamUrl: e.target.value } }))}
                 />
               </label>
@@ -355,6 +201,7 @@ export function AdminSettingsHomeLive() {
                   className={inputClass}
                   value={form.radio.pageUrl}
                   placeholder="https://…"
+                  disabled={loading || saving}
                   onChange={(e) => setForm((p) => ({ ...p, radio: { ...p.radio, pageUrl: e.target.value } }))}
                 />
               </label>
