@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 const KIND_LABEL = {
   news: 'Noticia',
   work: 'Obra',
+  place: 'Lugar',
   event: 'Evento',
   area: 'Área municipal',
   area_service: 'Servicio de área',

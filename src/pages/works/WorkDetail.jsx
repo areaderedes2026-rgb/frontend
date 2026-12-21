@@ -1,21 +1,10 @@
 import { useEffect, useState } from 'react'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import { MapContainer, Marker, TileLayer } from 'react-leaflet'
-
-function workPin(color) {
-  return L.divIcon({
-    className: '',
-    html: `<div style="width:18px;height:18px;border-radius:999px;background:${color};border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.25)"></div>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
-  })
-}
 import { Link, useParams } from 'react-router-dom'
 import { StatusBadge } from '../../components/city/StatusBadge.jsx'
 import { WorkTimeline } from '../../components/city/WorkTimeline.jsx'
 import { WorkTypeIcon } from '../../components/city/WorkTypeIcon.jsx'
 import { IconMapPin, IconShare } from '../../components/city/cityIcons.jsx'
+import { MiniMap } from '../../components/map/MiniMap.jsx'
 import { Container } from '../../components/ui/Container.jsx'
 import { workMetaDate, workStatusMeta, workTypeLabel } from '../../data/worksCatalog.js'
 import { fetchWorkBySlug } from '../../services/worksService.js'
@@ -188,10 +177,7 @@ export function WorkDetail() {
           {work.lat != null && work.lng != null ? (
             <div className="overflow-hidden rounded-[24px] bg-white shadow-city-card">
               <div className="h-56">
-                <MapContainer center={[work.lat, work.lng]} zoom={15} className="h-full w-full" scrollWheelZoom={false}>
-                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <Marker position={[work.lat, work.lng]} icon={workPin(meta.pin)} />
-                </MapContainer>
+                <MiniMap lat={work.lat} lng={work.lng} color={meta.pin} />
               </div>
               <div className="p-4">
                 <p className="inline-flex items-center gap-1 text-sm text-city-muted">

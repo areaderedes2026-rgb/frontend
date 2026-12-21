@@ -306,6 +306,14 @@ function NewsDetailContent({ id }) {
                 <span className="font-semibold uppercase tracking-wide text-sky-800">
                   {item.category}
                 </span>
+                {(item.tags || []).map((tag) => (
+                  <span
+                    key={tag.id || tag.name}
+                    className="rounded-full bg-[#EEF0EA] px-2 py-0.5 text-[11px] font-semibold text-city-muted"
+                  >
+                    {tag.name}
+                  </span>
+                ))}
                 <span className="text-slate-400">•</span>
                 <time dateTime={item.publishedAt} className="tabular-nums">
                   {formatDate(item.publishedAt)}

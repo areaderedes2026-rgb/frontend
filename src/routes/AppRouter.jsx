@@ -69,6 +69,7 @@ const NewsList = lazy(publicRouteLoaders.newsList)
 const NewsDetail = lazy(publicRouteLoaders.newsDetail)
 const WorksList = lazy(publicRouteLoaders.worksList)
 const WorkDetail = lazy(publicRouteLoaders.workDetail)
+const MapPage = lazy(publicRouteLoaders.mapPage)
 
 function LegacyTourismPlaceRedirect() {
   const { slug = '' } = useParams()
@@ -556,6 +557,14 @@ export function AppRouter() {
           element={
             <Suspense fallback={<PublicRouteFallback />}>
               <WorkDetail />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/mapa"
+          element={
+            <Suspense fallback={<PublicRouteFallback />}>
+              <MapPage />
             </Suspense>
           }
         />

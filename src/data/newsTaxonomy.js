@@ -79,7 +79,7 @@ export const CATEGORY_MAPPING_PROPOSAL = [
   { current: 'Institucional', action: 'principal', target: 'Institucional', home: false, order: 70 },
   { current: 'Atención', action: 'principal', target: 'Atención', home: false, order: 80 },
   { current: 'Atencion', action: 'unify', target: 'Atención' },
-  { current: 'Operativos', action: 'unify', target: 'Atención', note: 'Puede quedar como etiqueta Operativos + categoría Atención' },
+  { current: 'Operativos', action: 'tag', target: 'Operativos', principalHint: 'Atención', note: 'Etiqueta Operativos + categoría principal Atención' },
   { current: 'Adultos Mayores', action: 'tag', target: 'Adultos Mayores', principalHint: 'Social' },
   { current: 'ANSES', action: 'tag', target: 'ANSES', principalHint: 'Social' },
   { current: 'Benjamín Paz', action: 'tag', target: 'Benjamín Paz', principalHint: 'Atención' },

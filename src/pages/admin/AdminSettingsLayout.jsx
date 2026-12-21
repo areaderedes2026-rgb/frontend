@@ -30,7 +30,7 @@ export function AdminSettingsLayout() {
           Banners Inicio
         </NavLink>
         <NavLink to={ROUTES.adminSettingsHomeMap} className={subNavClass}>
-          Mapa Inicio
+          Mapa / Lugares
         </NavLink>
         <NavLink to={ROUTES.adminSettingsHomeEmergency} className={subNavClass}>
           Emergencias

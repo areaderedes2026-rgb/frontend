@@ -45,8 +45,8 @@ export const adminRouteLoaders = {
     'AdminSettingsHomeBanners',
   ),
   settingsHomeMap: namedLazy(
-    () => import('../pages/admin/AdminSettingsHomeMap.jsx'),
-    'AdminSettingsHomeMap',
+    () => import('../pages/admin/AdminMapPlaces.jsx'),
+    'AdminMapPlaces',
   ),
   settingsHomeEmergency: namedLazy(
     () => import('../pages/admin/AdminSettingsHomeEmergency.jsx'),

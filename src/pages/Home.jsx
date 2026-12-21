@@ -4,7 +4,7 @@ import { CityHero } from '../components/city/CityHero.jsx'
 import { HomeNewsSection } from '../components/city/HomeNewsSection.jsx'
 import { HomeWorksSection } from '../components/city/HomeWorksSection.jsx'
 import { NeighborhoodSection } from '../components/city/NeighborhoodSection.jsx'
-import { HomeInteractiveMap } from '../components/home/HomeInteractiveMap.jsx'
+import { HomeMapSection } from '../components/map/HomeMapSection.jsx'
 import { HomeEventsAgenda } from '../components/home/HomeEventsAgenda.jsx'
 import { HomeEmergencyNumbers } from '../components/home/HomeEmergencyNumbers.jsx'
 import { AreasCarousel } from '../components/home/AreasCarousel.jsx'
@@ -191,6 +191,7 @@ export function Home() {
 
       <HomeNewsSection news={news} loading={newsLoading} />
       <HomeWorksSection works={homeWorks} loading={homeWorksLoading} />
+      <HomeMapSection />
 
       {showEventsSection ? (
         <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />
@@ -205,20 +206,6 @@ export function Home() {
       >
         <RevealOnScroll variant="slow">
           <AreasCarousel showHeader={false} tone={areasTone} />
-        </RevealOnScroll>
-      </StorySection>
-
-      <StorySection
-        eyebrow="Mapa de Trancas"
-        title="Puntos clave del municipio"
-        subtitle="Explorá ubicaciones importantes y conocé información útil directamente desde el mapa interactivo."
-        tone={mapTone}
-        className="relative"
-        id="mapa"
-        contentClassName="pb-6 sm:pb-8"
-      >
-        <RevealOnScroll variant="slow">
-          <HomeInteractiveMap content={homeMapContent} />
         </RevealOnScroll>
       </StorySection>
 

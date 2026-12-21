@@ -29,6 +29,7 @@ export const ROUTES = {
   contact: '/contact',
   news: '/news',
   newsDetail: (id) => `/news/${id}`,
+  map: '/mapa',
   works: '/obras',
   workDetail: (slug) => `/obras/${slug}`,
   adminWorks: '/admin/works',

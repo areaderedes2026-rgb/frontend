@@ -49,6 +49,7 @@ export const publicRouteLoaders = {
   newsDetail: namedLazy(() => import('../pages/news/NewsDetail.jsx'), 'NewsDetail'),
   worksList: namedLazy(() => import('../pages/works/WorksList.jsx'), 'WorksList'),
   workDetail: namedLazy(() => import('../pages/works/WorkDetail.jsx'), 'WorkDetail'),
+  mapPage: namedLazy(() => import('../pages/MapPage.jsx'), 'MapPage'),
 }
 
 export function preloadPublicRoute(key) {

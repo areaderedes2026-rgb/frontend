@@ -18,6 +18,7 @@ import { Container } from '../ui/Container.jsx'
 import { EventNearbyCard } from './EventNearbyCard.jsx'
 import { IconBolt, IconCone, IconHeart, IconTruck } from './cityIcons.jsx'
 import { InfoCard } from './InfoCard.jsx'
+import { fetchPublicMap } from '../../services/mapPlacesService.js'
 import { fetchWorksByNeighborhood, fetchHomeWorks } from '../../services/worksService.js'
 import { ROUTES } from '../../utils/constants.js'
 import { NeighborhoodSelector } from './NeighborhoodSelector.jsx'
@@ -27,8 +28,24 @@ export function NeighborhoodSection({ events = [], mapContent }) {
   const { content, neighborhoods, selected, setSlug, selectByLocation } = useNeighborhood()
   const [tick, setTick] = useState(0)
   const [liveWorks, setLiveWorks] = useState([])
+  const [saludPlaces, setSaludPlaces] = useState([])
   const mapPoints = mapContent?.points || []
   const cityCenter = mapContent?.center || { lat: -26.2312, lng: -65.2818 }
+
+  useEffect(() => {
+    let cancelled = false
+    fetchPublicMap()
+      .then((data) => {
+        if (cancelled) return
+        setSaludPlaces((data.places || []).filter((p) => p.categorySlug === 'salud'))
+      })
+      .catch(() => {
+        if (!cancelled) setSaludPlaces([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     setTick((n) => n + 1)
@@ -75,10 +92,20 @@ export function NeighborhoodSection({ events = [], mapContent }) {
   const alerts = activeAlerts(selected?.alerts)
   const currentAlert = alerts[0] || null
   const origin = selected || cityCenter
-  const healthHit = nearestPoint(mapPoints, origin.lat, origin.lng, isHealthMapPoint)
-  const hours = healthHit
-    ? (content.healthHours || []).find((h) => h.pointId === healthHit.point.id)
-    : null
+  const healthPlaces = (saludPlaces.length ? saludPlaces : mapPoints).map((p) => ({
+    ...p,
+    title: p.name || p.title,
+  }))
+  const healthHit = nearestPoint(
+    healthPlaces,
+    origin.lat,
+    origin.lng,
+    saludPlaces.length ? () => true : isHealthMapPoint,
+  )
+  const hours =
+    healthHit?.point?.hours ||
+    (content.healthHours || []).find((h) => h.pointId === healthHit?.point?.id) ||
+    null
   const openState = hours ? isPlaceOpen(hours) : null
   const nearbyEvent = pickNearbyEvent(events, selected, mapPoints)
 
@@ -147,7 +174,7 @@ export function NeighborhoodSection({ events = [], mapContent }) {
       />,
     )
   }
-  const healthCard = healthHit ? (
+  const healthInner = healthHit ? (
     <InfoCard
       key="health"
       tone="ok"
@@ -158,6 +185,14 @@ export function NeighborhoodSection({ events = [], mapContent }) {
       detail={[healthHit.point.title, formatKm(healthHit.km)].filter(Boolean).join(' · ')}
     />
   ) : null
+  const healthCard =
+    healthInner && healthHit.point.slug ? (
+      <Link key="health" to={`${ROUTES.map}?lugar=${encodeURIComponent(healthHit.point.slug)}`} className="block">
+        {healthInner}
+      </Link>
+    ) : (
+      healthInner
+    )
 
   const liveMessage = selected
     ? `Mostrando información de ${selected.name}`
