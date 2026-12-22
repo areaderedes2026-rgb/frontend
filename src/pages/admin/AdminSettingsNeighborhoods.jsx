@@ -501,24 +501,24 @@ export function AdminSettingsNeighborhoods() {
 
       <AdminPageShell
         showBackLink={false}
-        eyebrow="Inicio del sitio"
+        eyebrow=""
         title="Barrios"
         subtitle="Clic en una fila para editar. Lo vacío no se publica."
         variant="plain"
         fillViewport
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-nowrap items-center gap-2">
             <label className="sr-only" htmlFor="barrios-search">
               Buscar barrio
             </label>
             <input
               id="barrios-search"
-              className={`${inputClass} w-[min(100%,16rem)]`}
+              className={`${inputClass} h-11 w-56 max-w-none flex-none sm:w-64`}
               placeholder="Buscar por nombre…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <Button type="button" onClick={() => setEditing(emptyBarrio())}>
+            <Button type="button" className="h-11 shrink-0 whitespace-nowrap" onClick={() => setEditing(emptyBarrio())}>
               Nuevo barrio
             </Button>
           </div>

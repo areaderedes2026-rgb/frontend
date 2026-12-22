@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '../../components/ui/Button.jsx'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx'
+import { Modal } from '../../components/ui/Modal.jsx'
 import { inputClass, labelClass } from '../../components/ui/formStyles.js'
 import { NewsStories } from '../../components/city/NewsStories.jsx'
 import { fetchCategories } from '../../services/categoriesService.js'
@@ -123,64 +124,121 @@ export function AdminNewsStories() {
     .slice(0, 12)
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900">Historias del inicio</h2>
-          <p className="text-sm text-slate-600">
-            Grupos de círculos del portal. Título de hasta 12 caracteres. Máximo 8 grupos vigentes.
-          </p>
-        </div>
-        <Button type="button" onClick={openCreate}>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-slate-600">
+          Círculos del inicio. Título de hasta 12 caracteres. Máximo 8 grupos vigentes.
+        </p>
+        <Button type="button" className="h-11 shrink-0" onClick={openCreate}>
           Nuevo grupo
         </Button>
       </div>
 
       {error ? (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
+        <p className="shrink-0 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
       ) : null}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Vista previa</p>
-        {previewGroups.length ? <NewsStories groups={previewGroups} /> : (
-          <p className="text-sm text-slate-500">Sin grupos activos. El inicio usará categorías principales con notas recientes.</p>
+      <div className="shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white px-4 py-3">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Vista previa</p>
+        {previewGroups.length ? (
+          <NewsStories groups={previewGroups} />
+        ) : (
+          <p className="text-sm text-slate-500">
+            Sin grupos activos. El inicio usará categorías principales con notas recientes.
+          </p>
         )}
       </div>
 
-      <ul className="space-y-2">
-        {groups.map((g, index) => (
-          <li
-            key={g.id}
-            draggable
-            onDragStart={(e) => e.dataTransfer.setData('text/plain', String(index))}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault()
-              onDropReorder(Number(e.dataTransfer.getData('text/plain')), index)
-            }}
-            className="flex cursor-grab items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"
-          >
-            <div>
-              <p className="font-semibold">{g.title}</p>
-              <p className="text-xs text-slate-500">
-                {g.type === 'manual' ? 'Manual' : 'Automático'} · {g.isActive ? 'Activo' : 'Inactivo'}
-                {g.startsAt || g.endsAt ? ` · ${g.startsAt || '…'} → ${g.endsAt || '…'}` : ''}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button type="button" variant="secondary" className="px-3! py-1.5! text-xs!" onClick={() => openEdit(g)}>
-                Editar
-              </Button>
-              <Button type="button" variant="danger" className="px-3! py-1.5! text-xs!" onClick={() => setDeleteId(g.id)}>
-                Borrar
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        {groups.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-slate-500">
+            Todavía no hay grupos. Creá el primero para el inicio.
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
+                <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wide text-slate-500">
+                  <th className="px-4 py-3">Grupo</th>
+                  <th className="px-4 py-3">Tipo</th>
+                  <th className="px-4 py-3">Estado</th>
+                  <th className="px-4 py-3">Vigencia</th>
+                  <th className="w-28 px-4 py-3 text-right">
+                    <span className="sr-only">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g, index) => (
+                  <tr
+                    key={g.id}
+                    tabIndex={0}
+                    draggable
+                    onDragStart={(e) => e.dataTransfer.setData('text/plain', String(index))}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      onDropReorder(Number(e.dataTransfer.getData('text/plain')), index)
+                    }}
+                    className="cursor-pointer border-b border-slate-100 last:border-0 hover:bg-sky-50/70 focus:bg-sky-50 focus:outline-none"
+                    onClick={() => openEdit(g)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        openEdit(g)
+                      }
+                    }}
+                  >
+                    <td className="px-4 py-3 align-middle font-semibold text-slate-900">{g.title}</td>
+                    <td className="px-4 py-3 align-middle text-slate-600">
+                      {g.type === 'manual' ? 'Manual' : 'Automático'}
+                    </td>
+                    <td className="px-4 py-3 align-middle text-slate-600">
+                      {g.isActive ? 'Activo' : 'Inactivo'}
+                    </td>
+                    <td className="px-4 py-3 align-middle text-slate-500">
+                      {g.startsAt || g.endsAt ? `${g.startsAt || '…'} → ${g.endsAt || '…'}` : 'Sin límite'}
+                    </td>
+                    <td className="px-4 py-3 text-right align-middle">
+                      <Button
+                        type="button"
+                        variant="danger"
+                        className="px-3! py-1.5! text-xs!"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setDeleteId(g.id)
+                        }}
+                      >
+                        Borrar
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
-      {editing ? (
-        <form onSubmit={save} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+      <Modal
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        size="wide"
+        title={editing === 'new' ? 'Nuevo grupo' : 'Editar grupo'}
+        description="Título corto, portada, vigencia y notas del círculo."
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="story-group-form" disabled={saving}>
+              {saving ? 'Guardando…' : 'Guardar'}
+            </Button>
+          </div>
+        }
+      >
+        {editing ? (
+        <form id="story-group-form" onSubmit={save} className="space-y-4">
           <label className={labelClass}>
             Título corto ({form.title.length}/12)
             <input
@@ -316,18 +374,11 @@ export function AdminNewsStories() {
               </ul>
             </div>
           )}
-          <div className="flex gap-2">
-            <Button type="submit" disabled={saving}>
-              {saving ? 'Guardando…' : 'Guardar'}
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => setEditing(null)}>
-              Cancelar
-            </Button>
-          </div>
         </form>
-      ) : null}
+        ) : null}
+      </Modal>
 
-      <ConfirmDialog
+      <ConfirmDialog>
         open={deleteId != null}
         onClose={() => setDeleteId(null)}
         title="¿Eliminar este grupo?"

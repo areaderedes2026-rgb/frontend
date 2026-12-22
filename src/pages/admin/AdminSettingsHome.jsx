@@ -442,7 +442,7 @@ export function AdminSettingsHome() {
 
       <AdminPageShell
         showBackLink={false}
-        eyebrow="Inicio del sitio"
+        eyebrow=""
         title="Portada"
         subtitle="Lápiz sobre cada zona. Guardá para publicar."
         variant="plain"

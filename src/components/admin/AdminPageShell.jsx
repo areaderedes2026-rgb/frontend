@@ -106,7 +106,7 @@ export function AdminPageShell({
               </p>
             ) : null}
           </div>
-          {fill && actions ? <div className="shrink-0">{actions}</div> : null}
+          {fill && actions ? <div className="flex shrink-0 items-center">{actions}</div> : null}
         </header>
       ) : null}
 

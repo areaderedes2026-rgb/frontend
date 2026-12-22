@@ -19,16 +19,15 @@ import {
 } from '../../data/pageHeroCoverContent.js'
 import { isApiConfigured } from '../../utils/apiConfig.js'
 import { ROUTES } from '../../utils/constants.js'
-import { inputClass, labelClass } from '../../components/ui/formStyles.js'
+import { inputClass } from '../../components/ui/formStyles.js'
 import { AdminNewsStories } from './AdminNewsStories.jsx'
 
-const PAGE_SIZE = 20
-
-const ACTION_BTN_BASE =
-  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition sm:w-auto'
-const ACTION_BTN_NEUTRAL = `${ACTION_BTN_BASE} border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50`
-const ACTION_BTN_ACCENT = `${ACTION_BTN_BASE} border border-violet-200 bg-violet-50 text-violet-800 hover:border-violet-300 hover:bg-violet-100`
-const ACTION_BTN_PRIMARY = `${ACTION_BTN_BASE} bg-sky-700 text-white hover:bg-sky-800`
+const ACTION_BTN_NEUTRAL =
+  'inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50'
+const ACTION_BTN_ACCENT =
+  'inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-3 text-sm font-semibold text-violet-800 shadow-sm transition hover:bg-violet-100'
+const ACTION_BTN_PRIMARY =
+  'inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800'
 
 function normalize(text) {
   return String(text || '')
@@ -72,24 +71,6 @@ function AdminNewsRowThumb({ imageUrl, size = 'md' }) {
       decoding="async"
     />
   )
-}
-
-function paginationModel(page, totalPages) {
-  if (totalPages <= 1) return { items: [{ type: 'page', n: 1 }], totalPages: 1 }
-  if (totalPages <= 7) {
-    return {
-      totalPages,
-      items: Array.from({ length: totalPages }, (_, i) => ({ type: 'page', n: i + 1 })),
-    }
-  }
-  const set = new Set([1, totalPages, page, page - 1, page + 1].filter((n) => n >= 1 && n <= totalPages))
-  const sorted = [...set].sort((a, b) => a - b)
-  const out = []
-  for (let i = 0; i < sorted.length; i += 1) {
-    if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push({ type: 'gap' })
-    out.push({ type: 'page', n: sorted[i] })
-  }
-  return { items: out, totalPages }
 }
 
 export function AdminNews() {
@@ -140,7 +121,6 @@ export function AdminNews() {
   const [categoryFilter, setCategoryFilter] = useState('Todas')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
-  const [page, setPage] = useState(1)
   const [sectionTab, setSectionTab] = useState('list')
 
   useEffect(() => {
@@ -170,10 +150,6 @@ export function AdminNews() {
       cancelled = true
     }
   }, [])
-
-  useEffect(() => {
-    setPage(1)
-  }, [search, categoryFilter, dateFrom, dateTo])
 
   const categoryOptions = useMemo(() => {
     const set = new Set(items.map((n) => n.category || 'General'))
@@ -209,18 +185,6 @@ export function AdminNews() {
     list.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     return list
   }, [items, search, categoryFilter, dateFrom, dateTo])
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-
-  useEffect(() => {
-    setPage((p) => Math.min(Math.max(1, p), totalPages))
-  }, [totalPages])
-
-  const safePage = Math.min(Math.max(1, page), totalPages)
-  const rangeStart = (safePage - 1) * PAGE_SIZE
-  const pageItems = filtered.slice(rangeStart, rangeStart + PAGE_SIZE)
-  const rangeEnd = filtered.length === 0 ? 0 : Math.min(rangeStart + pageItems.length, filtered.length)
-  const pagModel = paginationModel(safePage, totalPages)
 
   const filtersActive =
     search.trim() !== '' ||
@@ -316,52 +280,63 @@ export function AdminNews() {
       <AdminPageShell
         showBackLink={false}
         eyebrow=""
-        maxWidthClass="max-w-none"
+        title="Noticias"
+        subtitle="Clic en una fila para editar. El listado scrollea adentro de la tabla."
         variant="plain"
+        fillViewport
         actions={
-          <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setBannerOpen(true)}
-              className={ACTION_BTN_NEUTRAL}
-            >
-              Cambiar portada
-            </button>
-            <Link to={ROUTES.adminNewsStats} className={ACTION_BTN_ACCENT}>
-              Estadísticas
-            </Link>
-            <Link to={ROUTES.adminNewsCreate} className={ACTION_BTN_PRIMARY}>
-              + Nueva noticia
-            </Link>
+          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto">
+            <div className="flex shrink-0 rounded-full border border-slate-200 bg-white p-1 text-xs font-semibold">
+              <button
+                type="button"
+                className={`h-9 rounded-full px-3 ${
+                  sectionTab === 'list' ? 'bg-slate-900 text-white' : 'text-slate-600'
+                }`}
+                onClick={() => setSectionTab('list')}
+              >
+                Listado
+              </button>
+              <button
+                type="button"
+                className={`h-9 rounded-full px-3 ${
+                  sectionTab === 'stories' ? 'bg-slate-900 text-white' : 'text-slate-600'
+                }`}
+                onClick={() => setSectionTab('stories')}
+              >
+                Historias
+              </button>
+            </div>
+            {sectionTab === 'list' ? (
+              <>
+                <button type="button" onClick={() => setBannerOpen(true)} className={ACTION_BTN_NEUTRAL}>
+                  Portada
+                </button>
+                <Link to={ROUTES.adminNewsStats} className={ACTION_BTN_ACCENT}>
+                  Estadísticas
+                </Link>
+                <label className="sr-only" htmlFor="news-search">
+                  Buscar noticia
+                </label>
+                <input
+                  id="news-search"
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar por título…"
+                  className={`${inputClass} h-11 w-56 max-w-none flex-none sm:w-64`}
+                  autoComplete="off"
+                />
+                <Link to={ROUTES.adminNewsCreate} className={ACTION_BTN_PRIMARY}>
+                  Nueva noticia
+                </Link>
+              </>
+            ) : null}
           </div>
         }
       >
-        <h1 className="sr-only">Noticias</h1>
-        <div className="flex gap-2 border-b border-slate-200 pb-3">
-          <button
-            type="button"
-            className={`h-11 rounded-full px-4 text-sm font-semibold ${
-              sectionTab === 'list' ? 'bg-sky-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'
-            }`}
-            onClick={() => setSectionTab('list')}
-          >
-            Noticias
-          </button>
-          <button
-            type="button"
-            className={`h-11 rounded-full px-4 text-sm font-semibold ${
-              sectionTab === 'stories' ? 'bg-sky-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'
-            }`}
-            onClick={() => setSectionTab('stories')}
-          >
-            Historias del inicio
-          </button>
-        </div>
-        {sectionTab === 'stories' ? <AdminNewsStories /> : null}
-
         {!isApiConfigured() ? (
           <div
-            className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            className="mb-2 shrink-0 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
             role="status"
           >
             No se detectó conexión con el backend para administrar noticias.
@@ -370,7 +345,7 @@ export function AdminNews() {
 
         {flash ? (
           <div
-            className="flex flex-col gap-3 rounded-2xl border border-emerald-200/90 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 sm:flex-row sm:items-center sm:justify-between"
+            className="mb-2 flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-emerald-200/90 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
             role="status"
           >
             <p className="font-medium">{flash}</p>
@@ -384,360 +359,167 @@ export function AdminNews() {
           </div>
         ) : null}
 
-        {sectionTab !== 'list' ? null : loading ? (
-          <div className="admin-fade-up rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-            <div className="grid gap-3 sm:grid-cols-12">
-              <div className="h-10 animate-pulse rounded-xl bg-slate-100 sm:col-span-5" />
-              <div className="h-10 animate-pulse rounded-xl bg-slate-100 sm:col-span-3" />
-              <div className="h-10 animate-pulse rounded-xl bg-slate-100 sm:col-span-2" />
-              <div className="h-10 animate-pulse rounded-xl bg-slate-100 sm:col-span-2" />
-            </div>
-            <div className="mt-5 space-y-2">
-              {[1, 2, 3, 4, 5].map((i) => (
+        {sectionTab === 'stories' ? (
+          <AdminNewsStories />
+        ) : loading ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+            <div className="space-y-2">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div key={i} className="h-12 animate-pulse rounded-xl bg-slate-100" />
               ))}
             </div>
           </div>
         ) : error ? (
           <div
-            className="admin-fade-up rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800 shadow-sm"
+            className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800 shadow-sm"
             role="alert"
           >
             {error}
           </div>
+        ) : items.length === 0 ? (
+          <div className="flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center">
+            <div>
+              <p className="text-base font-semibold text-slate-900">Todavía no hay noticias cargadas</p>
+              <p className="mt-1 text-sm text-slate-500">
+                Creá la primera para que aparezca en el portal y en este panel.
+              </p>
+              <Link to={ROUTES.adminNewsCreate} className={`${ACTION_BTN_PRIMARY} mt-5`}>
+                Nueva noticia
+              </Link>
+            </div>
+          </div>
         ) : (
-          <div className="admin-fade-up space-y-5">
-            {items.length > 0 ? (
-              <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
-                <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
-                  <label className={`${labelClass} sm:col-span-5`}>
-                    Buscar
-                    <input
-                      type="search"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Título, resumen o cuerpo…"
-                      className={inputClass}
-                      autoComplete="off"
-                    />
-                  </label>
-                  <label className={`${labelClass} sm:col-span-3`}>
-                    Categoría
-                    <select
-                      value={categoryFilter}
-                      onChange={(e) => setCategoryFilter(e.target.value)}
-                      className="news-select-minimal"
-                    >
-                      {categoryOptions.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className={`${labelClass} sm:col-span-2`}>
-                    Desde
-                    <input
-                      type="date"
-                      value={dateFrom}
-                      onChange={(e) => setDateFrom(e.target.value)}
-                      className={inputClass}
-                    />
-                  </label>
-                  <label className={`${labelClass} sm:col-span-2`}>
-                    Hasta
-                    <input
-                      type="date"
-                      value={dateTo}
-                      onChange={(e) => setDateTo(e.target.value)}
-                      className={inputClass}
-                    />
-                  </label>
-                </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                  <p className="tabular-nums">
-                    {filtersActive ? (
-                      <>
-                        <span className="font-semibold text-slate-900">
-                          {filtered.length}
-                        </span>{' '}
-                        de{' '}
-                        <span className="font-semibold text-slate-900">
-                          {items.length}
-                        </span>{' '}
-                        noticias coinciden con los filtros.
-                      </>
-                    ) : (
-                      <>
-                        <span className="font-semibold text-slate-900">
-                          {items.length}
-                        </span>{' '}
-                        noticias publicadas en total.
-                      </>
-                    )}
-                  </p>
-                  {filtersActive ? (
-                    <button
-                      type="button"
-                      onClick={clearFilters}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
-                    >
-                      Limpiar filtros
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2.5">
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="news-select-minimal h-10 min-w-[9rem]"
+                aria-label="Filtrar por categoría"
+              >
+                {categoryOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className={`${inputClass} h-10 w-auto max-w-none`}
+                aria-label="Desde"
+              />
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className={`${inputClass} h-10 w-auto max-w-none`}
+                aria-label="Hasta"
+              />
+              <p className="ml-auto text-xs tabular-nums text-slate-500">
+                {filtersActive ? `${filtered.length} de ${items.length}` : `${items.length} noticias`}
+              </p>
+              {filtersActive ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Limpiar
+                </button>
+              ) : null}
+            </div>
 
             {deleteError ? (
-              <p
-                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                role="alert"
-              >
+              <p className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert">
                 {deleteError}
               </p>
             ) : null}
 
-            {items.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-6 py-14 text-center">
-                <p className="text-base font-medium text-slate-800">
-                  Todavía no hay noticias cargadas.
-                </p>
-                <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-                  Creá la primera para que aparezca en el portal y en este panel.
-                </p>
-                <Link
-                  to={ROUTES.adminNewsCreate}
-                  className="mt-6 inline-flex items-center justify-center rounded-xl bg-sky-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800"
-                >
-                  Nueva noticia
-                </Link>
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-amber-200/90 bg-amber-50/50 px-6 py-12 text-center">
-                <p className="text-base font-medium text-slate-800">
-                  No hay noticias que coincidan con los filtros.
-                </p>
-                <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-                  Probá otra búsqueda o limpiá los filtros para ver todo el listado.
-                </p>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="mt-5 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-sky-200 hover:bg-sky-50"
-                >
-                  Limpiar filtros
-                </button>
+            {filtered.length === 0 ? (
+              <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center">
+                <div>
+                  <p className="text-base font-semibold text-slate-900">Nada coincide con los filtros</p>
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="mt-4 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                  >
+                    Limpiar filtros
+                  </button>
+                </div>
               </div>
             ) : (
-              <>
-                <div className="hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:block">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-bold uppercase tracking-wide text-slate-500">
-                        <th className="w-14 px-4 py-3.5" scope="col">
-                          <span className="sr-only">Portada</span>
-                        </th>
-                        <th className="min-w-0 px-3 py-3.5">Título</th>
-                        <th className="w-40 px-4 py-3.5">Categoría</th>
-                        <th className="w-36 whitespace-nowrap px-4 py-3.5">Fecha</th>
-                        <th className="w-24 whitespace-nowrap px-4 py-3.5 text-right">
-                          Vistas
-                        </th>
-                        <th className="w-44 px-4 py-3.5 text-right">Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pageItems.map((n) => (
-                        <tr
-                          key={n.id}
-                          className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50/90"
-                        >
-                          <td className="px-4 py-3 align-middle">
-                            <AdminNewsRowThumb imageUrl={n.imageUrl} />
-                          </td>
-                          <td className="min-w-0 px-3 py-3 align-middle">
-                            <Link
-                              to={ROUTES.adminNewsEdit(n.id)}
-                              className="line-clamp-2 font-semibold text-slate-900 transition hover:text-sky-800"
-                            >
-                              {n.title}
-                            </Link>
-                          </td>
-                          <td className="px-4 py-3 align-middle">
-                            <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-900 ring-1 ring-sky-100">
-                              {n.category || 'General'}
-                            </span>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 align-middle tabular-nums text-slate-600">
-                            {formatDate(n.publishedAt)}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 align-middle text-right tabular-nums text-slate-700">
-                            {Number(n?.stats?.views || 0)}
-                          </td>
-                          <td className="px-4 py-3 text-right align-middle">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <Link
-                                to={ROUTES.adminNewsEdit(n.id)}
-                                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-900"
-                              >
-                                Editar
-                              </Link>
-                              <Button
-                                type="button"
-                                variant="danger"
-                                className="px-3! py-1.5! text-xs!"
-                                disabled={deletingId === n.id}
-                                onClick={() =>
-                                  setDeleteTarget({
-                                    id: n.id,
-                                    title: n.title?.trim() || 'Sin título',
-                                  })
-                                }
-                              >
-                                {deletingId === n.id ? '…' : 'Eliminar'}
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <ul className="space-y-3 lg:hidden">
-                  {pageItems.map((n) => (
-                    <li
-                      key={n.id}
-                      className="flex gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
-                    >
-                      <div className="shrink-0 pt-0.5">
-                        <AdminNewsRowThumb imageUrl={n.imageUrl} size="sm" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          to={ROUTES.adminNewsEdit(n.id)}
-                          className="line-clamp-2 text-base font-semibold text-slate-900 hover:text-sky-800"
-                        >
-                          {n.title}
-                        </Link>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <span className="inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-sky-900 ring-1 ring-sky-100">
+              <div className="min-h-0 flex-1 overflow-auto">
+                <table className="w-full min-w-[760px] text-left text-sm">
+                  <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
+                    <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wide text-slate-500">
+                      <th className="w-14 px-4 py-3" scope="col">
+                        <span className="sr-only">Portada</span>
+                      </th>
+                      <th className="min-w-0 px-3 py-3">Título</th>
+                      <th className="w-40 px-4 py-3">Categoría</th>
+                      <th className="w-36 whitespace-nowrap px-4 py-3">Fecha</th>
+                      <th className="w-24 whitespace-nowrap px-4 py-3 text-right">Vistas</th>
+                      <th className="w-28 px-4 py-3 text-right">
+                        <span className="sr-only">Acciones</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((n) => (
+                      <tr
+                        key={n.id}
+                        tabIndex={0}
+                        className="cursor-pointer border-b border-slate-100 transition-colors last:border-0 hover:bg-sky-50/70 focus:bg-sky-50 focus:outline-none"
+                        onClick={() => navigate(ROUTES.adminNewsEdit(n.id))}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            navigate(ROUTES.adminNewsEdit(n.id))
+                          }
+                        }}
+                      >
+                        <td className="px-4 py-3 align-middle">
+                          <AdminNewsRowThumb imageUrl={n.imageUrl} />
+                        </td>
+                        <td className="min-w-0 px-3 py-3 align-middle">
+                          <p className="line-clamp-2 font-semibold text-slate-900">{n.title}</p>
+                        </td>
+                        <td className="px-4 py-3 align-middle">
+                          <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-900 ring-1 ring-sky-100">
                             {n.category || 'General'}
                           </span>
-                          <span className="text-xs tabular-nums text-slate-500">
-                            {formatDate(n.publishedAt)}
-                          </span>
-                          <span className="text-xs tabular-nums text-slate-500">
-                            {Number(n?.stats?.views || 0)} vistas
-                          </span>
-                        </div>
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          <Link
-                            to={ROUTES.adminNewsEdit(n.id)}
-                            className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition hover:border-sky-200 hover:bg-sky-50/50 hover:text-sky-900 sm:flex-none"
-                          >
-                            Editar
-                          </Link>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 align-middle tabular-nums text-slate-600">
+                          {formatDate(n.publishedAt)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 align-middle text-right tabular-nums text-slate-700">
+                          {Number(n?.stats?.views || 0)}
+                        </td>
+                        <td className="px-4 py-3 text-right align-middle">
                           <Button
                             type="button"
                             variant="danger"
-                            className="flex-1 px-3! py-2! text-xs! sm:flex-none"
+                            className="px-3! py-1.5! text-xs!"
                             disabled={deletingId === n.id}
-                            onClick={() =>
+                            onClick={(event) => {
+                              event.stopPropagation()
                               setDeleteTarget({
                                 id: n.id,
                                 title: n.title?.trim() || 'Sin título',
                               })
-                            }
+                            }}
                           >
-                            {deletingId === n.id ? 'Eliminando…' : 'Eliminar'}
+                            {deletingId === n.id ? '…' : 'Eliminar'}
                           </Button>
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-
-                <nav
-                  className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-                  aria-label="Paginación del listado"
-                >
-                  <p className="text-center text-sm leading-relaxed text-slate-600 sm:text-left">
-                    Mostrando{' '}
-                    <span className="font-semibold tabular-nums text-slate-900">
-                      {rangeStart + 1}
-                    </span>
-                    –
-                    <span className="font-semibold tabular-nums text-slate-900">
-                      {rangeEnd}
-                    </span>{' '}
-                    de{' '}
-                    <span className="font-semibold tabular-nums text-slate-900">
-                      {filtered.length}
-                    </span>
-                    {totalPages > 1 ? (
-                      <>
-                        <span className="text-slate-400" aria-hidden>
-                          {' '}
-                          ·{' '}
-                        </span>
-                        <span className="tabular-nums text-slate-600">
-                          página {safePage} de {totalPages}
-                        </span>
-                      </>
-                    ) : null}
-                  </p>
-                  {totalPages > 1 ? (
-                    <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="min-h-10 px-3! py-2! text-sm!"
-                        disabled={safePage <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      >
-                        Anterior
-                      </Button>
-                      <div className="hidden items-center gap-1 sm:flex">
-                        {pagModel.items.map((entry, idx) =>
-                          entry.type === 'gap' ? (
-                            <span
-                              key={`gap-${idx}`}
-                              className="px-1 text-slate-400"
-                              aria-hidden
-                            >
-                              …
-                            </span>
-                          ) : (
-                            <button
-                              key={entry.n}
-                              type="button"
-                              onClick={() => setPage(entry.n)}
-                              className={`min-h-10 min-w-10 rounded-lg text-sm font-semibold transition ${
-                                entry.n === safePage
-                                  ? 'bg-sky-700 text-white shadow-sm'
-                                  : 'text-slate-700 hover:bg-white hover:ring-1 hover:ring-slate-200'
-                              }`}
-                            >
-                              {entry.n}
-                            </button>
-                          ),
-                        )}
-                      </div>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="min-h-10 px-3! py-2! text-sm!"
-                        disabled={safePage >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      >
-                        Siguiente
-                      </Button>
-                    </div>
-                  ) : null}
-                </nav>
-              </>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         )}
