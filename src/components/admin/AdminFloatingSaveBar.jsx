@@ -15,6 +15,7 @@ export function AdminFloatingSaveBar({
   savingContent = null,
   onSave,
   actionClassName = '',
+  reserveSpace = true,
 }) {
   const [mounted, setMounted] = useState(false)
 
@@ -24,13 +25,13 @@ export function AdminFloatingSaveBar({
   }, [])
 
   useEffect(() => {
-    if (!open) return undefined
+    if (!open || !reserveSpace) return undefined
     const previous = document.body.style.paddingBottom
     document.body.style.paddingBottom = 'max(5.5rem, calc(5.5rem + env(safe-area-inset-bottom)))'
     return () => {
       document.body.style.paddingBottom = previous
     }
-  }, [open])
+  }, [open, reserveSpace])
 
   if (!mounted || !open) return null
 

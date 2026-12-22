@@ -245,6 +245,7 @@ export function AdminSettingsHome() {
         saving={saving}
         disabled={loading || !isApiConfigured()}
         onSave={() => void handleSave()}
+        reserveSpace={false}
       />
 
       <Modal
@@ -443,86 +444,82 @@ export function AdminSettingsHome() {
         showBackLink={false}
         eyebrow="Inicio del sitio"
         title="Portada"
-        subtitle="Hacé clic en el lápiz de cada zona para editar. Los cambios se publican al guardar."
-        maxWidthClass="max-w-[96rem]"
+        subtitle="Lápiz sobre cada zona. Guardá para publicar."
         variant="plain"
+        fillViewport
+        actions={
+          <div className="flex rounded-full border border-slate-200 bg-white p-1 text-xs font-semibold">
+            <button
+              type="button"
+              className={`min-h-9 rounded-full px-3 ${previewMode === 'desktop' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
+              onClick={() => setPreviewMode('desktop')}
+            >
+              Escritorio
+            </button>
+            <button
+              type="button"
+              className={`min-h-9 rounded-full px-3 ${previewMode === 'mobile' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
+              onClick={() => setPreviewMode('mobile')}
+            >
+              Celular
+            </button>
+          </div>
+        }
       >
         {!isApiConfigured() ? (
-          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+          <div className="mb-2 shrink-0 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             Esta sección necesita el backend encendido para guardar.
           </div>
         ) : null}
         {error ? (
-          <p className={`${formErrorClass} mb-4`} role="alert">
+          <p className={`${formErrorClass} mb-2 shrink-0`} role="alert">
             {error}
           </p>
         ) : null}
 
-        <div className={dirty ? 'pb-24' : ''}>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-slate-900">Vista previa</p>
-            <div className="flex rounded-full border border-slate-200 bg-white p-1 text-xs font-semibold">
-              <button
-                type="button"
-                className={`min-h-9 rounded-full px-3 ${previewMode === 'desktop' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
-                onClick={() => setPreviewMode('desktop')}
-              >
-                Escritorio
-              </button>
-              <button
-                type="button"
-                className={`min-h-9 rounded-full px-3 ${previewMode === 'mobile' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
-                onClick={() => setPreviewMode('mobile')}
-              >
-                Celular
-              </button>
+        <div
+          className={`relative min-h-0 flex-1 overflow-hidden rounded-[24px] bg-slate-900 shadow-lg ring-1 ring-slate-200 ${
+            previewMode === 'mobile' ? 'mx-auto w-full max-w-[430px]' : 'w-full'
+          }`}
+        >
+          {loading ? (
+            <div className="flex h-full items-center justify-center text-sm text-white/70">
+              Cargando portada…
             </div>
-          </div>
-
-          <div
-            className={`relative overflow-hidden rounded-[28px] bg-slate-900 shadow-lg ring-1 ring-slate-200 ${
-              previewMode === 'mobile' ? 'mx-auto max-w-[430px]' : 'w-full'
-            }`}
-          >
-            {loading ? (
-              <div className="flex h-[420px] items-center justify-center text-sm text-white/70">
-                Cargando portada…
+          ) : (
+            <>
+              <div className="pointer-events-none h-full">
+                <CityHero
+                  preview
+                  previewDevice={previewMode}
+                  heroContent={previewHero}
+                  liveContent={previewLive}
+                  events={[]}
+                  loading={false}
+                />
               </div>
-            ) : (
-              <>
-                <div className="pointer-events-none">
-                  <CityHero
-                    preview
-                    previewDevice={previewMode}
-                    heroContent={previewHero}
-                    liveContent={previewLive}
-                    events={[]}
-                    loading={false}
-                  />
-                </div>
-                <EditHotspot
-                  label="Editar foto de fondo"
-                  className="absolute right-4 top-4 z-20"
-                  onClick={() => setModal('photo')}
-                />
-                <EditHotspot
-                  label="Editar oscuridad de la foto"
-                  className="absolute right-16 top-4 z-20"
-                  onClick={() => setModal('overlay')}
-                />
-                <EditHotspot
-                  label="Editar titular"
-                  className="absolute bottom-[42%] left-4 z-20 min-[768px]:bottom-auto min-[768px]:left-8 min-[768px]:top-[38%] min-[1200px]:left-10"
-                  onClick={() => setModal('headline')}
-                />
-                <EditHotspot
-                  label="Editar radio"
-                  className="absolute bottom-6 right-4 z-20 min-[1200px]:bottom-10 min-[1200px]:right-10"
-                  onClick={() => setModal('radio')}
-                />
-              </>
-            )}
-          </div>
+              <EditHotspot
+                label="Editar foto de fondo"
+                className="absolute right-4 top-4 z-20"
+                onClick={() => setModal('photo')}
+              />
+              <EditHotspot
+                label="Editar oscuridad de la foto"
+                className="absolute right-16 top-4 z-20"
+                onClick={() => setModal('overlay')}
+              />
+              <EditHotspot
+                label="Editar titular"
+                className="absolute bottom-[42%] left-4 z-20 min-[768px]:bottom-auto min-[768px]:left-8 min-[768px]:top-[38%] min-[1200px]:left-10"
+                onClick={() => setModal('headline')}
+              />
+              <EditHotspot
+                label="Editar radio"
+                className="absolute bottom-6 right-4 z-20 min-[1200px]:bottom-10 min-[1200px]:right-10"
+                onClick={() => setModal('radio')}
+              />
+            </>
+          )}
         </div>
       </AdminPageShell>
     </>

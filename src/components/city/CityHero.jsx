@@ -72,12 +72,10 @@ export function CityHero({
 
   return (
     <section
-      className={`relative mx-4 mt-2.5 min-w-0 overflow-hidden rounded-[28px] text-white min-[400px]:mx-5 min-[768px]:mx-6 min-[768px]:mt-4 min-[768px]:rounded-[40px] min-[1200px]:h-[min(100svh-32px,900px)] min-[1200px]:min-h-[640px] ${
+      className={`relative min-w-0 overflow-hidden rounded-[28px] text-white ${
         preview
-          ? `mx-0 mt-0 min-[400px]:mx-0 min-[768px]:mx-0 min-[768px]:mt-0 min-[768px]:rounded-[28px] ${
-              previewDevice === 'mobile' ? 'h-[620px]' : 'h-[520px]'
-            }`
-          : ''
+          ? 'mx-0 mt-0 h-full min-h-0 rounded-[24px]'
+          : 'mx-4 mt-2.5 min-[400px]:mx-5 min-[768px]:mx-6 min-[768px]:mt-4 min-[768px]:rounded-[40px] min-[1200px]:h-[min(100svh-32px,900px)] min-[1200px]:min-h-[640px]'
       } ${className}`.trim()}
       aria-label="Inicio de Trancas"
     >

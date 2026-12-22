@@ -134,6 +134,8 @@ export function AdminLayout() {
     !pathname.startsWith('/admin/settings/intendencia') &&
     !pathname.startsWith('/admin/settings/legislador-este') &&
     !pathname.startsWith('/admin/settings/concejo-deliberante')
+  const fillViewport =
+    pathname === ROUTES.adminSettings || pathname === ROUTES.adminBarrios
   const newsActive =
     pathname === ROUTES.adminNews || pathname.startsWith(`${ROUTES.adminNews}/`)
   const areasActive =
@@ -674,7 +676,7 @@ export function AdminLayout() {
   }
 
   return (
-    <div className="flex min-h-dvh bg-slate-50">
+    <div className={`flex bg-slate-50 ${fillViewport ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
       <ScrollToTop />
 
       {/*
@@ -724,7 +726,7 @@ export function AdminLayout() {
       </div>
 
       {/* Contenido: arriba libre (sin barra superior fija) */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={`flex min-w-0 flex-1 flex-col ${fillViewport ? 'min-h-0 overflow-hidden' : ''}`}>
         {/* Toggle móvil */}
         <button
           type="button"
@@ -754,15 +756,25 @@ export function AdminLayout() {
         ) : null}
 
         <main
-          className={`flex-1 pb-6 sm:pb-8 lg:pb-10 ${
-            sidebarOpen ? 'pt-16 lg:pt-8' : 'pt-16'
-          }`}
+          className={
+            fillViewport
+              ? `flex min-h-0 flex-1 flex-col overflow-hidden pb-3 ${
+                  sidebarOpen ? 'pt-14 lg:pt-4' : 'pt-14'
+                }`
+              : `flex-1 pb-6 sm:pb-8 lg:pb-10 ${sidebarOpen ? 'pt-16 lg:pt-8' : 'pt-16'}`
+          }
         >
-          <Container>
-            <PageTransitionOutlet scope="admin" />
+          <Container
+            size={fillViewport ? 'wide' : 'default'}
+            className={fillViewport ? 'flex min-h-0 flex-1 flex-col' : ''}
+          >
+            <PageTransitionOutlet
+              className={fillViewport ? 'flex h-full min-h-0 flex-1 flex-col' : ''}
+            />
           </Container>
         </main>
 
+        {fillViewport ? null : (
         <footer className="border-t border-slate-200/80 bg-white py-3">
           <Container className="flex flex-col items-center justify-between gap-2 text-center text-xs text-slate-500 sm:flex-row sm:text-left">
             <span>Municipalidad de Trancas — panel de gestión</span>
@@ -774,6 +786,7 @@ export function AdminLayout() {
             </NavLink>
           </Container>
         </footer>
+        )}
       </div>
     </div>
   )

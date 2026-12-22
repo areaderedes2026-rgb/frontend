@@ -234,6 +234,7 @@ export function AdminSettingsNeighborhoods() {
         saving={saving}
         disabled={loading || !isApiConfigured()}
         onSave={() => void handleSave()}
+        reserveSpace={false}
       />
       <ConfirmDialog
         open={deleteTarget != null}
@@ -502,97 +503,122 @@ export function AdminSettingsNeighborhoods() {
         showBackLink={false}
         eyebrow="Inicio del sitio"
         title="Barrios"
-        subtitle="Configurá localidades para Mi Trancas: mapa, recolección y avisos. Lo vacío no se publica."
-        maxWidthClass="max-w-[88rem]"
+        subtitle="Clic en una fila para editar. Lo vacío no se publica."
         variant="plain"
-      >
-        {!isApiConfigured() ? (
-          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-            Esta sección necesita el backend encendido para guardar.
-          </div>
-        ) : null}
-        {error ? (
-          <p className={`${formErrorClass} mb-4`} role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        <div className={dirty ? 'pb-24' : ''}>
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <label className="sr-only" htmlFor="barrios-search">
-                Buscar barrio
-              </label>
-              <input
-                id="barrios-search"
-                className={`${inputClass} max-w-md`}
-                placeholder="Buscar por nombre…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
+        fillViewport
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="barrios-search">
+              Buscar barrio
+            </label>
+            <input
+              id="barrios-search"
+              className={`${inputClass} w-[min(100%,16rem)]`}
+              placeholder="Buscar por nombre…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
             <Button type="button" onClick={() => setEditing(emptyBarrio())}>
               Nuevo barrio
             </Button>
           </div>
+        }
+      >
+        {!isApiConfigured() ? (
+          <div className="mb-2 shrink-0 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Esta sección necesita el backend encendido para guardar.
+          </div>
+        ) : null}
+        {error ? (
+          <p className={`${formErrorClass} mb-2 shrink-0`} role="alert">
+            {error}
+          </p>
+        ) : null}
 
-          {loading ? (
-            <p className="text-sm text-slate-500">Cargando barrios…</p>
-          ) : filteredNeighborhoods.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+        {loading ? (
+          <p className="text-sm text-slate-500">Cargando barrios…</p>
+        ) : filteredNeighborhoods.length === 0 ? (
+          <div className="flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center">
+            <div>
               <p className="text-base font-semibold text-slate-900">Todavía no hay barrios</p>
               <p className="mt-1 text-sm text-slate-500">
                 Cargá el primero para que aparezca en el selector del inicio.
               </p>
             </div>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredNeighborhoods.map((n) => (
-                <li
-                  key={n.id}
-                  className="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-lg font-semibold text-slate-900">{n.name}</p>
-                      <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-slate-400">
-                        {n.slug}
-                        {n.featured ? ' · destacado' : ''}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-                      #{n.sortOrder}
-                    </span>
-                  </div>
-                  <p className="mt-3 text-sm text-slate-600">
-                    {hasWasteSchedule(n.waste)
-                      ? `Recolección ${formatWasteDays(n.waste.days)}${n.waste.time ? ` · ${n.waste.time}` : ''}`
-                      : 'Sin horario de recolección'}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {(n.alerts || []).length
-                      ? `${n.alerts.length} aviso${n.alerts.length === 1 ? '' : 's'}`
-                      : 'Sin avisos'}
-                    {' · '}
-                    {n.lat}, {n.lng}
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <Button type="button" variant="outline" onClick={() => setEditing({ ...n })}>
-                      Editar
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setDeleteTarget({ id: n.id, label: n.name })}
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+            <div className="min-h-0 flex-1 overflow-auto">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
+                  <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wide text-slate-500">
+                    <th className="px-4 py-3">Barrio</th>
+                    <th className="px-4 py-3">Recolección</th>
+                    <th className="px-4 py-3">Avisos</th>
+                    <th className="px-4 py-3">Ubicación</th>
+                    <th className="w-24 px-4 py-3">Orden</th>
+                    <th className="w-28 px-4 py-3 text-right">
+                      <span className="sr-only">Acciones</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredNeighborhoods.map((n) => (
+                    <tr
+                      key={n.id}
+                      tabIndex={0}
+                      className="cursor-pointer border-b border-slate-100 transition-colors last:border-0 hover:bg-sky-50/70 focus:bg-sky-50 focus:outline-none"
+                      onClick={() => setEditing({ ...n })}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          setEditing({ ...n })
+                        }
+                      }}
                     >
-                      Quitar
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                      <td className="px-4 py-3 align-middle">
+                        <p className="font-semibold text-slate-900">{n.name}</p>
+                        <p className="text-xs font-medium text-slate-400">
+                          {n.slug}
+                          {n.featured ? ' · destacado' : ''}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 align-middle text-slate-600">
+                        {hasWasteSchedule(n.waste)
+                          ? `${formatWasteDays(n.waste.days)}${n.waste.time ? ` · ${n.waste.time}` : ''}`
+                          : 'Sin horario'}
+                      </td>
+                      <td className="px-4 py-3 align-middle text-slate-600">
+                        {(n.alerts || []).length
+                          ? `${n.alerts.length} aviso${n.alerts.length === 1 ? '' : 's'}`
+                          : 'Sin avisos'}
+                      </td>
+                      <td className="px-4 py-3 align-middle tabular-nums text-slate-500">
+                        {n.lat}, {n.lng}
+                      </td>
+                      <td className="px-4 py-3 align-middle tabular-nums text-slate-600">
+                        {n.sortOrder}
+                      </td>
+                      <td className="px-4 py-3 text-right align-middle">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="px-3! py-1.5! text-xs!"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setDeleteTarget({ id: n.id, label: n.name })
+                          }}
+                        >
+                          Quitar
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </AdminPageShell>
     </>
   )
