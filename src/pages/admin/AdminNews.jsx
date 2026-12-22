@@ -19,7 +19,7 @@ import {
 } from '../../data/pageHeroCoverContent.js'
 import { isApiConfigured } from '../../utils/apiConfig.js'
 import { ROUTES } from '../../utils/constants.js'
-import { inputClass } from '../../components/ui/formStyles.js'
+import { inputClass, labelClass } from '../../components/ui/formStyles.js'
 import { AdminNewsStories } from './AdminNewsStories.jsx'
 
 const ACTION_BTN_NEUTRAL =
@@ -314,18 +314,6 @@ export function AdminNews() {
                 <Link to={ROUTES.adminNewsStats} className={ACTION_BTN_ACCENT}>
                   Estadísticas
                 </Link>
-                <label className="sr-only" htmlFor="news-search">
-                  Buscar noticia
-                </label>
-                <input
-                  id="news-search"
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por título…"
-                  className={`${inputClass} h-11 w-56 max-w-none flex-none sm:w-64`}
-                  autoComplete="off"
-                />
                 <Link to={ROUTES.adminNewsCreate} className={ACTION_BTN_PRIMARY}>
                   Nueva noticia
                 </Link>
@@ -389,58 +377,92 @@ export function AdminNews() {
             </div>
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2.5">
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="news-select-minimal h-10 min-w-[9rem]"
-                aria-label="Filtrar por categoría"
-              >
-                {categoryOptions.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className={`${inputClass} h-10 w-auto max-w-none`}
-                aria-label="Desde"
-              />
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className={`${inputClass} h-10 w-auto max-w-none`}
-                aria-label="Hasta"
-              />
-              <p className="ml-auto text-xs tabular-nums text-slate-500">
-                {filtersActive ? `${filtered.length} de ${items.length}` : `${items.length} noticias`}
-              </p>
-              {filtersActive ? (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Limpiar
-                </button>
-              ) : null}
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <div className="shrink-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+              <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+                <label className={`${labelClass} sm:col-span-5`} htmlFor="news-search">
+                  Buscar
+                  <input
+                    id="news-search"
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Título, resumen o cuerpo…"
+                    className={inputClass}
+                    autoComplete="off"
+                  />
+                </label>
+                <label className={`${labelClass} sm:col-span-3`}>
+                  Categoría
+                  <select
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    className="news-select-minimal"
+                  >
+                    {categoryOptions.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={`${labelClass} sm:col-span-2`}>
+                  Desde
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+                <label className={`${labelClass} sm:col-span-2`}>
+                  Hasta
+                  <input
+                    type="date"
+                    value={dateTo}
+                    onChange={(e) => setDateTo(e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <p className="tabular-nums">
+                  {filtersActive ? (
+                    <>
+                      <span className="font-semibold text-slate-900">{filtered.length}</span> de{' '}
+                      <span className="font-semibold text-slate-900">{items.length}</span> noticias coinciden con
+                      los filtros.
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-semibold text-slate-900">{items.length}</span> noticias publicadas en
+                      total.
+                    </>
+                  )}
+                </p>
+                {filtersActive ? (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    Limpiar filtros
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             {deleteError ? (
-              <p className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert">
+              <p className="shrink-0 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
                 {deleteError}
               </p>
             ) : null}
 
             {filtered.length === 0 ? (
-              <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center">
+              <div className="flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-dashed border-amber-200/90 bg-amber-50/50 px-6 text-center">
                 <div>
                   <p className="text-base font-semibold text-slate-900">Nada coincide con los filtros</p>
+                  <p className="mt-1 text-sm text-slate-500">Probá otra búsqueda o limpiá los filtros.</p>
                   <button
                     type="button"
                     onClick={clearFilters}
@@ -451,6 +473,7 @@ export function AdminNews() {
                 </div>
               </div>
             ) : (
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
               <div className="min-h-0 flex-1 overflow-auto">
                 <table className="w-full min-w-[760px] text-left text-sm">
                   <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-sm">
@@ -519,6 +542,7 @@ export function AdminNews() {
                     ))}
                   </tbody>
                 </table>
+              </div>
               </div>
             )}
           </div>
