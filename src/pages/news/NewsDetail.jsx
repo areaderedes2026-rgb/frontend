@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArticleBody } from '../../components/news/ArticleBody.jsx'
+import { ArticleCover } from '../../components/news/ArticleCover.jsx'
 import { ArticleFeedback } from '../../components/news/ArticleFeedback.jsx'
 import { ArticleHeader, NewsTags } from '../../components/news/ArticleHeader.jsx'
 import { Gallery } from '../../components/news/Gallery.jsx'
 import { Lightbox } from '../../components/news/Lightbox.jsx'
 import { MoreFromCategory } from '../../components/news/MoreFromCategory.jsx'
-import { NewsCoverMedia } from '../../components/news/NewsCoverMedia.jsx'
 import { NewsDocumentViewer } from '../../components/news/NewsDocumentViewer.jsx'
-import { NewsIcon } from '../../components/news/NewsIcon.jsx'
 import { ArticleBodySkeleton, NewsDetailSkeleton } from '../../components/news/NewsSkeletons.jsx'
 import { PrevNext } from '../../components/news/PrevNext.jsx'
 import { RelatedNews } from '../../components/news/RelatedNews.jsx'
@@ -187,7 +186,6 @@ function NewsArticle({ id, slug }) {
 
   const stats = votes || item?.stats
   const gallery = item?.galleryItems || []
-  const caption = [news.coverCaption, item?.coverCredit ? `Foto: ${item.coverCredit}` : ''].filter(Boolean).join(' · ')
   const topics = item
     ? [...(item.categorySlug ? [{ slug: item.categorySlug, name: item.category }] : []), ...item.tags]
     : []
@@ -197,25 +195,7 @@ function NewsArticle({ id, slug }) {
       <div className="nt-w">
         <ArticleHeader news={news} partial={!item} onShare={share} />
 
-        <figure className="nt-coverwrap">
-          <div className="nt-cover" data-news-cover={news.id}>
-            <NewsCoverMedia
-              imageUrl={news.imageUrl}
-              alt={news.coverCaption || ''}
-              className="nt-fill"
-              sizes="(min-width: 1376px) 1312px, 100vw"
-              loading="eager"
-              iconScale="lg"
-              focal={news.coverFocal}
-            />
-          </div>
-          {caption ? (
-            <figcaption className="nt-cap">
-              <NewsIcon name="photo" size={15} />
-              {caption}
-            </figcaption>
-          ) : null}
-        </figure>
+        <ArticleCover news={news} />
 
         <div className="nt-body">
           <div className="nt-rail" role="group" aria-label="Compartir">

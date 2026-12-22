@@ -136,8 +136,7 @@ export function AdminLayout() {
     !pathname.startsWith('/admin/settings/concejo-deliberante')
   const fillViewport =
     pathname === ROUTES.adminSettings ||
-    pathname === ROUTES.adminBarrios ||
-    pathname === ROUTES.adminNews
+    pathname === ROUTES.adminBarrios
   const newsActive =
     pathname === ROUTES.adminNews || pathname.startsWith(`${ROUTES.adminNews}/`)
   const areasActive =

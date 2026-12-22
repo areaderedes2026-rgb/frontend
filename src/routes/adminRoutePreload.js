@@ -36,8 +36,13 @@ export const adminRouteLoaders = {
     () => import('../pages/admin/AdminTourismHome.jsx'),
     'AdminTourismHome',
   ),
-  createNews: namedLazy(() => import('../pages/admin/CreateNews.jsx'), 'CreateNews'),
-  editNews: namedLazy(() => import('../pages/admin/EditNews.jsx'), 'EditNews'),
+  newsEditor: namedLazy(() => import('../pages/admin/AdminNewsEditor.jsx'), 'AdminNewsEditor'),
+  newsStories: namedLazy(() => import('../pages/admin/AdminNewsStories.jsx'), 'AdminNewsStories'),
+  newsCategories: namedLazy(
+    () => import('../pages/admin/AdminNewsCategories.jsx'),
+    'AdminNewsCategories',
+  ),
+  newsSettings: namedLazy(() => import('../pages/admin/AdminNewsSettings.jsx'), 'AdminNewsSettings'),
   settingsLayout: namedLazy(
     () => import('../pages/admin/AdminSettingsLayout.jsx'),
     'AdminSettingsLayout',
@@ -45,10 +50,6 @@ export const adminRouteLoaders = {
   settingsHome: namedLazy(
     () => import('../pages/admin/AdminSettingsHome.jsx'),
     'AdminSettingsHome',
-  ),
-  settingsCategories: namedLazy(
-    () => import('../pages/admin/AdminCategories.jsx'),
-    'AdminCategories',
   ),
   settingsHomeBanners: namedLazy(
     () => import('../pages/admin/AdminSettingsHomeBanners.jsx'),

@@ -495,6 +495,34 @@ export async function reorderStoryGroups(ids) {
   return Array.isArray(data.items) ? data.items : []
 }
 
+async function adminRequest(path, { method = 'GET', body, fallback }) {
+  const res = await fetch(`${API_BASE}/api/news${path}`, {
+    method,
+    headers: body ? jsonAuthHeaders() : { ...getAuthHeaders() },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) throw new Error((await apiErrorMessage(res)) || fallback)
+  return res.json()
+}
+
+/** Notas para el panel (sin el cuerpo). `q` busca también dentro del texto. */
+export async function fetchAdminNews(q = '') {
+  const data = await adminRequest(`/admin-list${q ? `?${new URLSearchParams({ q })}` : ''}`, {
+    fallback: 'No se pudieron cargar las noticias.',
+  })
+  return data.items
+}
+
+export function fetchNewsSettings() {
+  return adminRequest('/settings', { fallback: 'No se pudo cargar la configuración.' })
+}
+
+export function updateNewsSettings(body) {
+  clearNewsCache()
+  return adminRequest('/settings', { method: 'PUT', body, fallback: 'No se pudo guardar.' })
+}
+
 export async function deleteNews(id) {
   clearNewsCache()
   if (API_BASE) {

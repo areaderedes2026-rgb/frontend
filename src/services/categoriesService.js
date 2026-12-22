@@ -68,3 +68,15 @@ export async function deleteCategory(id) {
   }
   return res.json()
 }
+
+/** Orden de las categorías principales en los filtros del sitio. */
+export async function reorderCategories(ids) {
+  const res = await fetch(`${base()}/api/categories/reorder`, {
+    method: 'PUT',
+    headers: jsonAuthHeaders(),
+    body: JSON.stringify({ ids }),
+  })
+  notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo guardar el orden.')
+  return (await res.json()).items
+}

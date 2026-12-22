@@ -23,11 +23,12 @@ const AdminCivicPolls = lazy(adminRouteLoaders.civicPolls)
 const AdminServices = lazy(adminRouteLoaders.services)
 const AdminTourismPlaces = lazy(adminRouteLoaders.tourismPlaces)
 const AdminTourismHome = lazy(adminRouteLoaders.tourismHome)
-const CreateNews = lazy(adminRouteLoaders.createNews)
-const EditNews = lazy(adminRouteLoaders.editNews)
+const AdminNewsEditor = lazy(adminRouteLoaders.newsEditor)
+const AdminNewsStories = lazy(adminRouteLoaders.newsStories)
+const AdminNewsCategories = lazy(adminRouteLoaders.newsCategories)
+const AdminNewsSettings = lazy(adminRouteLoaders.newsSettings)
 const AdminSettingsLayout = lazy(adminRouteLoaders.settingsLayout)
 const AdminSettingsHome = lazy(adminRouteLoaders.settingsHome)
-const AdminCategories = lazy(adminRouteLoaders.settingsCategories)
 const AdminSettingsHomeMap = lazy(adminRouteLoaders.settingsHomeMap)
 const AdminSettingsHomeEmergency = lazy(adminRouteLoaders.settingsHomeEmergency)
 const AdminSettingsHomeLive = lazy(adminRouteLoaders.settingsHomeLive)
@@ -111,13 +112,16 @@ export default function AdminApp() {
               <Route path="concejo-deliberante" element={Page(AdminConcejoDeliberante)} />
               <Route path="fdc-solicitudes" element={Page(AdminFdcStallApplications)} />
               <Route path="fdc-consultas" element={Page(AdminFdcFaqInquiries)} />
-              <Route path="news/create" element={Page(CreateNews)} />
-              <Route path="news/edit/:id" element={Page(EditNews)} />
+              <Route path="news/create" element={Page(AdminNewsEditor)} />
+              <Route path="news/edit/:id" element={Page(AdminNewsEditor)} />
+              <Route path="news/stories" element={Page(AdminNewsStories)} />
+              <Route path="news/categories" element={Page(AdminNewsCategories)} />
+              <Route path="news/settings" element={Page(AdminNewsSettings)} />
               <Route path="barrios" element={Page(AdminSettingsNeighborhoods)} />
               <Route path="settings">
                 <Route index element={Page(AdminSettingsHome)} />
                 <Route element={Page(AdminSettingsLayout)}>
-                <Route path="categories" element={Page(AdminCategories)} />
+                <Route path="categories" element={<Navigate to="/admin/news/categories" replace />} />
                 <Route path="home-banners" element={<Navigate to="/admin/settings" replace />} />
                 <Route path="home-map" element={Page(AdminSettingsHomeMap)} />
                 <Route path="home-emergency" element={Page(AdminSettingsHomeEmergency)} />
