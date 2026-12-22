@@ -12,6 +12,7 @@ const Dashboard = lazy(adminRouteLoaders.dashboard)
 const AdminNews = lazy(adminRouteLoaders.news)
 const AdminWorks = lazy(adminRouteLoaders.works)
 const AdminEvents = lazy(adminRouteLoaders.events)
+const AdminEventEditor = lazy(adminRouteLoaders.eventEditor)
 const AdminNewsStats = lazy(adminRouteLoaders.newsStats)
 const AdminAreaProfiles = lazy(adminRouteLoaders.areas)
 const AdminHistory = lazy(adminRouteLoaders.history)
@@ -92,6 +93,8 @@ export default function AdminApp() {
               <Route path="news" element={Page(AdminNews)} />
               <Route path="works" element={Page(AdminWorks)} />
               <Route path="events" element={Page(AdminEvents)} />
+              <Route path="events/create" element={Page(AdminEventEditor)} />
+              <Route path="events/edit/:id" element={Page(AdminEventEditor)} />
               <Route path="news/stats" element={Page(AdminNewsStats)} />
               <Route path="areas" element={Page(AdminAreaProfiles)} />
               <Route path="history" element={Page(AdminHistory)} />

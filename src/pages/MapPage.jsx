@@ -13,7 +13,7 @@ export function MapPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchPublicWorks(), fetchPublicEvents()]).then(([w, ev]) => {
+    Promise.all([fetchPublicWorks(), fetchPublicEvents().catch(() => [])]).then(([w, ev]) => {
       if (cancelled) return
       setWorks(Array.isArray(w) ? w : [])
       setEvents(Array.isArray(ev) ? ev : [])

@@ -34,20 +34,3 @@ function formatShortChip(value) {
     .replaceAll('.', '')
     .replace(',', '')
 }
-
-export function formatEventTime(isoString) {
-  if (!isoString) return ''
-  const d = new Date(isoString)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
-}
-
-export function isSameLocalDay(isoString, now = new Date()) {
-  const d = new Date(isoString)
-  if (Number.isNaN(d.getTime())) return false
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  )
-}

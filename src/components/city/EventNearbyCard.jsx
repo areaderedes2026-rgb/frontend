@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { whenLabel } from '../../utils/eventTime.js'
 import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
 import { ROUTES } from '../../utils/constants.js'
 import { ProgressiveImage } from './ProgressiveImage.jsx'
@@ -13,14 +14,6 @@ export function EventNearbyCard({ event, className = '' }) {
         sizes: '(min-width: 1200px) 190px, 100vw',
       })
     : null
-  const when = event.eventDate
-    ? new Date(event.eventDate).toLocaleDateString('es-AR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short',
-      })
-    : ''
-
   return (
     <article
       className={`city-card-lift min-w-0 overflow-hidden rounded-[22px] bg-city-card shadow-city-card min-[768px]:rounded-[28px] ${className}`}
@@ -48,7 +41,7 @@ export function EventNearbyCard({ event, className = '' }) {
             {event.title}
           </h3>
           <p className="mt-1 text-[12.5px] text-city-muted min-[768px]:text-[13.5px]">
-            {[when, event.place].filter(Boolean).join(' · ')}
+            {[whenLabel(event), event.place].filter(Boolean).join(' · ')}
           </p>
         </div>
       </Link>

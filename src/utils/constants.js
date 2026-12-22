@@ -44,6 +44,8 @@ export const ROUTES = {
   adminDashboard: '/admin/dashboard',
   adminNews: '/admin/news',
   adminEvents: '/admin/events',
+  adminEventsCreate: '/admin/events/create',
+  adminEventsEdit: (id) => `/admin/events/edit/${id}`,
   adminNewsStats: '/admin/news/stats',
   adminNewsStories: '/admin/news/stories',
   adminNewsCategories: '/admin/news/categories',

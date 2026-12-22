@@ -1,4 +1,5 @@
 import { createElement, lazy, Suspense, useState } from 'react'
+import { EventDetailSkeleton, EventsPageSkeleton } from '../components/events/EventSkeletons.jsx'
 import { NewsDetailSkeleton, NewsListSkeleton } from '../components/news/NewsSkeletons.jsx'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { MainLayout } from '../components/layout/MainLayout.jsx'
@@ -51,6 +52,11 @@ const Participa = lazy(publicRouteLoaders.participa)
 function LegacyTourismPlaceRedirect() {
   const { slug = '' } = useParams()
   return <Navigate to={`/turismo/atractivos/${encodeURIComponent(slug)}`} replace />
+}
+
+function LegacyEventRedirect() {
+  const { slug = '' } = useParams()
+  return <Navigate to={`/agenda/${encodeURIComponent(slug)}`} replace />
 }
 
 function LegacyNewsRedirect() {
@@ -154,22 +160,14 @@ export function AppRouter() {
           <Route path="categoria/:categorySlug" element={<ServicesCategoryPage />} />
         </Route>
         <Route path="/eventos" element={<Navigate to="/agenda" replace />} />
-        <Route path="/eventos/:slug" element={<Navigate to="/agenda" replace />} />
+        <Route path="/eventos/:slug" element={<LegacyEventRedirect />} />
         <Route
           path="/agenda"
-          element={
-            <Suspense fallback={<PublicRouteFallback />}>
-              <Events />
-            </Suspense>
-          }
+          element={<PreloadedPage name="events" page={Events} fallback={<EventsPageSkeleton />} />}
         />
         <Route
           path="/agenda/:slug"
-          element={
-            <Suspense fallback={<PublicRouteFallback />}>
-              <EventDetail />
-            </Suspense>
-          }
+          element={<PreloadedPage name="eventDetail" page={EventDetail} fallback={<EventDetailSkeleton />} />}
         />
         <Route
           path="/gobierno/intendencia"

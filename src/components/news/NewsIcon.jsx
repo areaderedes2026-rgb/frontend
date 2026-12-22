@@ -68,6 +68,25 @@ const PATHS = {
       <path d="m20 20-3.5-3.5M8 11h6" />
     </>
   ),
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s7-6.1 7-11.5a7 7 0 1 0-14 0C5 14.9 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </>
+  ),
+  ticket: (
+    <>
+      <path d="M4 7h16v3.5a1.8 1.8 0 0 0 0 3.5V17H4v-3a1.8 1.8 0 0 0 0-3.5z" />
+      <path d="M14 7v10" strokeDasharray="2 2.4" />
+    </>
+  ),
+  external: <path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5" />,
   trend: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
 }
 

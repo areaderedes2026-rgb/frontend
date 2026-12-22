@@ -1,152 +1,159 @@
 export const AR_TZ = 'America/Argentina/Buenos_Aires'
 
-function partsOf(date, options) {
-  const d = date instanceof Date ? date : new Date(date)
-  if (Number.isNaN(d.getTime())) return null
-  const map = {}
-  for (const p of new Intl.DateTimeFormat('en-CA', { timeZone: AR_TZ, ...options }).formatToParts(d)) {
-    if (p.type !== 'literal') map[p.type] = p.value
-  }
-  return map
+const DAY_MS = 24 * 60 * 60 * 1000
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+
+const FORMAT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: AR_TZ,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** Fecha y hora de Trancas, sin importar la zona horaria del dispositivo. */
+function partsOf(value) {
+  const d = new Date(value)
+  if (value == null || Number.isNaN(d.getTime())) return null
+  return Object.fromEntries(FORMAT.formatToParts(d).map((p) => [p.type, p.value]))
 }
 
-export function dayKeyAr(date = new Date()) {
-  const p = partsOf(date, { year: 'numeric', month: '2-digit', day: '2-digit' })
-  if (!p) return ''
-  return `${p.year}-${p.month}-${p.day}`
-}
-
-export function weekdayIndexAr(date = new Date()) {
-  const p = partsOf(date, { weekday: 'short' })
-  const map = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }
-  return map[p?.weekday] ?? new Date(date).getDay()
-}
-
-export function addDaysAr(date, amount) {
-  const p = partsOf(date, { year: 'numeric', month: '2-digit', day: '2-digit' })
-  if (!p) return new Date(date)
-  const next = new Date(`${p.year}-${p.month}-${p.day}T12:00:00-03:00`)
-  next.setUTCDate(next.getUTCDate() + amount)
-  return next
-}
-
-export function eventHasDisplayTime(event) {
-  if (!event?.eventDate) return false
-  if (event.hasTime === false) return false
-  if (event.hasTime === true) return true
-  const hm = formatEventTime(event.eventDate)
-  return Boolean(hm && hm !== '00:00')
+/** Día como AAAA-MM-DD. */
+export function dayKeyAr(value = new Date()) {
+  const p = partsOf(value)
+  return p ? `${p.year}-${p.month}-${p.day}` : ''
 }
 
 export function formatEventTime(iso) {
-  const p = partsOf(iso, { hour: '2-digit', minute: '2-digit', hour12: false })
-  if (!p) return ''
-  return `${p.hour}:${p.minute}`
-}
-
-export function formatEventDayNum(iso) {
-  const p = partsOf(iso, { day: '2-digit' })
-  return p ? String(Number(p.day)) : ''
-}
-
-export function formatWeekdayShort(iso) {
-  const labels = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
-  return labels[weekdayIndexAr(iso)] || ''
-}
-
-export function formatMonthShort(iso) {
-  const p = partsOf(iso, { month: 'short' })
-  return (p?.month || '').replace('.', '').toUpperCase()
-}
-
-export function toDatetimeLocalAr(iso) {
-  if (!iso) return ''
-  const p = partsOf(iso, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-  if (!p) return ''
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
-}
-
-export function fromDatetimeLocalAr(value) {
-  if (!value) return null
-  const [date, time = '00:00'] = String(value).split('T')
-  const [y, m, d] = date.split('-').map(Number)
-  const [hh, mm] = time.split(':').map(Number)
-  if (!y || !m || !d) return null
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${y}-${pad(m)}-${pad(d)}T${pad(hh || 0)}:${pad(mm || 0)}:00-03:00`
-}
-
-export function googleDates(event) {
-  const start = new Date(event.eventDate)
-  const end = event.endsAt ? new Date(event.endsAt) : new Date(start.getTime() + 60 * 60 * 1000)
-  const fmt = (d, dateOnly) => {
-    const p = partsOf(d, {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    })
-    if (!p) return ''
-    if (dateOnly) return `${p.year}${p.month}${p.day}`
-    return `${p.year}${p.month}${p.day}T${p.hour}${p.minute}${p.second}`
-  }
-  const dateOnly = !eventHasDisplayTime(event)
-  return `${fmt(start, dateOnly)}/${fmt(end, dateOnly)}`
-}
-
-export function weekDayKeys(from = new Date(), count = 7) {
-  const start = dayKeyAr(from)
-  const keys = [start]
-  let cursor = new Date(`${start}T12:00:00-03:00`)
-  for (let i = 1; i < count; i += 1) {
-    cursor = addDaysAr(cursor, 1)
-    keys.push(dayKeyAr(cursor))
-  }
-  return keys
-}
-
-export function groupEventsByDayAr(events) {
-  const map = new Map()
-  for (const event of events || []) {
-    const key = dayKeyAr(event.eventDate)
-    if (!key) continue
-    const list = map.get(key) || []
-    list.push(event)
-    map.set(key, list)
-  }
-  for (const list of map.values()) {
-    list.sort((a, b) => {
-      if (a.isFeatured && !b.isFeatured) return -1
-      if (!a.isFeatured && b.isFeatured) return 1
-      return new Date(a.eventDate) - new Date(b.eventDate)
-    })
-  }
-  return map
-}
-
-export function nextDaysWithEvents(events, limit = 4, from = new Date()) {
-  const grouped = groupEventsByDayAr(events)
-  const out = []
-  for (let i = 0; i < 21 && out.length < limit; i += 1) {
-    const key = dayKeyAr(addDaysAr(from, i))
-    const list = grouped.get(key)
-    if (list?.length) out.push({ key, events: list, date: new Date(`${key}T12:00:00-03:00`) })
-  }
-  return out
+  const p = partsOf(iso)
+  return p ? `${p.hour}:${p.minute}` : ''
 }
 
 export function isoDateTime(iso) {
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toISOString()
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString()
+}
+
+const utcOf = (key) => new Date(`${key}T00:00:00Z`)
+
+export function addDays(key, amount) {
+  return new Date(utcOf(key).getTime() + amount * DAY_MS).toISOString().slice(0, 10)
+}
+
+export const monthName = (key) => MONTHS[Number(key.slice(5, 7)) - 1]
+export const monthShort = (key) => monthName(key).slice(0, 3)
+export const weekdayName = (key) => WEEKDAYS[utcOf(key).getUTCDay()]
+const dayNumber = (key) => Number(key.slice(8))
+export const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** Lo que termina a la madrugada pertenece a la noche anterior. */
+const NIGHT_MS = 6 * 60 * 60 * 1000
+
+/** Primer y último día del evento. */
+export function eventDays(event) {
+  const from = dayKeyAr(event?.eventDate)
+  const to = event?.endsAt ? dayKeyAr(new Date(event.endsAt).getTime() - NIGHT_MS) : from
+  return { from, to: to > from ? to : from }
+}
+
+export function isPastEvent(event, now = new Date()) {
+  return eventDays(event).to < dayKeyAr(now) && !(event.endsAt && new Date(event.endsAt) > now)
+}
+
+export function occursOn(event, key) {
+  const { from, to } = eventDays(event)
+  return key >= from && key <= to
+}
+
+/** Solo se afirma si se cargó la hora de fin y es de un solo día: en los largos no se sabe si a esta hora hay algo. */
+export function isHappeningNow(event, now = Date.now()) {
+  if (!event?.endsAt || event.hasTime === false) return false
+  const { from, to } = eventDays(event)
+  if (from !== to) return false
+  return new Date(event.eventDate).getTime() <= now && now <= new Date(event.endsAt).getTime()
+}
+
+/** «Es hoy», «En curso»… o vacío si falta. */
+export function eventStatus(event, now = new Date()) {
+  if (isPastEvent(event, now)) return 'Ya pasó'
+  if (isHappeningNow(event, now.getTime())) return 'Está pasando ahora'
+  const { from } = eventDays(event)
+  const today = dayKeyAr(now)
+  if (from === today) return 'Es hoy'
+  return from < today ? 'En curso' : ''
+}
+
+/** «20:30 h», «18:00 a 21:00 h» o vacío si no tiene horario. */
+export function timeLabel(event) {
+  if (!event || event.hasTime === false) return ''
+  const start = formatEventTime(event.eventDate)
+  const { from, to } = eventDays(event)
+  const end = event.endsAt && from === to ? formatEventTime(event.endsAt) : ''
+  return start ? `${start}${end && end !== start && end !== '23:59' ? ` a ${end}` : ''}\u00a0h` : ''
+}
+
+function rangeLabel(from, to) {
+  const sameMonth = from.slice(0, 7) === to.slice(0, 7)
+  return `Del ${dayNumber(from)}${sameMonth ? '' : ` de ${monthName(from)}`} al ${dayNumber(to)} de ${monthName(to)}`
+}
+
+/** Corto, para tarjetas: «Hoy», «Mañana», «Miércoles 23 dic». */
+export function dayLabel(event, now = new Date()) {
+  const { from, to } = eventDays(event)
+  if (!from) return ''
+  if (to !== from) return rangeLabel(from, to)
+  const today = dayKeyAr(now)
+  if (from === today) return 'Hoy'
+  if (from === addDays(today, 1)) return 'Mañana'
+  const year = from.slice(0, 4) === today.slice(0, 4) || from > today ? '' : ` ${from.slice(0, 4)}`
+  return `${capital(weekdayName(from))} ${dayNumber(from)} ${monthShort(from)}${year}`
+}
+
+export function whenLabel(event, now = new Date()) {
+  return [dayLabel(event, now), timeLabel(event)].filter(Boolean).join(' · ')
+}
+
+/** «Miércoles 23 de diciembre de 2026». */
+export function longDayLabel(event) {
+  const { from, to } = eventDays(event)
+  if (!from) return ''
+  if (to !== from) return `${rangeLabel(from, to)} de ${to.slice(0, 4)}`
+  return longKeyLabel(from)
+}
+
+export function longKeyLabel(key) {
+  return `${capital(weekdayName(key))} ${dayNumber(key)} de ${monthName(key)} de ${key.slice(0, 4)}`
+}
+
+/** Semanas de lunes a domingo que cubren el mes (AAAA-MM). */
+export function monthGrid(month) {
+  const first = `${month}-01`
+  const offset = (utcOf(first).getUTCDay() + 6) % 7
+  const [y, m] = month.split('-').map(Number)
+  const length = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const cells = Math.ceil((offset + length) / 7) * 7
+  return Array.from({ length: cells }, (_, i) => addDays(first, i - offset))
+}
+
+export function shiftMonth(month, amount) {
+  const [y, m] = month.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1 + amount, 1)).toISOString().slice(0, 7)
+}
+
+/** Fechas para Google Calendar. En los de día completo el fin es el día siguiente al último. */
+export function googleDates(event) {
+  const compact = (value) => value.replace(/-/g, '')
+  if (event.hasTime === false) {
+    const { from, to } = eventDays(event)
+    return `${compact(from)}/${compact(addDays(to, 1))}`
+  }
+  const stamp = (value) => {
+    const p = partsOf(value)
+    return p ? `${p.year}${p.month}${p.day}T${p.hour}${p.minute}${p.second}` : ''
+  }
+  return `${stamp(event.eventDate)}/${stamp(event.endsAt || new Date(event.eventDate).getTime() + 60 * 60 * 1000)}`
 }

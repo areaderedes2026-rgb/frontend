@@ -1322,3 +1322,43 @@ textarea.na-input {
 .na details :is(button, .na-input) {
   min-height: 44px;
 }
+
+/* Eventos */
+.na-filters--two {
+  grid-template-columns: minmax(0, 1fr) 260px;
+}
+.na-row--event {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+}
+.na-row--event .na-thumb {
+  width: 64px;
+  height: 80px;
+  object-position: top;
+}
+.na-flyer {
+  display: grid;
+  gap: 18px;
+}
+.na-flyer > img {
+  width: 200px;
+  border-radius: 16px;
+}
+.na-flyer .na-drop {
+  width: 100%;
+}
+@media (min-width: 641px) {
+  .na-flyer:has(> img) {
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: center;
+  }
+}
+@media (max-width: 767px) {
+  .na-filters--two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .na-row--event {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+}

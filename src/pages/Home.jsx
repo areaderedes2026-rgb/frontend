@@ -20,7 +20,7 @@ import {
   mergeHomeEmergencyContent,
 } from '../data/homeEmergencyContent.js'
 import { DEFAULT_HOME_MAP_CONTENT, mergeHomeMapContent } from '../data/homeMapContent.js'
-import { fetchPublicEvents } from '../services/eventsService.js'
+import { useUpcomingEvents } from '../hooks/useEvents.js'
 import { fetchHomeEmergencyContent } from '../services/homeEmergencyService.js'
 import { fetchHomeHeroContent } from '../services/homeHeroService.js'
 import { fetchHomeLiveContent } from '../services/homeLiveService.js'
@@ -38,8 +38,7 @@ export function Home() {
   const [homeMapContent, setHomeMapContent] = useState(DEFAULT_HOME_MAP_CONTENT)
   const [homeEmergencyContent, setHomeEmergencyContent] = useState(DEFAULT_HOME_EMERGENCY_CONTENT)
   const [homeEmergencyLoading, setHomeEmergencyLoading] = useState(true)
-  const [events, setEvents] = useState([])
-  const [eventsLoading, setEventsLoading] = useState(true)
+  const { events, loading: eventsLoading, failed: eventsFailed, retry: retryEvents } = useUpcomingEvents()
   const [homeWorks, setHomeWorks] = useState([])
   const [homeWorksLoading, setHomeWorksLoading] = useState(true)
 
@@ -129,24 +128,6 @@ export function Home() {
 
   useEffect(() => {
     let cancelled = false
-    fetchPublicEvents()
-      .then((list) => {
-        if (cancelled) return
-        setEvents(Array.isArray(list) ? list : [])
-      })
-      .catch(() => {
-        if (!cancelled) setEvents([])
-      })
-      .finally(() => {
-        if (!cancelled) setEventsLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
     fetchHomeWorks()
       .then((list) => {
         if (!cancelled) setHomeWorks(Array.isArray(list) ? list : [])
@@ -182,7 +163,12 @@ export function Home() {
 
       <HomeNewsSection />
       <NeighborhoodSection events={visibleEvents} mapContent={homeMapContent} />
-      <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />
+      <HomeEventsAgenda
+        events={visibleEvents}
+        loading={eventsLoading}
+        failed={eventsFailed}
+        onRetry={retryEvents}
+      />
 
       <HomeDiscoverTrancas />
       <HomeMapSection />

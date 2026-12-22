@@ -19,6 +19,7 @@ import { useScrollMemory } from '../../hooks/useScrollMemory.js'
 import { recordNewsInteraction } from '../../services/newsService.js'
 import { withCloudinaryTransform } from '../../utils/imageUrl.js'
 import { newsDetailPath, parseNewsIdSlug } from '../../utils/newsUrls.js'
+import { shareLink } from '../../utils/shareLink.js'
 import '../../components/news/noticias.css'
 
 const SITE_NAME = 'Municipalidad de Trancas'
@@ -130,24 +131,9 @@ function NewsArticle({ id, slug }) {
     async (channel) => {
       if (!news) return
       const url = `${window.location.origin}${newsDetailPath(news)}`
-      const open = (href) => window.open(href, '_blank', 'noopener')
-      try {
-        if (channel === 'whatsapp') open(`https://wa.me/?text=${encodeURIComponent(`${news.title} ${url}`)}`)
-        if (channel === 'facebook') {
-          open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`)
-        }
-        if (channel === 'twitter') {
-          open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(news.title)}&url=${encodeURIComponent(url)}`)
-        }
-        if (channel === 'native') await navigator.share({ title: news.title, url })
-        if (channel === 'copy_link') {
-          await navigator.clipboard.writeText(url)
-          setNotice('Enlace copiado')
-        }
-      } catch {
-        if (channel === 'copy_link') setNotice('No se pudo copiar el enlace')
-        return
-      }
+      const done = await shareLink(channel, { title: news.title, url })
+      if (channel === 'copy_link') setNotice(done ? 'Enlace copiado' : 'No se pudo copiar el enlace')
+      if (!done) return
       recordNewsInteraction(news.id, { type: 'share', channel }).catch(() => {})
     },
     [news],

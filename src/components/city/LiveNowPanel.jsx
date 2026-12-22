@@ -12,7 +12,7 @@ import {
 } from '../../data/neighborhoodsContent.js'
 import { ROUTES } from '../../utils/constants.js'
 import { pickTodayOrNextEvent } from '../../utils/publicEvents.js'
-import { formatEventTime, isSameLocalDay } from './cityGreeting.js'
+import { whenLabel } from '../../utils/eventTime.js'
 import { IconPlusCircle, IconStar, IconTruck } from './cityIcons.jsx'
 import { RadioPlayer } from './RadioPlayer.jsx'
 
@@ -69,8 +69,6 @@ export function LiveNowPanel({ liveContent, events = [], className = '' }) {
   const fallbackWasteOk = !selected && hasWasteRow(liveContent?.waste)
   const wastePrompt = !selected
   const radioOk = hasRadioRow(liveContent?.radio)
-  const today = event && isSameLocalDay(event.eventDate)
-  const time = event ? formatEventTime(event.eventDate) : ''
 
   return (
     <aside
@@ -94,7 +92,7 @@ export function LiveNowPanel({ liveContent, events = [], className = '' }) {
           <Row
             icon={<IconStar className="h-4 w-4 text-amber-200" />}
             tone="bg-white/8"
-            kicker={today ? `Hoy${time ? ` · ${time}` : ''}` : time || 'Próximo'}
+            kicker={whenLabel(event)}
             title={event.title}
             meta={event.place}
             to={event.slug ? ROUTES.eventDetail(event.slug) : ROUTES.events}

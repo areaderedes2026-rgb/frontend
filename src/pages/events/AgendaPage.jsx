@@ -1,281 +1,311 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { EventCard } from '../../components/events/EventCard.jsx'
-import { EmptyState } from '../../components/events/EmptyState.jsx'
-import { Container } from '../../components/ui/Container.jsx'
-import { PageListHeroHeader } from '../../components/shared/PageListHeroHeader.jsx'
-import { EVENT_CATEGORIES, eventCategoryMeta } from '../../data/eventCategories.js'
-import { fetchPublicEvents } from '../../services/eventsService.js'
-import { fetchSitePageBanner } from '../../services/sitePageBannerService.js'
-import { getApiBase, isApiConfigured } from '../../utils/apiConfig.js'
-import { ROUTES } from '../../utils/constants.js'
-import { calendarFeedUrl } from '../../utils/eventIcs.js'
-import { MONTH_LABELS, WEEKDAY_LABELS, monthGridDays, startOfMonth } from '../../utils/eventCalendar.js'
-import { dayKeyAr, groupEventsByDayAr } from '../../utils/eventTime.js'
-import {
-  DEFAULT_EVENTS_PAGE_HERO,
-  EVENTS_LIST_DEFAULT_HERO_IMAGE,
-  mergePageHeroCover,
-  pageHeroToHeaderProps,
-} from '../../data/pageHeroCoverContent.js'
-import { sortPublicEventsForDisplay } from '../../utils/publicEvents.js'
+import { CalendarSync } from '../../components/events/CalendarSync.jsx'
+import { EventCalendar } from '../../components/events/EventCalendar.jsx'
+import { EventCard, EventWideCard } from '../../components/events/EventCard.jsx'
+import { EventDialog } from '../../components/events/EventDialog.jsx'
+import { AskCard, SyncCard } from '../../components/events/EventsAside.jsx'
+import { EventCardsSkeleton, MainEventSkeleton } from '../../components/events/EventSkeletons.jsx'
+import { MainEvent } from '../../components/events/MainEvent.jsx'
+import { NewsIcon } from '../../components/news/NewsIcon.jsx'
+import { NewsSearch } from '../../components/news/NewsSearch.jsx'
+import { EVENT_CATEGORIES } from '../../data/eventCategories.js'
+import { useEventDays, usePastEvents, useUpcomingEvents } from '../../hooks/useEvents.js'
+import { useScrollMemory } from '../../hooks/useScrollMemory.js'
+import { preloadPublicRoute } from '../../routes/publicRoutePreload.js'
+import { addDays, dayKeyAr, eventDays, longKeyLabel, occursOn } from '../../utils/eventTime.js'
+import { eventMatches, pickMainEvent, sortPublicEventsForDisplay } from '../../utils/publicEvents.js'
+import '../../components/news/noticias.css'
+import '../../components/events/events.css'
 
-const VIEWS = [
-  { id: 'week', label: 'Semana' },
-  { id: 'month', label: 'Mes' },
-  { id: 'list', label: 'Lista' },
-]
+const MAX_MARKED_DAYS = 60
 
-export function AgendaPage() {
-  const apiEnabled = isApiConfigured()
-  const [searchParams] = useSearchParams()
-  const [events, setEvents] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [pageContent, setPageContent] = useState(DEFAULT_EVENTS_PAGE_HERO)
-  const [pageContentHydrated, setPageContentHydrated] = useState(!apiEnabled)
-  const [view, setView] = useState('month')
-  const [category, setCategory] = useState('all')
-  const [month, setMonth] = useState(() => startOfMonth(new Date()))
-  const [selectedDay, setSelectedDay] = useState(dayKeyAr())
-  const [filtersOpen, setFiltersOpen] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    fetchPublicEvents()
-      .then((list) => {
-        if (!cancelled) setEvents(Array.isArray(list) ? list : [])
-      })
-      .catch(() => {
-        if (!cancelled) setEvents([])
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!apiEnabled) return undefined
-    let cancelled = false
-    fetchSitePageBanner('events')
-      .then((content) => {
-        if (!cancelled) setPageContent(mergePageHeroCover(DEFAULT_EVENTS_PAGE_HERO, content))
-      })
-      .catch(() => {
-        if (!cancelled) setPageContent(DEFAULT_EVENTS_PAGE_HERO)
-      })
-      .finally(() => {
-        if (!cancelled) setPageContentHydrated(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [apiEnabled])
-
-  const visible = useMemo(() => {
-    const sorted = sortPublicEventsForDisplay(events)
-    if (category === 'all') return sorted
-    return sorted.filter((e) => e.categorySlug === category)
-  }, [events, category])
-
-  const grouped = useMemo(() => groupEventsByDayAr(visible), [visible])
-  const days = useMemo(() => monthGridDays(month), [month])
-  const feed = calendarFeedUrl(getApiBase())
-  const eventId = searchParams.get('eventId')
-
-  const selectedEvents = grouped.get(selectedDay) || []
-  const usedCats = EVENT_CATEGORIES.filter((c) => events.some((e) => e.categorySlug === c.slug))
-  const chips = usedCats.length ? usedCats : EVENT_CATEGORIES
-
-  const heroImage = pageContent.heroImageUrl?.trim() || EVENTS_LIST_DEFAULT_HERO_IMAGE
-  const heroProps = {
-    ...(pageContentHydrated ? pageHeroToHeaderProps(pageContent, DEFAULT_EVENTS_PAGE_HERO) : {}),
-    imageUrl: pageContentHydrated ? heroImage : '',
-    contentReady: pageContentHydrated,
+function readFilters(params) {
+  const dia = params.get('dia') || ''
+  const cat = params.get('cat') || ''
+  return {
+    q: (params.get('q') || '').slice(0, 120).trim(),
+    cat: EVENT_CATEGORIES.some((c) => c.slug === cat) ? cat : '',
+    dia: /^\d{4}-\d{2}-\d{2}$/.test(dia) && !Number.isNaN(Date.parse(dia)) ? dia : '',
   }
+}
 
+/** Cuántos eventos hay cada día; los de varios días cuentan en todos. */
+function countByDay(ranges) {
+  const counts = new Map()
+  for (const { from, to } of ranges) {
+    for (let key = from, n = 0; key <= to && n < MAX_MARKED_DAYS; key = addDays(key, 1), n += 1) {
+      counts.set(key, (counts.get(key) || 0) + 1)
+    }
+  }
+  return counts
+}
+
+function PastEvents({ past, wide = false }) {
   return (
-    <section className="relative -mt-[calc(var(--navbar-h,5rem)+1.5rem)] bg-city-bg pb-16 sm:-mt-[calc(var(--navbar-h,5rem)+2rem)]">
-      <PageListHeroHeader {...heroProps} />
-      <Container className="relative mt-8">
-        <div className="flex flex-col gap-4 min-[768px]:flex-row min-[768px]:items-center min-[768px]:justify-between">
-          <div className="flex rounded-full bg-white p-1 shadow-city-card" role="tablist" aria-label="Vista de agenda">
-            {VIEWS.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                role="tab"
-                aria-selected={view === v.id}
-                className={`h-11 min-h-11 rounded-full px-4 text-sm font-semibold ${
-                  view === v.id ? 'bg-city-ink text-white' : 'text-city-ink'
-                }`}
-                onClick={() => setView(v.id)}
-              >
-                {v.label}
-              </button>
+    <>
+      {past.failed ? (
+        <p className="nt-found" role="alert">
+          No pudimos cargar los eventos anteriores.{' '}
+          <button type="button" className="ev-link" onClick={past.more}>
+            Reintentar
+          </button>
+        </p>
+      ) : null}
+
+      {past.items.length ? (
+        <section aria-labelledby="ev-anteriores" className="ev-past">
+          <div className="nt-sec">
+            <h2 id="ev-anteriores">Eventos anteriores</h2>
+          </div>
+          <div className={`nt-grid ev-grid ${wide ? 'ev-grid--past' : ''}`}>
+            {past.items.map((event) => (
+              <EventCard key={event.id} event={event} sizes="(min-width: 768px) 300px, 112px" />
             ))}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {feed ? (
-              <a href={feed} className="inline-flex h-11 items-center rounded-full border border-city-border bg-white px-4 text-sm font-semibold">
-                Sincronizar calendario
-              </a>
+          <div className="nt-more">
+            {past.items.length < past.total ? (
+              <button type="button" className="nt-btn nt-btn--ink" disabled={past.loadingMore} onClick={past.more}>
+                {past.loadingMore ? 'Cargando…' : 'Ver más eventos'}
+              </button>
             ) : null}
-            <button
-              type="button"
-              className="inline-flex h-11 items-center rounded-full border border-city-border bg-white px-4 text-sm font-semibold min-[768px]:hidden"
-              onClick={() => setFiltersOpen(true)}
-            >
-              Filtros
-            </button>
+            <small role="status">
+              Mostrando {past.items.length} de {past.total}
+            </small>
           </div>
-        </div>
-
-        <div className="mt-4 hidden min-[768px]:block">
-          <FilterChips chips={chips} value={category} onChange={setCategory} />
-        </div>
-
-        {view === 'month' ? (
-          <div className="mt-6 overflow-hidden rounded-[24px] bg-white p-3 shadow-city-card min-[768px]:p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-full" onClick={() => setMonth(startOfMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1)))} aria-label="Mes anterior">
-                ‹
-              </button>
-              <p className="text-sm font-bold">
-                {MONTH_LABELS[month.getMonth()]} {month.getFullYear()}
-              </p>
-              <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-full" onClick={() => setMonth(startOfMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1)))} aria-label="Mes siguiente">
-                ›
-              </button>
-            </div>
-            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wide text-city-muted min-[768px]:text-[11px]">
-              {WEEKDAY_LABELS.map((d) => (
-                <span key={d}>{d}</span>
-              ))}
-            </div>
-            <div className="mt-1 grid grid-cols-7 gap-1">
-              {days.map((d) => {
-                const key = dayKeyAr(d)
-                const inMonth = d.getMonth() === month.getMonth()
-                const list = grouped.get(key) || []
-                const selected = key === selectedDay
-                return (
-                  <button
-                    key={key + d.getMonth()}
-                    type="button"
-                    onClick={() => setSelectedDay(key)}
-                    className={`min-h-10 rounded-xl text-xs font-semibold min-[768px]:min-h-12 ${
-                      selected ? 'bg-city-blue text-white' : inMonth ? 'text-city-ink hover:bg-city-blue-soft' : 'text-city-muted/50'
-                    }`}
-                  >
-                    {d.getDate()}
-                    {list.length ? (
-                      <span className="mt-0.5 flex justify-center gap-0.5">
-                        {list.slice(0, 3).map((ev) => (
-                          <span key={ev.id} className="h-1.5 w-1.5 rounded-full" style={{ background: selected ? '#fff' : eventCategoryMeta(ev.categorySlug, ev).color }} />
-                        ))}
-                      </span>
-                    ) : null}
-                  </button>
-                )
-              })}
-            </div>
-            <div className="mt-4 space-y-2">
-              {selectedEvents.length ? (
-                selectedEvents.map((ev) => <EventCard key={ev.id} event={ev} variant="row" />)
-              ) : (
-                <p className="py-4 text-center text-sm text-city-muted">No hay actividades este día.</p>
-              )}
-            </div>
-          </div>
-        ) : null}
-
-        {view === 'week' || view === 'list' ? (
-          <div className="mt-6 space-y-3">
-            {loading ? (
-              <div className="city-media-skeleton h-40 rounded-[24px]" />
-            ) : visible.length ? (
-              visible
-                .filter((e) => view === 'list' || dayKeyAr(e.eventDate) >= dayKeyAr())
-                .slice(0, view === 'week' ? 12 : 80)
-                .map((ev) => (
-                  <div key={ev.id} className={eventId && String(ev.id) === eventId ? 'rounded-[22px] ring-2 ring-city-blue' : ''}>
-                    <EventCard event={ev} variant="compact" />
-                  </div>
-                ))
-            ) : (
-              <EmptyState title="No hay eventos publicados" detail="Cuando el municipio cargue actividades, van a aparecer acá." />
-            )}
-          </div>
-        ) : null}
-
-        <p className="mt-8 text-center text-sm">
-          <Link to={ROUTES.atencionCiudadano} className="font-semibold text-city-blue">
-            ¿Querés sumar un evento comunitario?
-          </Link>
-        </p>
-      </Container>
-
-      {filtersOpen ? (
-        <div className="fixed inset-0 z-[80] min-[768px]:hidden">
-          <button type="button" className="absolute inset-0 bg-city-ink/40" aria-label="Cerrar filtros" onClick={() => setFiltersOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-white p-4 pb-8">
-            <p className="mb-3 text-sm font-bold">Filtrar por categoría</p>
-            <FilterChips
-              chips={chips}
-              value={category}
-              onChange={(v) => {
-                setCategory(v)
-                setFiltersOpen(false)
-              }}
-            />
-          </div>
-        </div>
+        </section>
       ) : null}
-    </section>
+    </>
   )
 }
 
-function FilterChips({ chips, value, onChange }) {
-  const primary = chips.slice(0, 6)
-  const rest = chips.slice(6)
+export function AgendaPage() {
+  const [params, setParams] = useSearchParams()
+  const [calendarOpen, setCalendarOpen] = useState(false)
+  const contentRef = useRef(null)
+  const filters = readFilters(params)
+  const filtering = Boolean(filters.q || filters.cat || filters.dia)
+  const today = dayKeyAr()
+
+  const { events, loading, failed, retry } = useUpcomingEvents()
+  const savedDays = useEventDays()
+  const past = usePastEvents({ ...filters, enabled: !filters.dia || filters.dia < today })
+  useScrollMemory(!loading && !past.loading)
+
+  useEffect(() => {
+    if (!loading) preloadPublicRoute('eventDetail')
+  }, [loading])
+
+  const upcoming = useMemo(() => sortPublicEventsForDisplay(events), [events])
+  const ranges = useMemo(
+    () =>
+      savedDays.length
+        ? savedDays
+        : upcoming.map((event) => ({ ...eventDays(event), categorySlug: event.categorySlug })),
+    [savedDays, upcoming],
+  )
+  const counts = useMemo(
+    () => countByDay(filters.cat ? ranges.filter((r) => r.categorySlug === filters.cat) : ranges),
+    [ranges, filters.cat],
+  )
+  // Solo se ofrecen las categorías que tienen algún evento.
+  const categories = EVENT_CATEGORIES.filter(
+    (c) => c.slug === filters.cat || ranges.some((r) => r.categorySlug === c.slug),
+  )
+
+  const shown = upcoming.filter(
+    (event) =>
+      (!filters.cat || event.categorySlug === filters.cat) &&
+      (!filters.dia || occursOn(event, filters.dia)) &&
+      (!filters.q || eventMatches(event, filters.q)),
+  )
+  const main = filtering ? null : pickMainEvent(shown)
+  const rest = shown.filter((event) => event !== main)
+  const total = shown.length + past.total
+  const searching = loading || past.loading
+  const nothing = filtering && !searching && !failed && !past.failed && total === 0
+
+  function change(patch) {
+    setParams(
+      (current) => {
+        const next = { ...readFilters(current), ...patch }
+        return Object.fromEntries(Object.entries(next).filter(([, value]) => value))
+      },
+      { replace: true, preventScrollReset: true },
+    )
+    // Si ya bajó por la página, los resultados nuevos se muestran desde el principio.
+    const content = contentRef.current
+    if (content && content.getBoundingClientRect().top < 0) {
+      content.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+  }
+
+  const clear = () => change({ q: '', cat: '', dia: '' })
+  const describe = [
+    categories.find((c) => c.slug === filters.cat)?.name,
+    filters.dia ? longKeyLabel(filters.dia) : '',
+    filters.q ? `“${filters.q}”` : '',
+  ].filter(Boolean)
+
   return (
-    <div className="city-chip-scroll flex gap-2 overflow-x-auto" role="group" aria-label="Filtrar por categoría">
-      <button
-        type="button"
-        aria-pressed={value === 'all'}
-        onClick={() => onChange('all')}
-        className={`inline-flex h-11 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold ${
-          value === 'all' ? 'border-city-ink bg-city-ink text-white' : 'border-city-border bg-white'
-        }`}
-      >
-        Todo
-      </button>
-      {primary.map((c) => (
-        <button
-          key={c.slug}
-          type="button"
-          aria-pressed={value === c.slug}
-          onClick={() => onChange(c.slug)}
-          className={`inline-flex h-11 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold ${
-            value === c.slug ? 'border-city-ink bg-city-ink text-white' : 'border-city-border bg-white'
-          }`}
-        >
-          {c.name}
-        </button>
-      ))}
-      {rest.map((c) => (
-        <button
-          key={c.slug}
-          type="button"
-          onClick={() => onChange(c.slug)}
-          className="inline-flex h-11 shrink-0 items-center rounded-full border border-city-border bg-white px-3.5 text-sm font-semibold"
-        >
-          {c.name}
-        </button>
-      ))}
+    <div className="nt">
+      <div className="nt-w">
+        <header className="nt-head">
+          <div>
+            <nav aria-label="Migas de pan" className="nt-crumb">
+              <Link to="/">Inicio</Link>
+              <span aria-hidden="true">/</span>
+              <b aria-current="page">Eventos</b>
+            </nav>
+            <h1>
+              Eventos en <span>Trancas.</span>
+            </h1>
+            <p>Ferias, música, deporte, cultura y actos: qué hacer, cuándo y dónde.</p>
+          </div>
+          <div>
+            <NewsSearch
+              value={filters.q}
+              onSearch={(q) => change({ q })}
+              label="Buscar eventos"
+              placeholder="Buscar eventos por nombre o lugar…"
+            />
+            <CalendarSync className="nt-wa-link ev-sync">
+              <NewsIcon name="calendar" size={16} />
+              <span>
+                Recibí los eventos nuevos · <b>Sumar a mi calendario</b>
+              </span>
+            </CalendarSync>
+          </div>
+        </header>
+      </div>
+
+      <div ref={contentRef} className="nt-anchor" />
+      <div className="nt-fbar">
+        <div className="nt-w nt-fbar__in">
+          <button
+            type="button"
+            className="nt-chip ev-only-narrow"
+            aria-haspopup="dialog"
+            data-on={filters.dia || undefined}
+            onClick={() => setCalendarOpen(true)}
+          >
+            <NewsIcon name="calendar" size={16} /> Calendario
+          </button>
+          <div className="nt-chips" role="group" aria-label="Filtrar por categoría">
+            <button type="button" className="nt-chip" aria-pressed={!filters.cat} onClick={() => change({ cat: '' })}>
+              Todos
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.slug}
+                type="button"
+                className="nt-chip"
+                aria-pressed={filters.cat === c.slug}
+                onClick={() => change({ cat: filters.cat === c.slug ? '' : c.slug })}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="nt-w ev-page">
+        <div className="nt-main">
+          <div key={`${filters.q}|${filters.cat}|${filters.dia}`} className="nt-fade ev-main-col">
+            {filtering ? (
+              <div className="ev-results">
+                <div className="nt-sec">
+                  <h2>Resultados</h2>
+                  <button type="button" onClick={clear}>
+                    Limpiar filtros
+                  </button>
+                </div>
+                <p className="nt-found" role="status">
+                  {searching ? 'Buscando…' : `${total} ${total === 1 ? 'evento' : 'eventos'} · ${describe.join(' · ')}`}
+                </p>
+              </div>
+            ) : null}
+
+            {loading ? (
+              filtering ? (
+                <EventCardsSkeleton />
+              ) : (
+                <MainEventSkeleton />
+              )
+            ) : failed ? (
+              <div className="nt-c nt-empty" role="alert">
+                <h3>No pudimos cargar los eventos</h3>
+                <p>Revisá tu conexión y volvé a intentar.</p>
+                <button type="button" className="nt-btn nt-btn--ink" onClick={retry}>
+                  Reintentar
+                </button>
+              </div>
+            ) : nothing ? (
+              <div className="nt-c nt-empty">
+                <h3>No encontramos eventos con esa búsqueda</h3>
+                <p>Probá con otra palabra, otro día o mirá toda la agenda.</p>
+                <button type="button" className="nt-btn nt-btn--ink" onClick={clear}>
+                  Ver todos los eventos
+                </button>
+              </div>
+            ) : (
+              <>
+                {main ? <MainEvent event={main} isNext={main === shown[0]} /> : null}
+                {rest.length ? (
+                  <section aria-labelledby="ev-proximos">
+                    <div className="nt-sec">
+                      <h2 id="ev-proximos">{main ? 'Más eventos' : 'Próximos eventos'}</h2>
+                    </div>
+                    {rest.length < 3 ? (
+                      <div className="ev-list">
+                        {rest.map((event) => (
+                          <EventWideCard key={event.id} event={event} />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="nt-grid ev-grid">
+                        {rest.map((event) => (
+                          <EventCard key={event.id} event={event} />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                ) : null}
+                {!filtering && !shown.length ? (
+                  <div className="nt-c nt-empty">
+                    <h3>Por ahora no hay eventos próximos</h3>
+                    <p>Cuando se confirme una fecha nueva la vas a ver acá. Podés sumar la agenda a tu calendario y enterarte primero.</p>
+                    <CalendarSync className="nt-btn nt-btn--ink">Sumar a mi calendario</CalendarSync>
+                  </div>
+                ) : null}
+              </>
+            )}
+
+            {filtering ? <PastEvents past={past} /> : null}
+          </div>
+
+          <aside className="nt-aside" aria-label="Calendario y avisos">
+            <section className="nt-c nt-box ev-only-wide" aria-label="Calendario">
+              <EventCalendar counts={counts} value={filters.dia} onChange={(dia) => change({ dia })} />
+            </section>
+            <SyncCard />
+            <AskCard />
+          </aside>
+        </div>
+        {filtering ? null : <PastEvents past={past} wide />}
+      </div>
+
+      <EventDialog open={calendarOpen} onClose={() => setCalendarOpen(false)} title="Elegí un día">
+        <EventCalendar
+          counts={counts}
+          value={filters.dia}
+          onChange={(dia) => {
+            change({ dia })
+            setCalendarOpen(false)
+          }}
+        />
+      </EventDialog>
     </div>
   )
 }

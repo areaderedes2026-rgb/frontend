@@ -41,7 +41,7 @@ export function HomeMapSection() {
     Promise.all([
       fetchPublicMap(),
       fetchPublicWorks(),
-      fetchPublicEvents(),
+      fetchPublicEvents().catch(() => []),
       fetchTourismPlacesPublic().catch(() => []),
       fetchGastronomicCatalogContent().catch(() => ({})),
       fetchLodgingCatalogContent().catch(() => ({})),

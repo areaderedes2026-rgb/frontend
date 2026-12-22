@@ -1,5 +1,3 @@
-import { eventCategoryMeta } from '../../data/eventCategories.js'
-
 export function EventCategoryGlyph({ icon = 'star', className = 'h-10 w-10' }) {
   const common = {
     className,
@@ -65,17 +63,5 @@ export function EventCategoryGlyph({ icon = 'star', className = 'h-10 w-10' }) {
         d="M12 3.8 14.2 9l5.6.5-4.3 3.7 1.3 5.5L12 16.2 7.2 18.7l1.3-5.5L4.2 9.5 9.8 9 12 3.8Z"
       />
     </svg>
-  )
-}
-
-export function EventCategoryBadge({ event, className = '' }) {
-  const meta = eventCategoryMeta(event?.categorySlug, event || {})
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ${className}`}
-      style={{ background: meta.color }}
-    >
-      {meta.name}
-    </span>
   )
 }

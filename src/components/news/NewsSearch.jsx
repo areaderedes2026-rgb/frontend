@@ -4,7 +4,12 @@ import { NewsIcon } from './NewsIcon.jsx'
 
 const DEBOUNCE_MS = 250
 
-export function NewsSearch({ value, onSearch }) {
+export function NewsSearch({
+  value,
+  onSearch,
+  label = 'Buscar noticias',
+  placeholder = 'Buscar noticias por título, tema o barrio…',
+}) {
   const [text, setText] = useState(value)
   const inputRef = useRef(null)
   const timerRef = useRef(null)
@@ -55,8 +60,8 @@ export function NewsSearch({ value, onSearch }) {
         enterKeyHint="search"
         autoComplete="off"
         maxLength={120}
-        aria-label="Buscar noticias"
-        placeholder={mobile ? 'Buscar noticias…' : 'Buscar noticias por título, tema o barrio…'}
+        aria-label={label}
+        placeholder={mobile ? `${label}…` : placeholder}
         value={text}
         onChange={(event) => {
           setText(event.target.value)

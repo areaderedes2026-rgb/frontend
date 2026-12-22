@@ -1,189 +1,227 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AddToCalendarMenu } from '../../components/events/AddToCalendarMenu.jsx'
+import { AddToCalendar } from '../../components/events/AddToCalendar.jsx'
 import { EventCard } from '../../components/events/EventCard.jsx'
-import { EventCategoryBadge } from '../../components/events/EventCategoryBadge.jsx'
-import { ShareButton } from '../../components/events/ShareButton.jsx'
-import { MiniMap } from '../../components/map/MiniMap.jsx'
-import { Container } from '../../components/ui/Container.jsx'
-import { IconMapPin } from '../../components/city/cityIcons.jsx'
-import { fetchPublicEventBySlug, fetchPublicEvents } from '../../services/eventsService.js'
-import { getResponsiveMediaImage, resolveMediaUrl } from '../../utils/imageUrl.js'
-import {
-  eventHasDisplayTime,
-  formatEventTime,
-  formatWeekdayShort,
-  formatEventDayNum,
-  formatMonthShort,
-  isoDateTime,
-} from '../../utils/eventTime.js'
-import { eventAbsoluteUrl, eventDirectionsUrl } from '../../utils/eventDirections.js'
+import { EventFacts } from '../../components/events/EventFacts.jsx'
+import { EventLabel } from '../../components/events/EventLabel.jsx'
+import { EventMedia } from '../../components/events/EventMedia.jsx'
+import { EventDetailSkeleton } from '../../components/events/EventSkeletons.jsx'
+import { Lightbox } from '../../components/news/Lightbox.jsx'
+import { NewsIcon } from '../../components/news/NewsIcon.jsx'
+import { ShareButtons } from '../../components/news/ShareButtons.jsx'
 import { eventCategoryMeta } from '../../data/eventCategories.js'
+import { useEvent, useUpcomingEvents } from '../../hooks/useEvents.js'
+import { usePageSeo } from '../../hooks/usePageSeo.js'
+import { useScrollMemory } from '../../hooks/useScrollMemory.js'
+import { ROUTES } from '../../utils/constants.js'
+import { eventAbsoluteUrl } from '../../utils/eventDirections.js'
+import { dayKeyAr, eventStatus, isPastEvent, whenLabel } from '../../utils/eventTime.js'
+import { resolveMediaUrl, withCloudinaryTransform } from '../../utils/imageUrl.js'
+import { sortPublicEventsForDisplay } from '../../utils/publicEvents.js'
+import { shareLink } from '../../utils/shareLink.js'
+import '../../components/news/noticias.css'
+import '../../components/events/events.css'
+
+const MiniMap = lazy(() => import('../../components/map/MiniMap.jsx').then((m) => ({ default: m.MiniMap })))
+const MAX_RELATED = 4
+const CHANNELS = ['whatsapp', 'facebook', 'copy_link', 'native']
+
+function jsonLdOf(event, image) {
+  const location = {
+    '@type': 'Place',
+    name: event.place,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Trancas',
+      addressRegion: 'Tucumán',
+      addressCountry: 'AR',
+    },
+  }
+  if (event.lat != null && event.lng != null) {
+    location.geo = { '@type': 'GeoCoordinates', latitude: event.lat, longitude: event.lng }
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: event.title,
+    startDate: event.hasTime ? event.eventDate : dayKeyAr(event.eventDate),
+    ...(event.endsAt ? { endDate: event.hasTime ? event.endsAt : dayKeyAr(event.endsAt) } : {}),
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    location,
+    ...(image ? { image: [image] } : {}),
+    ...(event.summary ? { description: event.summary } : {}),
+    isAccessibleForFree: event.ticketType !== 'paid',
+    organizer: { '@type': 'GovernmentOrganization', name: 'Municipalidad de Trancas', url: window.location.origin },
+    url: eventAbsoluteUrl(event),
+  }
+}
 
 export function EventDetail() {
   const { slug } = useParams()
-  const [event, setEvent] = useState(null)
-  const [related, setRelated] = useState([])
-  const [error, setError] = useState('')
+  return <EventView key={slug} slug={slug} />
+}
+
+function EventView({ slug }) {
+  const { event, status, retry } = useEvent(slug)
+  if (event) return <EventArticle event={event} />
+  if (status === 'loading') return <EventDetailSkeleton />
+  const missing = status === 'missing'
+  return (
+    <div className="nt">
+      <div className="nt-w ev-page">
+        <div className="nt-c nt-empty nt-empty--page" role="alert">
+          <h1>{missing ? 'Ese evento ya no está publicado' : 'No pudimos cargar el evento'}</h1>
+          <p>{missing ? 'Puede que se haya dado de baja o que el enlace esté incompleto.' : 'Revisá tu conexión y volvé a intentar.'}</p>
+          {missing ? (
+            <Link to={ROUTES.events} className="nt-btn nt-btn--ink">
+              Ver todos los eventos
+            </Link>
+          ) : (
+            <button type="button" className="nt-btn nt-btn--ink" onClick={retry}>
+              Reintentar
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function EventArticle({ event }) {
+  const { events } = useUpcomingEvents()
+  const [zoomed, setZoomed] = useState(false)
+  const [notice, setNotice] = useState('')
+  const closeZoom = useCallback(() => setZoomed(false), [])
+  const past = isPastEvent(event)
+  const state = eventStatus(event)
+  const flyer = event.flyerUrl ? resolveMediaUrl(event.flyerUrl) : ''
+
+  // Primero los de la misma categoría; el resto completa.
+  const related = useMemo(() => {
+    const others = sortPublicEventsForDisplay(events).filter((item) => item.id !== event.id)
+    const same = others.filter((item) => item.categorySlug === event.categorySlug)
+    return [...same, ...others.filter((item) => !same.includes(item))].slice(0, MAX_RELATED)
+  }, [events, event])
+
+  const seo = useMemo(() => {
+    const image = flyer ? withCloudinaryTransform(flyer, 'f_jpg,q_auto,c_pad,b_auto,w_1200,h_630') : ''
+    return {
+      title: `${event.title} | Municipalidad de Trancas`,
+      description: [whenLabel(event), event.place, event.summary].filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(0, 200),
+      image: image || undefined,
+      jsonLd: jsonLdOf(event, flyer),
+    }
+  }, [event, flyer])
+  usePageSeo(seo)
+  useScrollMemory(true)
 
   useEffect(() => {
-    let cancelled = false
-    setError('')
-    Promise.all([fetchPublicEventBySlug(slug), fetchPublicEvents()])
-      .then(([item, list]) => {
-        if (cancelled) return
-        setEvent(item)
-        setRelated(
-          (list || []).filter((e) => e.slug !== item?.slug && e.categorySlug === item?.categorySlug).slice(0, 3),
-        )
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e.message || 'No se encontró el evento.')
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [slug])
+    if (!notice) return undefined
+    const timer = window.setTimeout(() => setNotice(''), 2200)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
-  const jsonLd = useMemo(() => {
-    if (!event) return null
-    const data = {
-      '@context': 'https://schema.org',
-      '@type': 'Event',
-      name: event.title,
-      startDate: event.eventDate,
-      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-      eventStatus: 'https://schema.org/EventScheduled',
-      location: {
-        '@type': 'Place',
-        name: event.place,
-        address: event.place,
-      },
-      image: event.flyerUrl ? [resolveMediaUrl(event.flyerUrl)] : undefined,
-      description: event.summary || undefined,
-      url: typeof window !== 'undefined' ? window.location.href : undefined,
-      isAccessibleForFree: event.ticketType !== 'paid',
-    }
-    if (event.endsAt) data.endDate = event.endsAt
-    if (event.lat != null && event.lng != null) {
-      data.location.geo = { '@type': 'GeoCoordinates', latitude: event.lat, longitude: event.lng }
-    }
-    return data
-  }, [event])
-
-  if (error) {
-    return (
-      <Container className="py-16">
-        <p className="text-city-ink">{error}</p>
-        <Link to="/agenda" className="mt-4 inline-block font-semibold text-city-blue">
-          Volver a la agenda
-        </Link>
-      </Container>
-    )
+  async function share(channel) {
+    const done = await shareLink(channel, { title: event.title, url: eventAbsoluteUrl(event) })
+    if (channel === 'copy_link') setNotice(done ? 'Enlace copiado' : 'No se pudo copiar el enlace')
   }
-
-  if (!event) {
-    return (
-      <Container className="py-16">
-        <div className="city-media-skeleton h-[60vh] rounded-[28px]" />
-      </Container>
-    )
-  }
-
-  const media = event.flyerUrl
-    ? getResponsiveMediaImage(event.flyerUrl, {
-        widths: [480, 800, 1200],
-        fallbackWidth: 800,
-        sizes: '100vw',
-        gravity: 'north',
-      })
-    : null
-  const url = eventAbsoluteUrl(event)
-  const maps = eventDirectionsUrl(event)
-  const time = eventHasDisplayTime(event) ? formatEventTime(event.eventDate) : ''
-  const meta = eventCategoryMeta(event.categorySlug, event)
-  const blur = event.flyerUrl ? resolveMediaUrl(event.flyerUrl) : ''
 
   return (
-    <article className="bg-city-bg pb-16">
-      {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} /> : null}
-      <div className="relative flex min-h-[70vh] items-center justify-center overflow-hidden bg-city-ink">
-        {blur ? (
-          <img src={blur} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />
-        ) : (
-          <div className="absolute inset-0" style={{ background: meta.color }} />
-        )}
-        {media?.src ? (
-          <img
-            src={media.src}
-            srcSet={media.srcSet}
-            sizes={media.sizes}
-            alt={event.title}
-            className="relative z-10 max-h-[85vh] w-auto max-w-[min(100%,720px)] object-contain"
-          />
-        ) : null}
-      </div>
+    <div className="nt">
+      <article className="nt-w ev-page">
+        <header className="nt-ah">
+          <nav aria-label="Migas de pan" className="nt-crumb">
+            <Link to="/">Inicio</Link>
+            <span aria-hidden="true">/</span>
+            <Link to={ROUTES.events}>Eventos</Link>
+          </nav>
+          <div className="nt-tags">
+            <EventLabel event={event} />
+            {state ? <span className={`nt-lbl ${past ? 'nt-lbl--inst' : 'nt-lbl--solid'}`}>{state}</span> : null}
+          </div>
+          <h1>{event.title}</h1>
+        </header>
 
-      <Container className="mt-8">
-        <EventCategoryBadge event={event} />
-        <h1 className="mt-3 font-display text-[32px] font-bold tracking-[-0.03em] text-city-ink min-[768px]:text-[44px]">
-          {event.title}
-        </h1>
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-city-muted">
-          <time dateTime={isoDateTime(event.eventDate)}>
-            {formatWeekdayShort(event.eventDate)} {formatEventDayNum(event.eventDate)} {formatMonthShort(event.eventDate)}
-            {time ? ` · ${time}` : ''}
-          </time>
-          <span className="inline-flex items-center gap-1">
-            <IconMapPin className="h-4 w-4" />
-            {event.place}
-          </span>
-          <span>{event.ticketType === 'paid' ? 'Con entrada' : 'Entrada gratuita'}</span>
-        </p>
-        {event.summary ? <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-city-ink">{event.summary}</p> : null}
-
-        <div className="mt-5 flex flex-wrap gap-2">
-          <AddToCalendarMenu event={event} url={url} />
-          <ShareButton title={event.title} url={url} />
-          {event.ticketType === 'paid' && event.ticketUrl ? (
-            <a href={event.ticketUrl} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center rounded-full bg-city-blue px-4 text-sm font-semibold text-white">
-              Comprar entrada
-            </a>
+        <div className={`ev-detail ${flyer ? '' : 'ev-detail--solo'}`}>
+          {flyer ? (
+            <button type="button" className="ev-flyer" aria-label="Ampliar el afiche" onClick={() => setZoomed(true)}>
+              <EventMedia event={event} fit="contain" sizes="(min-width: 1024px) 560px, 92vw" />
+              <span className="ev-flyer__zoom" aria-hidden="true">
+                <NewsIcon name="zoomIn" size={20} />
+              </span>
+            </button>
           ) : null}
+
+          <div className="ev-side">
+            <section className="nt-c ev-info" aria-label="Datos del evento">
+              {past ? (
+                <p className="ev-gone">
+                  Este evento ya pasó. <Link to={ROUTES.events}>Mirá los próximos</Link>
+                </p>
+              ) : null}
+              <EventFacts event={event} directions={!past} />
+              {past ? null : (
+                <div className="ev-buttons">
+                  <AddToCalendar event={event} />
+                  {event.ticketType === 'paid' && event.ticketUrl ? (
+                    <a className="nt-btn ev-btn--line" href={event.ticketUrl} target="_blank" rel="noreferrer">
+                      <NewsIcon name="ticket" size={18} /> Comprar entrada
+                    </a>
+                  ) : null}
+                </div>
+              )}
+              <div className="ev-share">
+                <p>Compartir</p>
+                <div className="nt-shr">
+                  <ShareButtons onShare={share} channels={CHANNELS} />
+                </div>
+              </div>
+            </section>
+
+            {event.summary || event.externalUrl ? (
+              <section className="ev-about" aria-labelledby="ev-about">
+                <h2 id="ev-about">Sobre el evento</h2>
+                {event.summary ? <p>{event.summary}</p> : null}
+                {event.externalUrl ? (
+                  <a className="nt-btn ev-btn--line" href={event.externalUrl} target="_blank" rel="noreferrer">
+                    Más información <NewsIcon name="external" size={17} />
+                  </a>
+                ) : null}
+              </section>
+            ) : null}
+
+            {event.lat != null && event.lng != null ? (
+              <section aria-label="Mapa" className="ev-map">
+                <Suspense fallback={<div className="nt-sk h-64 w-full" />}>
+                  <MiniMap lat={event.lat} lng={event.lng} color={eventCategoryMeta(event).color} className="h-64 w-full" />
+                </Suspense>
+              </section>
+            ) : null}
+          </div>
         </div>
 
-        {event.lat != null && event.lng != null ? (
-          <div className="mt-8 overflow-hidden rounded-[24px] bg-white shadow-city-card">
-            <MiniMap lat={event.lat} lng={event.lng} color={meta.color} className="h-56 w-full" />
-            <div className="p-4">
-              {maps ? (
-                <a href={maps} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center font-semibold text-city-blue">
-                  Cómo llegar
-                </a>
-              ) : null}
-            </div>
-          </div>
-        ) : maps ? (
-          <a href={maps} className="mt-6 inline-flex h-11 items-center font-semibold text-city-blue" target="_blank" rel="noreferrer">
-            Cómo llegar
-          </a>
-        ) : null}
-
         {related.length ? (
-          <div className="mt-10">
-            <h2 className="text-xl font-bold">También esta temporada</h2>
-            <div className="mt-4 space-y-2">
-              {related.map((ev) => (
-                <EventCard key={ev.id} event={ev} variant="compact" />
+          <section className="ev-rel" aria-labelledby="ev-otros">
+            <h2 id="ev-otros">{past ? 'Próximos eventos' : 'Otros eventos'}</h2>
+            <div className="nt-grid ev-grid ev-grid--rel">
+              {related.map((item) => (
+                <EventCard key={item.id} event={item} />
               ))}
             </div>
-          </div>
+          </section>
         ) : null}
-
-        <Link to="/agenda" className="mt-8 inline-block text-sm font-semibold text-city-blue">
-          ← Volver a la agenda
+        <Link to={ROUTES.events} className="nt-btn ev-btn--line ev-back">
+          Ver todos los eventos
         </Link>
-      </Container>
-    </article>
+      </article>
+
+      {zoomed ? (
+        <Lightbox items={[{ url: event.flyerUrl, caption: event.title }]} index={0} onChange={() => {}} onClose={closeZoom} />
+      ) : null}
+      <p role="status" className={`nt-toast ${notice ? 'is-on' : ''}`}>
+        {notice}
+      </p>
+    </div>
   )
 }

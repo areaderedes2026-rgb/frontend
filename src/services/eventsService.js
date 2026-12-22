@@ -1,53 +1,10 @@
 import { getApiBase } from '../utils/apiConfig.js'
-import { filterPublicVisibleEvents } from '../utils/publicEvents.js'
-import {
-  getAuthHeaders,
-  jsonAuthHeaders,
-  notifyUnauthorizedIfNeeded,
-} from '../utils/authStorage.js'
+import { getAuthHeaders, jsonAuthHeaders, notifyUnauthorizedIfNeeded } from '../utils/authStorage.js'
 import { errorFromApiResponse } from '../utils/concurrencyConflict.js'
 
-const API_BASE = getApiBase()
+const base = () => `${getApiBase()}/api/events`
 
-const MOCK_EVENTS = [
-  {
-    id: '1',
-    slug: 'feria-gastronomica-local',
-    title: 'Feria gastronómica local',
-    eventDate: '2026-12-21T18:30:00-03:00',
-    place: 'Plaza principal',
-    summary: 'Food trucks, cocina regional y espectáculos para toda la familia.',
-    flyerUrl:
-      'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=80',
-    categorySlug: 'ferias',
-    isActive: true,
-    sortOrder: 10,
-    hasTime: true,
-  },
-  {
-    id: '2',
-    slug: 'carrera-trancas-10k',
-    title: 'Carrera ciudad de Trancas 10K',
-    eventDate: '2026-12-23T08:00:00-03:00',
-    place: 'Circuito urbano',
-    summary: 'Competencia y circuito recreativo de 3K con inscripción gratuita.',
-    flyerUrl:
-      'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=900&q=80',
-    categorySlug: 'deportes',
-    isActive: true,
-    sortOrder: 20,
-    hasTime: true,
-  },
-]
-
-let mockStore = [...MOCK_EVENTS]
-
-async function apiErrorMessage(res) {
-  const data = await res.json().catch(() => ({}))
-  return typeof data.error === 'string' ? data.error : null
-}
-
-function normalize(item) {
+export function normalizeEvent(item) {
   if (!item) return null
   return {
     id: String(item.id),
@@ -56,7 +13,8 @@ function normalize(item) {
     eventDate: item.eventDate || item.event_date || null,
     endsAt: item.endsAt || item.ends_at || null,
     hasTime: item.hasTime !== false && item.has_time !== 0,
-    place: String(item.place || ''),
+    // Muchos lugares se cargaron con el emoji del pin, que ya se muestra como ícono.
+    place: String(item.place || '').replace(/^(?:\u{1F4CD}|\u{1F4CC}|\uFE0F|\s)+/u, ''),
     summary: String(item.summary || ''),
     flyerUrl: String(item.flyerUrl || item.flyer_url || ''),
     categorySlug: String(item.categorySlug || item.category_slug || 'cultura'),
@@ -76,107 +34,60 @@ function normalize(item) {
   }
 }
 
-export async function fetchPublicEventBySlug(slug) {
-  if (API_BASE) {
-    const res = await fetch(`${API_BASE}/api/events/slug/${encodeURIComponent(slug)}`)
-    if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se encontró el evento.')
-    const data = await res.json().catch(() => ({}))
-    const item = normalize(data.item)
-    if (!item) throw new Error('No se encontró el evento.')
-    return item
+async function getJson(path, options) {
+  const res = await fetch(`${base()}${path}`, options)
+  if (options?.headers) notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) {
+    const error = await errorFromApiResponse(res, 'No se pudieron cargar los eventos.')
+    error.notFound = res.status === 404
+    throw error
   }
-  const found = mockStore.find((e) => e.slug === slug || String(e.id) === String(slug))
-  if (!found) throw new Error('No se encontró el evento.')
-  return normalize(found)
+  return res.json()
 }
 
-export async function fetchEventCategories() {
-  if (API_BASE) {
-    const res = await fetch(`${API_BASE}/api/events/categories`)
-    if (!res.ok) return []
-    const data = await res.json().catch(() => ({}))
-    return Array.isArray(data.items) ? data.items : []
-  }
-  return []
-}
+const toEvents = (data) => (Array.isArray(data.items) ? data.items : []).map(normalizeEvent)
 
+/** Vigentes: de hoy en adelante. */
 export async function fetchPublicEvents() {
-  if (API_BASE) {
-    try {
-      const res = await fetch(`${API_BASE}/api/events`)
-      if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudieron cargar los eventos.')
-      const data = await res.json().catch(() => ({}))
-      const list = Array.isArray(data.items) ? data.items : []
-      return filterPublicVisibleEvents(list.map(normalize).filter(Boolean))
-    } catch {
-      return []
-    }
-  }
-  return []
+  return toEvents(await getJson(''))
+}
+
+/** Los que ya pasaron, del más reciente al más viejo. */
+export async function fetchPastEvents({ q, cat, dia, offset, limit }) {
+  const params = new URLSearchParams({ offset, limit })
+  if (q) params.set('q', q)
+  if (cat) params.set('cat', cat)
+  if (dia) params.set('dia', dia)
+  const data = await getJson(`/past?${params}`)
+  return { items: toEvents(data), total: Number(data.total) || 0 }
+}
+
+/** Días con actividad (también pasados) para marcar el calendario. */
+export async function fetchEventDays() {
+  return (await getJson('/days')).items || []
+}
+
+export async function fetchPublicEventBySlug(slug) {
+  return normalizeEvent((await getJson(`/slug/${encodeURIComponent(slug)}`)).item)
 }
 
 export async function fetchAdminEvents() {
-  if (API_BASE) {
-    const res = await fetch(`${API_BASE}/api/events/admin`, {
-      headers: { ...getAuthHeaders() },
-    })
-    notifyUnauthorizedIfNeeded(res)
-    if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudieron cargar los eventos.')
-    const data = await res.json().catch(() => ({}))
-    const list = Array.isArray(data.items) ? data.items : []
-    return list.map(normalize).filter(Boolean)
-  }
-  return [...mockStore]
+  return toEvents(await getJson('/admin', { headers: getAuthHeaders() }))
 }
 
-export async function createEvent(payload) {
-  if (API_BASE) {
-    const res = await fetch(`${API_BASE}/api/events`, {
-      method: 'POST',
-      headers: jsonAuthHeaders(),
-      body: JSON.stringify(payload),
-    })
-    notifyUnauthorizedIfNeeded(res)
-    if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo crear el evento.')
-    const data = await res.json().catch(() => ({}))
-    return normalize(data.item)
-  }
-  const created = {
-    id: String(Date.now()),
-    ...payload,
-  }
-  mockStore = [...mockStore, created]
-  return normalize(created)
+async function send(method, path, payload, fallback) {
+  const res = await fetch(`${base()}${path}`, {
+    method,
+    headers: payload ? jsonAuthHeaders() : getAuthHeaders(),
+    body: payload ? JSON.stringify(payload) : undefined,
+  })
+  notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) throw await errorFromApiResponse(res, fallback)
+  return normalizeEvent((await res.json()).item)
 }
 
-export async function updateEvent(id, payload) {
-  if (API_BASE) {
-    const res = await fetch(`${API_BASE}/api/events/${id}`, {
-      method: 'PUT',
-      headers: jsonAuthHeaders(),
-      body: JSON.stringify(payload),
-    })
-    notifyUnauthorizedIfNeeded(res)
-    if (!res.ok) throw await errorFromApiResponse(res, 'No se pudo editar el evento.')
-    const data = await res.json().catch(() => ({}))
-    return normalize(data.item)
-  }
-  mockStore = mockStore.map((event) =>
-    String(event.id) === String(id) ? { ...event, ...payload } : event,
-  )
-  return normalize(mockStore.find((event) => String(event.id) === String(id)))
-}
+export const createEvent = (payload) => send('POST', '', payload, 'No se pudo crear el evento.')
 
-export async function deleteEvent(id) {
-  if (API_BASE) {
-    const res = await fetch(`${API_BASE}/api/events/${id}`, {
-      method: 'DELETE',
-      headers: { ...getAuthHeaders() },
-    })
-    notifyUnauthorizedIfNeeded(res)
-    if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo eliminar el evento.')
-    return true
-  }
-  mockStore = mockStore.filter((event) => String(event.id) !== String(id))
-  return true
-}
+export const updateEvent = (id, payload) => send('PUT', `/${id}`, payload, 'No se pudo guardar el evento.')
+
+export const deleteEvent = (id) => send('DELETE', `/${id}`, null, 'No se pudo eliminar el evento.')

@@ -177,8 +177,8 @@ function routeSeo(pathname, { fdcPublic = false } = {}) {
   }
   if (pathname === '/agenda') {
     return {
-      title: 'Agenda semanal | Municipalidad de Trancas',
-      description: 'Agenda de actividades culturales, deportivas e institucionales de Trancas.',
+      title: 'Eventos en Trancas | Municipalidad de Trancas',
+      description: 'Ferias, música, deporte, cultura y actos en Trancas: qué hacer, cuándo y dónde.',
     }
   }
   if (pathname.startsWith('/agenda/')) {

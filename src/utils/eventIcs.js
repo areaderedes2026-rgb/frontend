@@ -1,13 +1,17 @@
-import { eventHasDisplayTime } from './eventTime.js'
+import { googleDates } from './eventTime.js'
 
+/** Corta las líneas largas sin partir tildes ni emojis (el límite es de 75 bytes). */
 function fold(line) {
-  const s = String(line)
-  if (s.length <= 74) return s
-  let out = s.slice(0, 74)
-  let rest = s.slice(74)
-  while (rest.length) {
-    out += `\r\n ${rest.slice(0, 73)}`
-    rest = rest.slice(73)
+  let out = ''
+  let size = 0
+  for (const char of String(line)) {
+    const bytes = new TextEncoder().encode(char).length
+    if (size + bytes > 74) {
+      out += '\r\n '
+      size = 1
+    }
+    out += char
+    size += bytes
   }
   return out
 }
@@ -35,7 +39,7 @@ function localStamp(iso, dateOnly) {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).formatToParts(d)) {
     if (part.type !== 'literal') p[part.type] = part.value
   }
@@ -44,10 +48,13 @@ function localStamp(iso, dateOnly) {
 }
 
 export function buildEventIcs(event, url = '') {
-  const hasTime = eventHasDisplayTime(event)
+  const hasTime = event.hasTime !== false
   const start = localStamp(event.eventDate, !hasTime)
   const endSrc = event.endsAt || new Date(new Date(event.eventDate).getTime() + 60 * 60 * 1000).toISOString()
-  const end = localStamp(endSrc, !hasTime)
+  // En los eventos de día completo el fin no se incluye: va el día siguiente.
+  const end = hasTime
+    ? localStamp(endSrc, false)
+    : localStamp(new Date(event.endsAt || event.eventDate).getTime() + 24 * 60 * 60 * 1000, true)
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -63,7 +70,8 @@ export function buildEventIcs(event, url = '') {
     `SUMMARY:${esc(event.title)}`,
   ]
   if (event.place) lines.push(`LOCATION:${esc(event.place)}`)
-  if (event.summary) lines.push(`DESCRIPTION:${esc(event.summary)}`)
+  const description = [event.summary, url].filter(Boolean).join('\n\n')
+  if (description) lines.push(`DESCRIPTION:${esc(description)}`)
   if (url) lines.push(`URL:${esc(url)}`)
   lines.push('END:VEVENT', 'END:VCALENDAR')
   return `${lines.map(fold).join('\r\n')}\r\n`
@@ -81,13 +89,14 @@ export function downloadEventIcs(event, url) {
   URL.revokeObjectURL(href)
 }
 
-export function googleCalendarUrl(event, { dates, url }) {
+export function googleCalendarUrl(event, url) {
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: event.title || '',
-    dates,
-    details: [event.summary, url].filter(Boolean).join('\n'),
+    dates: googleDates(event),
+    details: [event.summary, url].filter(Boolean).join('\n\n'),
     location: event.place || '',
+    ctz: 'America/Argentina/Buenos_Aires',
   })
   return `https://calendar.google.com/calendar/render?${params.toString()}`
 }
