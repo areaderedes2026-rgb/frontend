@@ -20,10 +20,24 @@ export const newsFeedCache = new Map()
 export const newsOverviewCache = { value: null, at: 0 }
 export const newsStoriesCache = { value: null, at: 0 }
 
+/** Notas ya leídas y tarjetas ya vistas: permiten mostrar título y portada sin esperar a la red. */
+export const newsDetailCache = new Map()
+const newsCards = new Map()
+
+export function getKnownCard(id) {
+  return newsCards.get(String(id)) || null
+}
+
+function rememberCards(cards) {
+  for (const card of cards) if (card) newsCards.set(String(card.id), card)
+}
+
 function clearNewsCache() {
   newsFeedCache.clear()
   newsOverviewCache.value = null
   newsStoriesCache.value = null
+  newsDetailCache.clear()
+  newsCards.clear()
 }
 
 async function apiErrorMessage(res) {
@@ -199,7 +213,9 @@ export async function fetchNewsFeed(params) {
   )
   const res = await fetch(`${API_BASE}/api/news/feed?${search}`)
   if (!res.ok) throw new Error('No se pudieron cargar las noticias.')
-  return res.json()
+  const data = await res.json()
+  rememberCards(data.items)
+  return data
 }
 
 /** Destacadas, lo más leído, archivo, categorías y temas del listado público. */
@@ -211,6 +227,10 @@ export function fetchNewsOverview() {
     .then((res) => {
       if (!res.ok) throw new Error('No se pudieron cargar las noticias.')
       return res.json()
+    })
+    .then((data) => {
+      rememberCards([...data.featured, ...data.mostRead])
+      return data
     })
     .finally(() => {
       overviewRequest = null
@@ -226,6 +246,15 @@ export function warmNewsOverview() {
       newsOverviewCache.at = Date.now()
     })
     .catch(() => {})
+}
+
+/** Anterior, siguiente, misma categoría y relacionadas de una nota. */
+export async function fetchNewsContext(id) {
+  const res = await fetch(`${API_BASE}/api/news/${id}/context`, { headers: { ...getAuthHeaders() } })
+  if (!res.ok) throw new Error('No se pudieron cargar las notas relacionadas.')
+  const data = await res.json()
+  rememberCards([data.previous, data.next, ...data.more, ...data.related])
+  return data
 }
 
 export async function fetchNewsById(id) {

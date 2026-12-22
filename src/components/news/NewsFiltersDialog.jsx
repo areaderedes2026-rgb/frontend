@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
+import { useModalDialog } from '../../hooks/useModalDialog.js'
 import { ArchiveChips } from './ArchiveFilter.jsx'
 import { NEWS_ORDERS } from '../../data/newsOrders.js'
 import { NewsIcon } from './NewsIcon.jsx'
@@ -29,17 +30,7 @@ function TopicGroup({ title, topics, value, onSelect }) {
 export function NewsFiltersDialog({ open, onClose, categories, archive, filters, onChange }) {
   const ref = useRef(null)
 
-  useEffect(() => {
-    const dialog = ref.current
-    if (!open || !dialog) return undefined
-    dialog.showModal()
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previous
-      dialog.close()
-    }
-  }, [open])
+  useModalDialog(ref, open)
 
   function apply(patch) {
     onChange(patch)
@@ -51,10 +42,6 @@ export function NewsFiltersDialog({ open, onClose, categories, archive, filters,
       ref={ref}
       className="nt-dlg"
       aria-labelledby="nt-dlg-title"
-      // El menú del sitio también escucha Escape y se llevaría el foco.
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') event.stopPropagation()
-      }}
       onCancel={(event) => {
         event.preventDefault()
         onClose()

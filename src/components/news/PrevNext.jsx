@@ -1,24 +1,33 @@
 import { Link } from 'react-router-dom'
-import { newsDetailPath } from '../../utils/newsUrls.js'
+import { useNewsLink } from '../../hooks/useNewsLink.js'
+import { NewsCoverMedia } from './NewsCoverMedia.jsx'
+import { NewsIcon } from './NewsIcon.jsx'
 
-export function PrevNext({ prev, next }) {
-  if (!prev && !next) return null
+function NeighborLink({ news, next }) {
+  const link = useNewsLink(news)
   return (
-    <nav className="mt-10 grid gap-3 sm:grid-cols-2">
-      {prev ? (
-        <Link to={newsDetailPath(prev)} className="rounded-[22px] border border-city-border bg-white p-4 hover:border-city-ink/20">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-city-muted">Anterior</p>
-          <p className="mt-1 font-semibold text-city-ink">{prev.title}</p>
-        </Link>
-      ) : (
-        <span />
-      )}
-      {next ? (
-        <Link to={newsDetailPath(next)} className="rounded-[22px] border border-city-border bg-white p-4 text-right hover:border-city-ink/20">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-city-muted">Siguiente</p>
-          <p className="mt-1 font-semibold text-city-ink">{next.title}</p>
-        </Link>
-      ) : null}
+    <Link {...link} rel={next ? 'next' : 'prev'} className={`nt-c nt-pn__a ${next ? 'nt-pn__a--next' : ''}`}>
+      <div className="nt-pn__im" data-news-thumb>
+        <NewsCoverMedia imageUrl={news.imageUrl} focal={news.coverFocal} className="nt-fill" sizes="84px" iconScale="sm" />
+      </div>
+      <div>
+        <small>
+          {next ? null : <NewsIcon name="left" size={14} />}
+          {next ? 'Siguiente' : 'Anterior'}
+          {next ? <NewsIcon name="arrow" size={14} /> : null}
+        </small>
+        <b>{news.title}</b>
+      </div>
+    </Link>
+  )
+}
+
+export function PrevNext({ previous, next }) {
+  if (!previous && !next) return null
+  return (
+    <nav className="nt-pn" aria-label="Otras notas">
+      {previous ? <NeighborLink news={previous} /> : <span />}
+      {next ? <NeighborLink news={next} next /> : null}
     </nav>
   )
 }

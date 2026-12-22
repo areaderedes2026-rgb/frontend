@@ -54,10 +54,22 @@ export const publicRouteLoaders = {
   participa: namedLazy(() => import('../pages/Participa.jsx'), 'Participa'),
 }
 
+const loadedPages = {}
+
 export function preloadPublicRoute(key) {
   const loader = publicRouteLoaders[key]
   if (!loader) return Promise.resolve()
-  return loader().catch(() => null)
+  return loader()
+    .then((module) => {
+      loadedPages[key] = module.default
+      return module
+    })
+    .catch(() => null)
+}
+
+/** Página ya descargada, para mostrarla sin pasar por Suspense (que demora 300 ms fijos). */
+export function getLoadedPage(key) {
+  return loadedPages[key] || null
 }
 
 export function preloadCommonPublicRoutes() {

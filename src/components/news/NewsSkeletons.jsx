@@ -83,16 +83,31 @@ export function NewsListSkeleton() {
   )
 }
 
+export function ArticleBodySkeleton() {
+  return (
+    <div className="nt-art__sk" role="status" aria-label="Cargando la nota">
+      {[100, 96, 98, 72, 0, 100, 94, 60].map((width, i) => (
+        <i key={i} className="nt-sk nt-sk--line" style={{ width: `${width}%`, minWidth: 0 }} />
+      ))}
+    </div>
+  )
+}
+
 export function NewsDetailSkeleton() {
   return (
-    <div className="mx-auto max-w-5xl animate-pulse space-y-6 px-4" aria-hidden>
-      <div className="h-3 w-40 rounded bg-slate-200" />
-      <div className="h-14 w-4/5 rounded-xl bg-slate-200" />
-      <div className="h-[420px] rounded-[24px] bg-slate-200 sm:h-[640px]" />
-      <div className="space-y-3">
-        <div className="h-4 w-full rounded bg-slate-100" />
-        <div className="h-4 w-11/12 rounded bg-slate-100" />
-        <div className="h-4 w-4/5 rounded bg-slate-100" />
+    <div className="nt">
+      <div className="nt-w">
+        <div className="nt-ah" aria-hidden="true">
+          <i className="nt-sk nt-sk--line" style={{ width: 180, marginBottom: 22 }} />
+          <i className="nt-sk nt-sk--line" style={{ width: 90, height: 26 }} />
+          <i className="nt-sk nt-sk--h1" style={{ height: 120 }} />
+          <i className="nt-sk nt-sk--line" style={{ width: '80%', height: 20 }} />
+        </div>
+        <div className="nt-cover nt-sk" aria-hidden="true" />
+        <div className="nt-body">
+          <span className="nt-rail" />
+          <ArticleBodySkeleton />
+        </div>
       </div>
     </div>
   )

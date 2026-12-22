@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { NewsStories } from '../../components/city/NewsStories.jsx'
 import { ArchiveFilter } from '../../components/news/ArchiveFilter.jsx'
@@ -18,6 +18,7 @@ import { TopicTiles } from '../../components/news/TopicTiles.jsx'
 import { WhatsappCard } from '../../components/news/WhatsappCard.jsx'
 import { NEWS_PAGE_SIZE, useNewsFeed, useNewsOverview, useNewsStories } from '../../hooks/useNewsFeed.js'
 import { useScrollMemory } from '../../hooks/useScrollMemory.js'
+import { preloadPublicRoute } from '../../routes/publicRoutePreload.js'
 import { periodLabel } from '../../utils/newsPeriods.js'
 import '../../components/news/noticias.css'
 
@@ -48,6 +49,11 @@ export function NewsList() {
   const withFeatured = !filtering && filters.orden === 'recientes' && !overview?.failed
   const feed = useNewsFeed({ ...filters, page: filters.p, hideFeatured: withFeatured })
   useScrollMemory(!feed.loading && !overviewLoading && stories !== null)
+
+  // La página de la nota queda lista para que abra al instante.
+  useEffect(() => {
+    if (!feed.loading) preloadPublicRoute('newsDetail')
+  }, [feed.loading])
 
   const categories = overview?.categories || []
   const archive = overview?.archive || []

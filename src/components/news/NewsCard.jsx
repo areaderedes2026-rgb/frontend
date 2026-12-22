@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatNewsDate } from '../../utils/formatDate.js'
-import { newsDetailPath, readingTimeMinutes } from '../../utils/newsUrls.js'
+import { useNewsLink } from '../../hooks/useNewsLink.js'
+import { readingTimeMinutes } from '../../utils/newsUrls.js'
 import { NewsCoverMedia } from './NewsCoverMedia.jsx'
 import { NewsIcon } from './NewsIcon.jsx'
 import { NewsLabel } from './NewsLabel.jsx'
@@ -17,10 +18,11 @@ export function NewsDate({ value }) {
 
 /** Tarjeta blanca de la grilla. En celular pasa a fila compacta. */
 export function NewsCard({ news }) {
+  const link = useNewsLink(news)
   return (
     <article className="nt-c nt-card">
-      <Link to={newsDetailPath(news)} className="nt-card__link">
-        <div className="nt-card__im">
+      <Link {...link} className="nt-card__link">
+        <div className="nt-card__im" data-news-thumb>
           <NewsCoverMedia
             imageUrl={news.imageUrl}
             alt={news.coverCaption || ''}
@@ -55,19 +57,22 @@ export function NewsCard({ news }) {
 /** Tarjeta con la foto de fondo: `big` para la destacada principal, `sm` para las dos medianas. */
 export function NewsOverlayCard({ news, size = 'sm' }) {
   const big = size === 'big'
+  const link = useNewsLink(news)
   return (
     <article className={`nt-ov nt-ov--${size}`}>
-      <Link to={newsDetailPath(news)} className="nt-ov__link">
-        <NewsCoverMedia
-          imageUrl={news.imageUrl}
-          alt={news.coverCaption || ''}
-          focal={news.coverFocal}
-          className="nt-fill"
-          imgClassName="nt-zoom"
-          sizes={big ? '(min-width: 1376px) 806px, (min-width: 768px) 60vw, 100vw' : '(min-width: 1376px) 488px, (min-width: 768px) 38vw, 50vw'}
-          loading="eager"
-          iconScale={big ? 'lg' : 'md'}
-        />
+      <Link {...link} className="nt-ov__link">
+        <div className="nt-fill" data-news-thumb>
+          <NewsCoverMedia
+            imageUrl={news.imageUrl}
+            alt={news.coverCaption || ''}
+            focal={news.coverFocal}
+            className="nt-fill"
+            imgClassName="nt-zoom"
+            sizes={big ? '(min-width: 1376px) 806px, (min-width: 768px) 60vw, 100vw' : '(min-width: 1376px) 488px, (min-width: 768px) 38vw, 50vw'}
+            loading="eager"
+            iconScale={big ? 'lg' : 'md'}
+          />
+        </div>
         <div className="nt-ov__b">
           <NewsLabel category={news.category} solid={big} />
           <h3>{news.title}</h3>

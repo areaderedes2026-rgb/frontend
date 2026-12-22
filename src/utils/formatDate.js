@@ -51,3 +51,23 @@ export function formatNewsDate(isoString) {
   const part = Object.fromEntries(NEWS_DATE.formatToParts(d).map((p) => [p.type, p.value]))
   return `${part.day} ${part.month.replace('.', '')} ${part.year}`
 }
+
+const NEWS_LONG_DATE = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'America/Argentina/Tucuman',
+})
+const NEWS_TIME = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'America/Argentina/Tucuman',
+})
+
+/** Fecha y hora de una nota (ej. 19 de diciembre de 2026 · 13:03), en hora argentina. */
+export function formatNewsDateTime(isoString) {
+  const d = new Date(isoString)
+  if (!isoString || Number.isNaN(d.getTime())) return ''
+  return `${NEWS_LONG_DATE.format(d)} · ${NEWS_TIME.format(d)}`
+}

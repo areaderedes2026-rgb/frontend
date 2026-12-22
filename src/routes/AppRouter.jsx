@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { createElement, lazy, Suspense, useState } from 'react'
 import { NewsDetailSkeleton, NewsListSkeleton } from '../components/news/NewsSkeletons.jsx'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { MainLayout } from '../components/layout/MainLayout.jsx'
@@ -12,14 +12,16 @@ const AtencionCiudadano = lazy(() =>
 import { NotFound } from '../pages/NotFound.jsx'
 import { LegalPage } from '../pages/legal/LegalPage.jsx'
 import { SiteMapPage } from '../pages/legal/SiteMapPage.jsx'
-import { publicRouteLoaders } from './publicRoutePreload.js'
+import { getLoadedPage, preloadPublicRoute, publicRouteLoaders } from './publicRoutePreload.js'
 import { warmNewsOverview } from '../services/newsService.js'
 import { useFdcPublic } from '../hooks/useFdcPublic.js'
 
 // Entrada directa a Noticias: página y datos se piden junto con la app, sin esperar el primer render.
 if (/^\/(noticias|news)\/?$/.test(window.location.pathname)) {
-  void publicRouteLoaders.newsList()
+  void preloadPublicRoute('newsList')
   warmNewsOverview()
+} else if (/^\/(noticias|news)\//.test(window.location.pathname)) {
+  void preloadPublicRoute('newsDetail')
 }
 
 const AdminApp = lazy(() => import('./AdminApp.jsx'))
@@ -54,6 +56,13 @@ function LegacyTourismPlaceRedirect() {
 function LegacyNewsRedirect() {
   const { id = '' } = useParams()
   return <Navigate to={`/noticias/${encodeURIComponent(id)}`} replace />
+}
+
+/** Muestra la página directo si ya se descargó; si no, la espera con su esqueleto. */
+function PreloadedPage({ name, page, fallback }) {
+  const [loaded] = useState(() => getLoadedPage(name))
+  if (loaded) return createElement(loaded)
+  return <Suspense fallback={fallback}>{createElement(page)}</Suspense>
 }
 
 function PublicRouteFallback() {
@@ -250,19 +259,11 @@ export function AppRouter() {
         <Route path="/news/:id" element={<LegacyNewsRedirect />} />
         <Route
           path="/noticias"
-          element={
-            <Suspense fallback={<NewsListSkeleton />}>
-              <NewsList />
-            </Suspense>
-          }
+          element={<PreloadedPage name="newsList" page={NewsList} fallback={<NewsListSkeleton />} />}
         />
         <Route
           path="/noticias/:idSlug"
-          element={
-            <Suspense fallback={<NewsDetailSkeleton />}>
-              <NewsDetail />
-            </Suspense>
-          }
+          element={<PreloadedPage name="newsDetail" page={NewsDetail} fallback={<NewsDetailSkeleton />} />}
         />
         <Route
           path="/obras"
