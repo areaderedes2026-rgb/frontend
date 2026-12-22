@@ -15,6 +15,17 @@ import {
 
 const API_BASE = getApiBase()
 
+/** Listado público en memoria: evita recargar al volver de una nota. */
+export const newsFeedCache = new Map()
+export const newsOverviewCache = { value: null, at: 0 }
+export const newsStoriesCache = { value: null, at: 0 }
+
+function clearNewsCache() {
+  newsFeedCache.clear()
+  newsOverviewCache.value = null
+  newsStoriesCache.value = null
+}
+
 async function apiErrorMessage(res) {
   const data = await res.json().catch(() => ({}))
   return typeof data.error === 'string' ? data.error : null
@@ -181,6 +192,42 @@ export async function fetchNewsList({ admin = false } = {}) {
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
 }
 
+/** Tarjetas del listado público, filtradas y paginadas por el servidor. */
+export async function fetchNewsFeed(params) {
+  const search = new URLSearchParams(
+    Object.entries(params).filter(([, value]) => value !== '' && value != null),
+  )
+  const res = await fetch(`${API_BASE}/api/news/feed?${search}`)
+  if (!res.ok) throw new Error('No se pudieron cargar las noticias.')
+  return res.json()
+}
+
+/** Destacadas, lo más leído, archivo, categorías y temas del listado público. */
+let overviewRequest = null
+
+export function fetchNewsOverview() {
+  // Si ya hay un pedido en curso (ver AppRouter), se comparte.
+  overviewRequest ??= fetch(`${API_BASE}/api/news/overview`)
+    .then((res) => {
+      if (!res.ok) throw new Error('No se pudieron cargar las noticias.')
+      return res.json()
+    })
+    .finally(() => {
+      overviewRequest = null
+    })
+  return overviewRequest
+}
+
+/** Adelanta el pedido en una entrada directa a Noticias. */
+export function warmNewsOverview() {
+  fetchNewsOverview()
+    .then((overview) => {
+      newsOverviewCache.value = overview
+      newsOverviewCache.at = Date.now()
+    })
+    .catch(() => {})
+}
+
 export async function fetchNewsById(id) {
   if (API_BASE) {
     const res = await fetch(`${API_BASE}/api/news/${id}`, {
@@ -290,6 +337,7 @@ export async function fetchNewsStatsOverview() {
 }
 
 export async function createNews(payload) {
+  clearNewsCache()
   if (API_BASE) {
     const res = await fetch(`${API_BASE}/api/news`, {
       method: 'POST',
@@ -321,6 +369,7 @@ export async function createNews(payload) {
 }
 
 export async function updateNews(id, payload) {
+  clearNewsCache()
   if (API_BASE) {
     const res = await fetch(`${API_BASE}/api/news/${id}`, {
       method: 'PUT',
@@ -368,6 +417,7 @@ export async function fetchAdminStoryGroups() {
 }
 
 export async function createStoryGroup(payload) {
+  clearNewsCache()
   const res = await fetch(`${API_BASE}/api/news/story-groups`, {
     method: 'POST',
     headers: jsonAuthHeaders(),
@@ -380,6 +430,7 @@ export async function createStoryGroup(payload) {
 }
 
 export async function updateStoryGroup(id, payload) {
+  clearNewsCache()
   const res = await fetch(`${API_BASE}/api/news/story-groups/${id}`, {
     method: 'PUT',
     headers: jsonAuthHeaders(),
@@ -392,6 +443,7 @@ export async function updateStoryGroup(id, payload) {
 }
 
 export async function deleteStoryGroup(id) {
+  clearNewsCache()
   const res = await fetch(`${API_BASE}/api/news/story-groups/${id}`, {
     method: 'DELETE',
     headers: { ...getAuthHeaders() },
@@ -402,6 +454,7 @@ export async function deleteStoryGroup(id) {
 }
 
 export async function reorderStoryGroups(ids) {
+  clearNewsCache()
   const res = await fetch(`${API_BASE}/api/news/story-groups/reorder`, {
     method: 'PUT',
     headers: jsonAuthHeaders(),
@@ -414,6 +467,7 @@ export async function reorderStoryGroups(ids) {
 }
 
 export async function deleteNews(id) {
+  clearNewsCache()
   if (API_BASE) {
     const res = await fetch(`${API_BASE}/api/news/${id}`, {
       method: 'DELETE',

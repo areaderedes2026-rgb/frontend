@@ -85,12 +85,7 @@ export function getResponsiveMediaImage(
     ? fallbackWidth
     : uniqueWidths[Math.min(uniqueWidths.length - 1, 2)] || fallbackWidth
 
-  let g = 'g_auto'
-  if (gravity === 'north') g = 'g_north'
-  else if (typeof gravity === 'string' && /^\d*\.?\d+\s*,\s*\d*\.?\d+$/.test(gravity)) {
-    const [x, y] = gravity.split(',').map((n) => Number(n.trim()))
-    g = `g_xy_center,x_${Math.round(x * 1000) / 1000},y_${Math.round(y * 1000) / 1000}`
-  }
+  const g = gravity === 'north' ? 'g_north' : 'g_auto'
   const src = withCloudinaryTransform(
     resolved,
     `f_auto,q_auto:good,c_fill,${g},w_${fallback}`,
@@ -107,4 +102,15 @@ export function getResponsiveMediaImage(
   )
 
   return { src, srcSet, placeholder, sizes }
+}
+
+/**
+ * Punto focal "x,y" (0 a 1) como `object-position`. El recorte lo hace el navegador,
+ * así el mismo punto sirve para todos los tamaños de tarjeta.
+ */
+export function focalToObjectPosition(focal) {
+  const match = String(focal || '').match(/^\s*(\d*\.?\d+)\s*,\s*(\d*\.?\d+)\s*$/)
+  if (!match) return undefined
+  const [x, y] = [match[1], match[2]].map((n) => Math.round(Math.min(1, Number(n)) * 1000) / 10)
+  return `${x}% ${y}%`
 }

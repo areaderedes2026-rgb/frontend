@@ -273,7 +273,7 @@ function NewsDetailContent({ id, expectedSlug }) {
                 sizes="(min-width: 1024px) 900px, 100vw"
                 loading="eager"
                 iconScale="lg"
-                gravity={item.coverFocal || 'auto'}
+                focal={item.coverFocal}
               />
               {item.coverCaption || item.coverCredit ? (
                 <figcaption className="bg-white px-4 py-3 text-sm text-city-muted">

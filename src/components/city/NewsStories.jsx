@@ -31,7 +31,7 @@ function latestId(group) {
   return String(group.latest?.id || group.items?.[0]?.id || '')
 }
 
-export function NewsStories({ groups = [] }) {
+export function NewsStories({ groups = [], className = '' }) {
   const [seen, setSeen] = useState(readSeen)
   const [open, setOpen] = useState(null)
 
@@ -63,7 +63,7 @@ export function NewsStories({ groups = [] }) {
 
   return (
     <>
-      <ul className="city-chip-scroll flex flex-nowrap gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-1">
+      <ul className={`city-chip-scroll flex flex-nowrap gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-1 ${className}`}>
         {items.map((group) => {
           const cover = group.coverUrl || group.coverImageUrl || group.latest.imageUrl
           const media = cover
@@ -82,7 +82,7 @@ export function NewsStories({ groups = [] }) {
                 className="flex w-[76px] min-h-11 flex-col items-center gap-1.5 min-[768px]:w-[86px]"
               >
                 <span
-                  className={`flex h-[68px] w-[68px] items-center justify-center rounded-full p-[3px] min-[768px]:h-[86px] min-[768px]:w-[86px] ${
+                  className={`story-ring flex h-[68px] w-[68px] items-center justify-center rounded-full p-[3px] min-[768px]:h-[86px] min-[768px]:w-[86px] ${
                     group.unseen ? 'news-story-ring' : 'bg-[#E3E5DD]'
                   }`}
                 >

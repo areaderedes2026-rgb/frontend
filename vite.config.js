@@ -21,12 +21,20 @@ export default defineConfig({
     },
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/leaflet') || id.includes('react-leaflet')) return 'leaflet'
-          if (id.includes('node_modules/pdfjs-dist')) return 'pdfjs'
-          if (id.includes('node_modules/qrcode')) return 'qrcode'
-          if (id.includes('node_modules/jspdf')) return 'jspdf'
-          return undefined
+        // La base compartida va primero: si no, React y el cargador de módulos quedan dentro de
+        // leaflet y jspdf, y todas las páginas descargan el mapa y el generador de PDF.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'base',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]|vite[\\/]preload-helper|rolldown[\\/]runtime|commonjsHelpers/,
+              priority: 20,
+            },
+            { name: 'leaflet', test: /node_modules[\\/](leaflet|react-leaflet|@react-leaflet)/, priority: 10 },
+            { name: 'pdfjs', test: /node_modules[\\/]pdfjs-dist/, priority: 10 },
+            { name: 'qrcode', test: /node_modules[\\/]qrcode/, priority: 10 },
+            { name: 'jspdf', test: /node_modules[\\/]jspdf/, priority: 10 },
+          ],
         },
       },
     },

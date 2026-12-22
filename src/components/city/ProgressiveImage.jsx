@@ -1,27 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 
-function decodeImage(src, srcSet, sizes) {
-  return new Promise((resolve) => {
-    if (!src) {
-      resolve(false)
-      return
-    }
-    const img = new Image()
-    if (srcSet) img.srcset = srcSet
-    if (sizes) img.sizes = sizes
-    img.decoding = 'async'
-    img.src = src
-    const done = () => resolve(true)
-    const fail = () => resolve(false)
-    if (typeof img.decode === 'function') {
-      img.decode().then(done).catch(done)
-    } else {
-      img.onload = done
-      img.onerror = fail
-    }
-  })
-}
-
+/**
+ * Fondo borroso + imagen con fade. La descarga la maneja el navegador (`loading="lazy"`):
+ * solo se piden las imágenes cercanas a la pantalla. Si una falla, queda el fondo borroso.
+ */
 export function ProgressiveImage({
   src,
   srcSet,
@@ -36,35 +18,15 @@ export function ProgressiveImage({
   kenBurns = false,
   readyClassName = '',
 }) {
-  const [ready, setReady] = useState(false)
-  const [shownSrc, setShownSrc] = useState('')
+  const [loadedSrc, setLoadedSrc] = useState('')
+  const ready = Boolean(src) && loadedSrc === src
 
-  useEffect(() => {
-    let cancelled = false
-    setReady(false)
-    if (!src) {
-      setShownSrc('')
-      return undefined
-    }
-    if (priority && typeof document !== 'undefined') {
-      const link = document.createElement('link')
-      link.rel = 'preload'
-      link.as = 'image'
-      link.href = src
-      if (srcSet) link.setAttribute('imagesrcset', srcSet)
-      if (sizes) link.setAttribute('imagesizes', sizes)
-      link.fetchPriority = 'high'
-      document.head.appendChild(link)
-    }
-    decodeImage(src, srcSet, sizes).then(() => {
-      if (cancelled) return
-      setShownSrc(src)
-      requestAnimationFrame(() => setReady(true))
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [priority, sizes, src, srcSet])
+  const checkCached = useCallback(
+    (node) => {
+      if (node?.complete && node.naturalWidth > 0) setLoadedSrc(src)
+    },
+    [src],
+  )
 
   if (!src && !blurSrc) return null
 
@@ -83,16 +45,19 @@ export function ProgressiveImage({
       ) : (
         <span className="city-media-skeleton absolute inset-0" aria-hidden />
       )}
-      {shownSrc ? (
+      {src ? (
         <img
-          src={shownSrc}
-          srcSet={srcSet || undefined}
+          key={src}
+          ref={checkCached}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           sizes={sizes}
+          srcSet={srcSet || undefined}
+          src={src}
           alt={alt}
           width={width}
           height={height}
-          loading={priority ? 'eager' : 'lazy'}
-          fetchPriority={priority ? 'high' : 'auto'}
+          onLoad={() => setLoadedSrc(src)}
           decoding="async"
           className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:duration-200 ${
             ready ? `opacity-100 ${readyClassName || 'scale-100'}` : 'scale-[1.04] opacity-0'

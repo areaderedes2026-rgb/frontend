@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { NewsDetailSkeleton, NewsListSkeleton } from '../components/news/NewsSkeletons.jsx'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { MainLayout } from '../components/layout/MainLayout.jsx'
 import { Home } from '../pages/Home.jsx'
@@ -12,7 +13,14 @@ import { NotFound } from '../pages/NotFound.jsx'
 import { LegalPage } from '../pages/legal/LegalPage.jsx'
 import { SiteMapPage } from '../pages/legal/SiteMapPage.jsx'
 import { publicRouteLoaders } from './publicRoutePreload.js'
+import { warmNewsOverview } from '../services/newsService.js'
 import { useFdcPublic } from '../hooks/useFdcPublic.js'
+
+// Entrada directa a Noticias: página y datos se piden junto con la app, sin esperar el primer render.
+if (/^\/(noticias|news)\/?$/.test(window.location.pathname)) {
+  void publicRouteLoaders.newsList()
+  warmNewsOverview()
+}
 
 const AdminApp = lazy(() => import('./AdminApp.jsx'))
 const History = lazy(publicRouteLoaders.history)
@@ -243,7 +251,7 @@ export function AppRouter() {
         <Route
           path="/noticias"
           element={
-            <Suspense fallback={<PublicRouteFallback />}>
+            <Suspense fallback={<NewsListSkeleton />}>
               <NewsList />
             </Suspense>
           }
@@ -251,7 +259,7 @@ export function AppRouter() {
         <Route
           path="/noticias/:idSlug"
           element={
-            <Suspense fallback={<PublicRouteFallback />}>
+            <Suspense fallback={<NewsDetailSkeleton />}>
               <NewsDetail />
             </Suspense>
           }

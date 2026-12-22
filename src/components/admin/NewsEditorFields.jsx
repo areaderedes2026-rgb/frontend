@@ -48,7 +48,7 @@ export function newsFromServer(data) {
     galleryItems,
     attachments: data.attachments || [],
     status: data.status || 'published',
-    publishedAt: data.publishedAt ? String(data.publishedAt).slice(0, 16) : '',
+    publishedAt: toDatetimeLocal(data.publishedAt),
     byline: data.byline || '',
     coverCaption: data.coverCaption || '',
     coverCredit: data.coverCredit || '',
@@ -95,8 +95,11 @@ export function buildNewsPayload(state, { isApi, extra = {} } = {}) {
   return payload
 }
 
-function datetimeLocalNow() {
-  const d = new Date()
+/** Fecha ISO (UTC) al formato de <input type="datetime-local">, en la hora de quien edita. */
+function toDatetimeLocal(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
   const pad = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
@@ -215,7 +218,7 @@ export function NewsEditorFields({
               <input
                 type="datetime-local"
                 className={inputClass}
-                value={state.publishedAt || datetimeLocalNow()}
+                value={state.publishedAt || toDatetimeLocal(new Date())}
                 onChange={(e) => setField('publishedAt', e.target.value)}
                 disabled={disabled}
               />

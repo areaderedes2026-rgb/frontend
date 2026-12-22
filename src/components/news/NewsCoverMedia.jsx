@@ -1,4 +1,4 @@
-import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
+import { focalToObjectPosition, getResponsiveMediaImage } from '../../utils/imageUrl.js'
 import { ProgressiveImage } from '../city/ProgressiveImage.jsx'
 
 function PhotoPlaceholderIcon({ className }) {
@@ -31,15 +31,13 @@ export function NewsCoverMedia({
   loading = 'lazy',
   iconScale = 'md',
   sizes = '(min-width: 1024px) 33vw, 100vw',
-  gravity = 'auto',
-  objectPosition,
+  focal = '',
 }) {
   const media = imageUrl
     ? getResponsiveMediaImage(imageUrl, {
         widths: [360, 640, 960, 1280, 1600],
         fallbackWidth: 960,
         sizes,
-        gravity,
       })
     : null
 
@@ -61,7 +59,7 @@ export function NewsCoverMedia({
           alt={alt}
           className={imgClassName}
           priority={loading === 'eager'}
-          objectPosition={objectPosition}
+          objectPosition={focalToObjectPosition(focal)}
         />
       ) : (
         <div

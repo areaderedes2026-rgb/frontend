@@ -1,33 +1,83 @@
-export function NewsListSkeleton() {
+import './noticias.css'
+
+export function StoriesSkeleton() {
   return (
-    <div className="space-y-8" aria-hidden>
-      <div className="animate-pulse space-y-3">
-        <div className="h-10 w-64 rounded-xl bg-slate-200" />
-        <div className="h-4 w-full max-w-xl rounded bg-slate-100" />
+    <div className="nt-stories nt-stories--sk" aria-hidden="true">
+      {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+        <span key={i}>
+          <i className="nt-sk nt-sk--round" />
+          <i className="nt-sk nt-sk--line" />
+        </span>
+      ))}
+    </div>
+  )
+}
+
+export function FeaturedSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <div className="nt-sec">
+        <i className="nt-sk nt-sk--h2" />
       </div>
-      <div className="flex gap-2 overflow-hidden">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-10 w-24 shrink-0 animate-pulse rounded-full bg-slate-200" />
-        ))}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="h-[440px] animate-pulse rounded-[24px] bg-slate-200 lg:col-span-2" />
-        <div className="grid gap-4">
-          <div className="h-[210px] animate-pulse rounded-[24px] bg-slate-200" />
-          <div className="h-[210px] animate-pulse rounded-[24px] bg-slate-200" />
+      <div className="nt-top">
+        <div className="nt-ov nt-ov--big nt-sk" />
+        <div className="nt-sidecol">
+          <div className="nt-ov nt-ov--sm nt-sk" />
+          <div className="nt-ov nt-ov--sm nt-sk" />
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} className="animate-pulse overflow-hidden rounded-[22px] border border-slate-200 bg-white">
-            <div className="aspect-video bg-slate-100" />
-            <div className="space-y-2 p-4">
-              <div className="h-3 w-20 rounded bg-slate-200" />
-              <div className="h-5 w-4/5 rounded bg-slate-200" />
-              <div className="h-4 w-full rounded bg-slate-100" />
-            </div>
+    </div>
+  )
+}
+
+export function CardsSkeleton({ count = 6 }) {
+  return Array.from({ length: count }, (_, i) => (
+    <div key={i} className="nt-c nt-card" aria-hidden="true">
+      <div className="nt-card__link">
+        <div className="nt-card__im nt-sk" />
+        <div className="nt-card__b nt-card__b--sk">
+          <i className="nt-sk nt-sk--line" style={{ width: '40%' }} />
+          <i className="nt-sk nt-sk--line" style={{ width: '95%', height: 18 }} />
+          <i className="nt-sk nt-sk--line" style={{ width: '70%', height: 18 }} />
+        </div>
+      </div>
+    </div>
+  ))
+}
+
+export function AsideSkeleton() {
+  return (
+    <div className="nt-c nt-box" aria-hidden="true">
+      <i className="nt-sk nt-sk--line" style={{ width: '55%', height: 20 }} />
+      {[1, 2, 3, 4].map((i) => (
+        <div key={i} className="nt-mr">
+          <span />
+          <i className="nt-sk nt-sk--line" style={{ height: 32 }} />
+          <i className="nt-sk nt-mr__im" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Mientras se descarga la página del listado. */
+export function NewsListSkeleton() {
+  return (
+    <div className="nt" role="status" aria-label="Cargando noticias">
+      <div className="nt-w">
+        <div className="nt-head">
+          <div>
+            <i className="nt-sk nt-sk--line" style={{ width: 120 }} />
+            <i className="nt-sk nt-sk--h1" />
+            <i className="nt-sk nt-sk--line" style={{ width: '70%', height: 18 }} />
           </div>
-        ))}
+          <i className="nt-sk nt-sk--srch" />
+        </div>
+        <StoriesSkeleton />
+        <FeaturedSkeleton />
+        <div className="nt-grid nt-grid--full">
+          <CardsSkeleton count={3} />
+        </div>
       </div>
     </div>
   )
@@ -35,7 +85,7 @@ export function NewsListSkeleton() {
 
 export function NewsDetailSkeleton() {
   return (
-    <div className="mx-auto max-w-5xl animate-pulse space-y-6" aria-hidden>
+    <div className="mx-auto max-w-5xl animate-pulse space-y-6 px-4" aria-hidden>
       <div className="h-3 w-40 rounded bg-slate-200" />
       <div className="h-14 w-4/5 rounded-xl bg-slate-200" />
       <div className="h-[420px] rounded-[24px] bg-slate-200 sm:h-[640px]" />

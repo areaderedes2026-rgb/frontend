@@ -16,8 +16,8 @@ export function newsListPath(params = {}) {
   if (params.q) search.set('q', params.q)
   if (params.cat) search.set('cat', params.cat)
   if (params.mes) search.set('mes', params.mes)
-  if (params.orden && params.orden !== 'recent') search.set('orden', params.orden)
-  if (params.vista && params.vista !== 'grid') search.set('vista', params.vista)
+  if (params.orden && params.orden !== 'recientes') search.set('orden', params.orden)
+  if (params.vista && params.vista !== 'grilla') search.set('vista', params.vista)
   if (params.p && Number(params.p) > 1) search.set('p', String(params.p))
   const qs = search.toString()
   return qs ? `/noticias?${qs}` : '/noticias'

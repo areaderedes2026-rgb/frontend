@@ -1,258 +1,207 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Container } from '../../components/ui/Container.jsx'
-import { useNewsList } from '../../hooks/useNewsList.js'
-import { fetchNewsStories } from '../../services/newsService.js'
 import { NewsStories } from '../../components/city/NewsStories.jsx'
-import { NewsHeader } from '../../components/news/NewsHeader.jsx'
-import { NewsSearch } from '../../components/news/NewsSearch.jsx'
-import { NewsFilterBar } from '../../components/news/NewsFilterBar.jsx'
-import { FeaturedNews } from '../../components/news/FeaturedNews.jsx'
-import { NewsCard } from '../../components/news/NewsCard.jsx'
-import { MostRead } from '../../components/news/MostRead.jsx'
 import { ArchiveFilter } from '../../components/news/ArchiveFilter.jsx'
+import { FeaturedNews } from '../../components/news/FeaturedNews.jsx'
+import { MostRead } from '../../components/news/MostRead.jsx'
+import { NewsCard } from '../../components/news/NewsCard.jsx'
+import { NewsFilterBar } from '../../components/news/NewsFilterBar.jsx'
+import { NewsFiltersDialog } from '../../components/news/NewsFiltersDialog.jsx'
+import { NewsHeader } from '../../components/news/NewsHeader.jsx'
+import {
+  AsideSkeleton,
+  CardsSkeleton,
+  FeaturedSkeleton,
+  StoriesSkeleton,
+} from '../../components/news/NewsSkeletons.jsx'
 import { TopicTiles } from '../../components/news/TopicTiles.jsx'
-import { NewsListSkeleton } from '../../components/news/NewsSkeletons.jsx'
-import { principalNamesFromNews } from '../../data/newsTaxonomy.js'
-import { foldCategory } from '../../data/newsCategoryStyles.js'
-import { MUNICIPAL_WHATSAPP } from '../../utils/constants.js'
-import { newsListPath } from '../../utils/newsUrls.js'
+import { WhatsappCard } from '../../components/news/WhatsappCard.jsx'
+import { NEWS_PAGE_SIZE, useNewsFeed, useNewsOverview, useNewsStories } from '../../hooks/useNewsFeed.js'
+import { useScrollMemory } from '../../hooks/useScrollMemory.js'
+import { periodLabel } from '../../utils/newsPeriods.js'
+import '../../components/news/noticias.css'
 
-const PAGE_SIZE = 9
+const DEFAULTS = { q: '', cat: '', mes: '', orden: 'recientes', vista: 'grilla', p: 1 }
 
-function normalize(text) {
-  return String(text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-}
-
-function monthKey(iso) {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-
-function monthLabel(key) {
-  const [y, m] = key.split('-').map(Number)
-  const d = new Date(y, m - 1, 1)
-  return d.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
+function readFilters(params) {
+  const mes = params.get('mes') || ''
+  return {
+    q: (params.get('q') || '').slice(0, 120),
+    cat: params.get('cat') || '',
+    mes: /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(mes) ? mes : '',
+    orden: params.get('orden') === 'antiguas' ? 'antiguas' : 'recientes',
+    vista: params.get('vista') === 'lista' ? 'lista' : 'grilla',
+    p: Math.max(1, Math.floor(Number(params.get('p'))) || 1),
+  }
 }
 
 export function NewsList() {
-  const { items, loading, error } = useNewsList()
   const [params, setParams] = useSearchParams()
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [stories, setStories] = useState([])
-  const searchFocusRef = useRef(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const contentRef = useRef(null)
+  const filters = readFilters(params)
+  const filtering = Boolean(filters.q || filters.cat || filters.mes)
 
-  const q = params.get('q') || ''
-  const cat = params.get('cat') || ''
-  const mes = params.get('mes') || ''
-  const orden = params.get('orden') || 'recent'
-  const page = Math.max(1, Number(params.get('p') || 1))
+  const { overview, loading: overviewLoading } = useNewsOverview()
+  const stories = useNewsStories()
+  // Si las destacadas no cargan, esas notas tienen que aparecer en la grilla.
+  const withFeatured = !filtering && filters.orden === 'recientes' && !overview?.failed
+  const feed = useNewsFeed({ ...filters, page: filters.p, hideFeatured: withFeatured })
+  useScrollMemory(!feed.loading && !overviewLoading && stories !== null)
 
-  function patchParams(next) {
-    const merged = {
-      q,
-      cat,
-      mes,
-      orden,
-      p: 1,
-      ...next,
+  const categories = overview?.categories || []
+  const archive = overview?.archive || []
+  const category = categories.find((c) => c.slug === filters.cat)
+
+  /** Si ya bajó por la página, los resultados nuevos se muestran desde el principio. */
+  function showFromStart() {
+    const content = contentRef.current
+    if (content && content.getBoundingClientRect().top < 0) {
+      content.scrollIntoView({ block: 'start', behavior: 'instant' })
     }
-    setParams(
-      Object.fromEntries(
-        Object.entries({
-          q: merged.q,
-          cat: merged.cat,
-          mes: merged.mes,
-          orden: merged.orden !== 'recent' ? merged.orden : '',
-          p: merged.p > 1 ? String(merged.p) : '',
-        }).filter(([, v]) => v),
-      ),
-      { replace: true },
-    )
   }
 
-  useEffect(() => {
-    function onKey(e) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setSearchOpen(true)
-        searchFocusRef.current = true
-      }
-      if (e.key === 'Escape') setSearchOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  function change(patch, { keepPage = false } = {}) {
+    setParams(
+      (current) => {
+        const next = { ...readFilters(current), ...(keepPage ? {} : { p: 1 }), ...patch }
+        return Object.fromEntries(
+          Object.entries(next)
+            .filter(([name, value]) => value !== DEFAULTS[name])
+            .map(([name, value]) => [name, String(value)]),
+        )
+      },
+      { replace: true, preventScrollReset: true },
+    )
+    if (!keepPage) showFromStart()
+  }
 
-  useEffect(() => {
-    let cancelled = false
-    fetchNewsStories()
-      .then((data) => {
-        if (!cancelled) setStories(Array.isArray(data) ? data : [])
-      })
-      .catch(() => {
-        if (!cancelled) setStories([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const categories = useMemo(() => principalNamesFromNews(items), [items])
-
-  const months = useMemo(() => {
-    const keys = [...new Set(items.map((n) => monthKey(n.publishedAt)).filter(Boolean))]
-    return keys
-      .sort((a, b) => (a < b ? 1 : -1))
-      .slice(0, 18)
-      .map((value) => ({ value, label: monthLabel(value) }))
-  }, [items])
-
-  const filtered = useMemo(() => {
-    const qn = normalize(q)
-    let list = items.filter((n) => {
-      if (qn) {
-        const hay = normalize(`${n.title} ${n.summary} ${n.category} ${n.body || ''}`)
-        if (!hay.includes(qn)) return false
-      }
-      if (cat && foldCategory(n.category) !== foldCategory(cat)) return false
-      if (mes && monthKey(n.publishedAt) !== mes) return false
-      return true
-    })
-    if (orden === 'read') {
-      list = [...list].sort((a, b) => Number(b.stats?.views || 0) - Number(a.stats?.views || 0))
-    } else {
-      list = [...list].sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
-    }
-    return list
-  }, [items, q, cat, mes, orden])
-
-  const featured = useMemo(() => {
-    const marked = filtered.filter((n) => n.featured).slice(0, 3)
-    if (marked.length) return marked
-    return filtered.slice(0, 3)
-  }, [filtered])
-
-  const featuredIds = new Set(featured.map((n) => n.id))
-  const rest = filtered.filter((n) => !featuredIds.has(n.id))
-  const visible = rest.slice(0, page * PAGE_SIZE)
-  const hasMore = visible.length < rest.length
-
-  const mostRead = useMemo(() => {
-    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000
-    return [...items]
-      .filter((n) => new Date(n.publishedAt).getTime() >= cutoff)
-      .sort((a, b) => Number(b.stats?.views || 0) - Number(a.stats?.views || 0))
-      .slice(0, 5)
-  }, [items])
-
-  const waHref = `https://wa.me/${MUNICIPAL_WHATSAPP.phone}`
+  const clear = () => change({ q: '', cat: '', mes: '' })
+  const describe = [
+    category?.name,
+    filters.mes ? periodLabel(filters.mes, { withYear: true }) : '',
+    filters.q ? `“${filters.q}”` : '',
+  ].filter(Boolean)
 
   return (
-    <div className="bg-[#F4F6F0] pb-16 pt-8 sm:pt-10">
-      <Container>
-        {loading ? (
-          <NewsListSkeleton />
-        ) : error ? (
-          <p className="rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800" role="alert">
-            {error}
-          </p>
-        ) : (
-          <>
-            <NewsHeader onSearchClick={() => setSearchOpen(true)} />
-            <NewsSearch
-              open={searchOpen}
-              value={q}
-              onChange={(value) => patchParams({ q: value })}
-              onClose={() => setSearchOpen(false)}
-            />
-            <NewsFilterBar
-              categories={categories}
-              category={cat}
-              onCategory={(value) => patchParams({ cat: value })}
-              month={mes}
-              months={months}
-              onMonth={(value) => patchParams({ mes: value })}
-              order={orden}
-              onOrder={(value) => patchParams({ orden: value })}
-            />
+    <div className="nt">
+      <div className="nt-w">
+        <NewsHeader query={filters.q} onSearch={(q) => change({ q })} whatsappUrl={overview?.whatsappChannelUrl} />
+      </div>
 
-            {stories.length ? (
-              <div className="mt-6">
-                <NewsStories groups={stories} />
-              </div>
+      <div ref={contentRef} className="nt-anchor" />
+      <NewsFilterBar
+        categories={categories}
+        filters={filters}
+        loading={overviewLoading}
+        onChange={change}
+        onOpenFilters={() => setDialogOpen(true)}
+      />
+
+      <div className="nt-w">
+        {filtering ? null : stories === null ? (
+          <StoriesSkeleton />
+        ) : stories.length ? (
+          <section aria-label="Historias">
+            <NewsStories groups={stories} className="nt-stories" />
+          </section>
+        ) : null}
+
+        {!withFeatured ? null : overviewLoading ? (
+          <FeaturedSkeleton />
+        ) : (
+          <FeaturedNews items={overview.featured} />
+        )}
+
+        <div className="nt-main">
+          <section aria-labelledby="nt-ultimas" aria-busy={feed.refreshing || feed.loading}>
+            <div className="nt-sec nt-sec--main">
+              <h2 id="nt-ultimas">{filtering ? 'Resultados' : 'Últimas noticias'}</h2>
+              {filtering ? (
+                <button type="button" onClick={clear}>
+                  Limpiar filtros
+                </button>
+              ) : null}
+            </div>
+            {filtering ? (
+              <p className="nt-found" role="status">
+                {feed.refreshing || feed.loading
+                  ? 'Buscando…'
+                  : `${feed.total} ${feed.total === 1 ? 'nota' : 'notas'} · ${describe.join(' · ')}`}
+              </p>
             ) : null}
 
-            <div className="mt-8">
-              <FeaturedNews items={featured} />
-            </div>
-
-            <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-              <div>
-                {q || cat || mes ? (
-                  <p className="mb-4 text-sm text-city-muted">
-                    {filtered.length} {filtered.length === 1 ? 'nota' : 'notas'}
-                    {q ? ` para “${q}”` : ''}
-                  </p>
-                ) : null}
-                <div className="hidden grid-cols-1 gap-5 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-                  {visible.map((n) => (
-                    <NewsCard key={n.id} news={n} variant="grid" />
-                  ))}
-                </div>
-                <div className="grid gap-2 sm:hidden">
-                  {visible.map((n) => (
-                    <NewsCard key={n.id} news={n} variant="compact" />
-                  ))}
-                </div>
-                {hasMore ? (
-                  <div className="mt-8 flex justify-center">
-                    <button
-                      type="button"
-                      onClick={() => patchParams({ p: page + 1 })}
-                      className="h-12 rounded-full bg-city-ink px-6 text-sm font-semibold text-white"
-                    >
-                      Cargar más
-                    </button>
-                  </div>
-                ) : null}
-                {!filtered.length ? (
-                  <p className="rounded-[24px] border border-dashed border-city-border bg-white p-8 text-center text-city-muted">
-                    No hay notas con esos filtros.
-                  </p>
-                ) : null}
+            {feed.failed ? (
+              <div className="nt-c nt-empty" role="alert">
+                <h3>No pudimos cargar las noticias</h3>
+                <p>Revisá tu conexión y volvé a intentar.</p>
+                <button type="button" className="nt-btn nt-btn--ink" onClick={feed.retry}>
+                  Reintentar
+                </button>
               </div>
-              <div className="space-y-4">
-                <MostRead items={mostRead} />
-                <ArchiveFilter months={months} value={mes} onChange={(value) => patchParams({ mes: value })} />
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block rounded-[24px] bg-city-ink p-5 text-white"
+            ) : !feed.loading && !feed.items.length ? (
+              <div className="nt-c nt-empty">
+                <h3>No encontramos notas con esa búsqueda</h3>
+                <p>Probá con otra palabra, elegí otro tema o mirá todas las noticias.</p>
+                <button type="button" className="nt-btn nt-btn--ink" onClick={clear}>
+                  Ver todas las noticias
+                </button>
+              </div>
+            ) : (
+              <>
+                <div
+                  key={`${filters.q}|${filters.cat}|${filters.mes}|${filters.orden}`}
+                  className={`nt-grid nt-fade ${filters.vista === 'lista' ? 'nt-grid--list' : ''} ${
+                    feed.refreshing ? 'is-refreshing' : ''
+                  }`}
                 >
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/55">WhatsApp</p>
-                  <p className="mt-2 font-display text-lg font-bold">Escribinos al municipio</p>
-                  <p className="mt-1 text-sm text-white/70">{MUNICIPAL_WHATSAPP.display}</p>
-                </a>
-              </div>
-            </div>
+                  {feed.items.map((news) => (
+                    <NewsCard key={news.id} news={news} />
+                  ))}
+                  {feed.loading || feed.loadingMore ? <CardsSkeleton count={feed.loading ? NEWS_PAGE_SIZE : 3} /> : null}
+                </div>
+                {feed.loading ? null : (
+                  <div className="nt-more">
+                    {feed.items.length < feed.total ? (
+                      <button
+                        type="button"
+                        className="nt-btn nt-btn--ink"
+                        disabled={feed.loadingMore}
+                        onClick={() => change({ p: filters.p + 1 }, { keepPage: true })}
+                      >
+                        {feed.loadingMore ? 'Cargando…' : 'Cargar más noticias'}
+                      </button>
+                    ) : null}
+                    <div className="nt-pbar" aria-hidden="true">
+                      <span style={{ width: `${(feed.items.length / feed.total) * 100}%` }} />
+                    </div>
+                    <small role="status">
+                      Mostrando {feed.items.length} de {feed.total}
+                    </small>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
 
-            <TopicTiles
-              topics={categories}
-              onSelect={(topic) => {
-                patchParams({ cat: topic })
-                window.scrollTo({ top: 0, behavior: 'smooth' })
-              }}
-            />
-            <p className="sr-only">{newsListPath({ q, cat, mes, orden, p: page })}</p>
-          </>
-        )}
-      </Container>
+          <aside className="nt-aside" aria-label="Más noticias">
+            {overviewLoading ? <AsideSkeleton /> : <MostRead items={overview.mostRead} />}
+            <ArchiveFilter archive={archive} value={filters.mes} onChange={(mes) => change({ mes })} />
+            <WhatsappCard url={overview?.whatsappChannelUrl} />
+          </aside>
+        </div>
+
+        <TopicTiles topics={overview?.topics} onOpenAll={() => setDialogOpen(true)} onSelect={showFromStart} />
+      </div>
+
+      <NewsFiltersDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        categories={categories}
+        archive={archive}
+        filters={filters}
+        onChange={change}
+      />
     </div>
   )
 }

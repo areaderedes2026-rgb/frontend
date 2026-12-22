@@ -36,3 +36,18 @@ export function formatDateTime(isoString) {
     minute: '2-digit',
   })
 }
+
+const NEWS_DATE = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'America/Argentina/Tucuman',
+})
+
+/** Fecha de tarjeta del módulo de noticias (ej. 19 dic 2026), en hora argentina. */
+export function formatNewsDate(isoString) {
+  const d = new Date(isoString)
+  if (!isoString || Number.isNaN(d.getTime())) return ''
+  const part = Object.fromEntries(NEWS_DATE.formatToParts(d).map((p) => [p.type, p.value]))
+  return `${part.day} ${part.month.replace('.', '')} ${part.year}`
+}

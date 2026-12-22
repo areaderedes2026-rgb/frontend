@@ -23,7 +23,7 @@ function resetHorizontalScroll() {
  * - Respeta anclas (#hash) para no romper navegación interna a secciones.
  * - En navegaciones POP (botón atrás/adelante del navegador) no fuerza scroll
  *   para permitir la restauración nativa de posición previa.
- * - Usa `useLayoutEffect` + `behavior: 'auto'` para mover el scroll antes del
+ * - Usa `useLayoutEffect` + `behavior: 'instant'` ('auto' heredaría el scroll suave del CSS) para mover el scroll antes del
  *   primer paint de la nueva página (evita flicker y que IntersectionObserver
  *   se inicialice con la posición vieja en mobile).
  * - En móvil, también corrige scroll horizontal residual tras refresh/bfcache.
@@ -48,7 +48,7 @@ export function ScrollToTop() {
       return
     }
 
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [pathname, hash, navigationType])
 
   useEffect(() => {

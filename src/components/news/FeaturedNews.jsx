@@ -1,15 +1,22 @@
-import { NewsCard } from './NewsCard.jsx'
+import { NewsOverlayCard } from './NewsCard.jsx'
 
 export function FeaturedNews({ items = [] }) {
-  const [main, ...rest] = items.slice(0, 3)
+  const [main, ...rest] = items
   if (!main) return null
   return (
-    <section aria-label="Notas destacadas" className="grid gap-4 lg:grid-cols-3">
-      <NewsCard news={main} variant="featured" priority className="lg:col-span-2" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-        {rest.map((item) => (
-          <NewsCard key={item.id} news={item} variant="medium" />
-        ))}
+    <section aria-labelledby="nt-destacadas">
+      <div className="nt-sec">
+        <h2 id="nt-destacadas">Destacadas</h2>
+      </div>
+      <div className={`nt-top ${rest.length ? '' : 'nt-top--solo'}`}>
+        <NewsOverlayCard news={main} size="big" />
+        {rest.length ? (
+          <div className="nt-sidecol">
+            {rest.slice(0, 2).map((item) => (
+              <NewsOverlayCard key={item.id} news={item} />
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   )

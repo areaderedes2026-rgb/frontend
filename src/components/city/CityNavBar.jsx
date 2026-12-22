@@ -208,6 +208,11 @@ export function CityNavBar({ overlay = false }) {
   }, [overlay, scrolled, desktopSearch])
 
   useEffect(() => {
+    document.documentElement.toggleAttribute('data-nav-hidden', hidden)
+    return () => document.documentElement.removeAttribute('data-nav-hidden')
+  }, [hidden])
+
+  useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY
       setScrolled(y > 24)
