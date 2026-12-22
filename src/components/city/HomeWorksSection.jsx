@@ -39,7 +39,7 @@ export function HomeWorksSection({ works = [], loading = false }) {
       ) : (
         <>
           <Container className="mt-8 hidden min-[1200px]:block">
-            <div className="grid grid-cols-3 gap-[18px]">
+            <div className={`grid gap-[18px] ${items.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {items.map((work, i) => (
                 <RevealOnScroll key={work.id} delayMs={i * 80}>
                   <WorkCard work={work} />

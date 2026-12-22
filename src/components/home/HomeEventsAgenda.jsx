@@ -57,7 +57,6 @@ export function HomeEventsAgenda({ events = [], loading = false }) {
   const weekDays = weekKeys.map((key) => ({ key }))
   const todayKey = dayKeyAr()
   const [selectedKey, setSelectedKey] = useState(todayKey)
-  const [dir, setDir] = useState('next')
 
   const selectedEvents = grouped.get(selectedKey) || []
   const upcoming = list.filter((e) => dayKeyAr(e.eventDate) > selectedKey).slice(0, 4)
@@ -65,15 +64,10 @@ export function HomeEventsAgenda({ events = [], loading = false }) {
   const alerts = eventAlertsHref()
   const feed = calendarFeedUrl(getApiBase())
 
-  function selectDay(key, direction) {
-    setDir(direction || (key > selectedKey ? 'next' : 'prev'))
-    setSelectedKey(key)
-  }
-
   function onSwipe(delta) {
     const idx = weekKeys.indexOf(selectedKey)
-    if (delta > 40 && idx > 0) selectDay(weekKeys[idx - 1], 'prev')
-    if (delta < -40 && idx < weekKeys.length - 1) selectDay(weekKeys[idx + 1], 'next')
+    if (delta > 40 && idx > 0) setSelectedKey(weekKeys[idx - 1])
+    if (delta < -40 && idx < weekKeys.length - 1) setSelectedKey(weekKeys[idx + 1])
   }
 
   return (
@@ -100,6 +94,20 @@ export function HomeEventsAgenda({ events = [], loading = false }) {
         <div className="mt-8 hidden min-[768px]:block">
           {loading ? (
             <Skeleton />
+          ) : !columns.length ? (
+            <div className={`grid gap-[18px] ${alerts ? 'min-[1200px]:grid-cols-[2fr_1fr]' : ''}`}>
+              <EmptyState
+                className="flex flex-col items-center justify-center min-[1200px]:min-h-[280px]"
+                title="Todavía no hay actividades cargadas para los próximos días"
+                detail="Mirá la agenda completa para ver otras fechas."
+                action={
+                  <Link to={ROUTES.events} className="inline-flex min-h-11 items-center text-sm font-semibold text-city-blue">
+                    Ver agenda completa
+                  </Link>
+                }
+              />
+              {alerts ? <EventAlertsCard /> : null}
+            </div>
           ) : (
             <WeekTimeline
               columns={columns}
@@ -110,12 +118,14 @@ export function HomeEventsAgenda({ events = [], loading = false }) {
       </Container>
 
       <div className="mt-6 min-[768px]:hidden">
-        <DayStrip
-          days={weekDays}
-          selectedKey={selectedKey}
-          onSelect={selectDay}
-          eventKeys={new Set(grouped.keys())}
-        />
+        <Container>
+          <DayStrip
+            days={weekDays}
+            selectedKey={selectedKey}
+            onSelect={setSelectedKey}
+            eventKeys={new Set(grouped.keys())}
+          />
+        </Container>
         <Container className="mt-4">
           {loading ? (
             <div className="city-media-skeleton h-[320px] rounded-[24px]" />
@@ -125,7 +135,6 @@ export function HomeEventsAgenda({ events = [], loading = false }) {
               events={selectedEvents}
               upcoming={upcoming}
               nextHint={nextHint}
-              dir={dir}
               onSwipe={onSwipe}
               feed={feed}
             />
@@ -136,11 +145,10 @@ export function HomeEventsAgenda({ events = [], loading = false }) {
   )
 }
 
-function MobileDay({ selectedKey, events, upcoming, nextHint, dir, onSwipe, feed }) {
+function MobileDay({ selectedKey, events, upcoming, nextHint, onSwipe, feed }) {
   const [touchX, setTouchX] = useState(null)
   const featured = events[0]
   const rest = events.slice(1)
-  const shift = dir === 'next' ? '8px' : '-8px'
 
   return (
     <div
@@ -154,7 +162,6 @@ function MobileDay({ selectedKey, events, upcoming, nextHint, dir, onSwipe, feed
       <div
         key={selectedKey}
         className="motion-safe:animate-[city-search-in_220ms_var(--ease-city)]"
-        style={{ transform: `translateX(${shift})` }}
       >
         {featured ? (
           <EventCard

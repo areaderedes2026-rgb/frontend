@@ -495,7 +495,6 @@ export function AdminSettingsHome() {
                   heroContent={previewHero}
                   liveContent={previewLive}
                   events={[]}
-                  loading={false}
                 />
               </div>
               <EditHotspot

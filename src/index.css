@@ -53,6 +53,28 @@
     }
   }
 
+  /* El inicio usa casi todo el ancho; el resto del sitio conserva el de siempre. */
+  .home-wide {
+    --page-max: 120rem;
+    --page-gutter: clamp(2rem, 2.4vw, 3.5rem);
+  }
+
+  /* La página ya reserva el alto del menú al saltar a una sección. */
+  .home-wide .city-section {
+    scroll-margin-top: 0;
+  }
+
+  @media (min-width: 1200px) {
+    .home-wide .city-section {
+      padding-block: 4.5rem;
+    }
+
+    /* Dos tarjetas lado a lado, siempre del mismo alto. */
+    .home-pair > * > * {
+      height: 100%;
+    }
+  }
+
   .skip-link {
     position: absolute;
     left: 1rem;

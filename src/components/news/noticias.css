@@ -1983,3 +1983,65 @@ li:first-child > .nt-it {
     transform: translateY(40%);
   }
 }
+
+/* Noticias en la portada del sitio */
+.nt-home {
+  margin-top: 32px;
+}
+.nt-home .nt-stories {
+  margin-bottom: 26px;
+}
+.nt-home .nt-chips {
+  margin-bottom: 22px;
+}
+.nt-home .nt-top {
+  margin-bottom: 18px;
+}
+.nt-home .nt-sec {
+  display: none;
+}
+.nt-home__body {
+  transition: opacity 0.2s;
+}
+.nt-home__body.is-refreshing {
+  opacity: 0.55;
+}
+.nt-grid--home {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.nt-home__msg {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 48px 20px;
+  border-radius: 28px;
+  background: #fff;
+  color: var(--color-city-muted);
+  text-align: center;
+}
+.nt-home__all {
+  display: none;
+}
+@media (max-width: 1199px) {
+  .nt-grid--home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nt-home__all {
+    display: flex;
+    margin-top: 22px;
+  }
+}
+@media (max-width: 767px) {
+  .nt-home {
+    margin-top: 22px;
+  }
+  .nt-home .nt-top {
+    margin-bottom: 12px;
+  }
+  .nt-home .nt-chips {
+    margin-right: -16px;
+  }
+  .nt-grid--home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

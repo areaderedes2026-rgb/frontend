@@ -20,21 +20,21 @@ import {
   mergeHomeEmergencyContent,
 } from '../data/homeEmergencyContent.js'
 import { DEFAULT_HOME_MAP_CONTENT, mergeHomeMapContent } from '../data/homeMapContent.js'
-import { useNewsList } from '../hooks/useNewsList.js'
 import { fetchPublicEvents } from '../services/eventsService.js'
 import { fetchHomeEmergencyContent } from '../services/homeEmergencyService.js'
 import { fetchHomeHeroContent } from '../services/homeHeroService.js'
 import { fetchHomeLiveContent } from '../services/homeLiveService.js'
 import { fetchHomeMapContent } from '../services/homeMapService.js'
 import { fetchHomeWorks } from '../services/worksService.js'
+import { readHomeCache, writeHomeCache } from '../utils/homeCache.js'
 import { sortPublicEventsForDisplay } from '../utils/publicEvents.js'
 
 export function Home() {
   const location = useLocation()
-  const { items: news, loading: newsLoading } = useNewsList()
-  const [homeHeroContent, setHomeHeroContent] = useState(DEFAULT_HOME_HERO_CONTENT)
-  const [homeHeroLoading, setHomeHeroLoading] = useState(true)
-  const [homeLiveContent, setHomeLiveContent] = useState(DEFAULT_HOME_LIVE_CONTENT)
+  const [homeHeroContent, setHomeHeroContent] = useState(() => readHomeCache('hero'))
+  const [homeLiveContent, setHomeLiveContent] = useState(
+    () => readHomeCache('live') || DEFAULT_HOME_LIVE_CONTENT,
+  )
   const [homeMapContent, setHomeMapContent] = useState(DEFAULT_HOME_MAP_CONTENT)
   const [homeEmergencyContent, setHomeEmergencyContent] = useState(DEFAULT_HOME_EMERGENCY_CONTENT)
   const [homeEmergencyLoading, setHomeEmergencyLoading] = useState(true)
@@ -50,17 +50,12 @@ export function Home() {
     async function loadHero() {
       try {
         const remote = await fetchHomeHeroContent()
-        if (!cancelled) {
-          setHomeHeroContent(mergeHomeHeroContent(DEFAULT_HOME_HERO_CONTENT, remote || {}))
-        }
+        const content = mergeHomeHeroContent(DEFAULT_HOME_HERO_CONTENT, remote || {})
+        if (cancelled) return
+        setHomeHeroContent(content)
+        writeHomeCache('hero', content)
       } catch {
-        if (!cancelled) {
-          setHomeHeroContent(DEFAULT_HOME_HERO_CONTENT)
-        }
-      } finally {
-        if (!cancelled) {
-          setHomeHeroLoading(false)
-        }
+        if (!cancelled) setHomeHeroContent((current) => current || DEFAULT_HOME_HERO_CONTENT)
       }
     }
     void loadHero()
@@ -74,11 +69,12 @@ export function Home() {
     async function loadLive() {
       try {
         const remote = await fetchHomeLiveContent()
-        if (!cancelled) {
-          setHomeLiveContent(mergeHomeLiveContent(DEFAULT_HOME_LIVE_CONTENT, remote || {}))
-        }
+        const content = mergeHomeLiveContent(DEFAULT_HOME_LIVE_CONTENT, remote || {})
+        if (cancelled) return
+        setHomeLiveContent(content)
+        writeHomeCache('live', content)
       } catch {
-        if (!cancelled) setHomeLiveContent(DEFAULT_HOME_LIVE_CONTENT)
+        // Queda lo último conocido.
       }
     }
     void loadLive()
@@ -178,20 +174,21 @@ export function Home() {
   return (
     <>
       <CityHero
-        heroContent={homeHeroContent}
+        heroContent={homeHeroContent || undefined}
         liveContent={homeLiveContent}
         events={visibleEvents}
-        loading={homeHeroLoading}
+        pending={!homeHeroContent}
       />
-      <NeighborhoodSection events={visibleEvents} mapContent={homeMapContent} />
 
-      <HomeNewsSection news={news} loading={newsLoading} />
-      <HomeWorksSection works={homeWorks} loading={homeWorksLoading} />
+      <HomeNewsSection />
+      <NeighborhoodSection events={visibleEvents} mapContent={homeMapContent} />
+      <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />
+
+      <HomeDiscoverTrancas />
       <HomeMapSection />
 
-      <HomeEventsAgenda events={visibleEvents} loading={eventsLoading} />
+      <HomeWorksSection works={homeWorks} loading={homeWorksLoading} />
       <HomeParticipation />
-      <HomeDiscoverTrancas />
 
       <section id="areas" className="city-section" aria-labelledby="titulo-areas-inicio">
         <Container>

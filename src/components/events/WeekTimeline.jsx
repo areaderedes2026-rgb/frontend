@@ -5,10 +5,12 @@ import { EventCard } from './EventCard.jsx'
 export function WeekTimeline({ columns = [], alertsCard = null }) {
   const [openDays, setOpenDays] = useState(() => new Set())
 
+  const cells = columns.length + (columns.length < 4 && alertsCard ? 1 : 0)
+
   return (
-    <div className="relative">
+    <div className="relative" style={{ '--agenda-columnas': Math.max(2, cells) }}>
       <div className="agenda-timeline-line pointer-events-none absolute top-[28px] right-2 left-2 hidden h-px border-t border-dashed border-city-border min-[1200px]:block" aria-hidden />
-      <div className="grid gap-[18px] min-[768px]:grid-cols-2 min-[1200px]:grid-cols-4">
+      <div className="grid gap-[18px] min-[768px]:grid-cols-2 min-[1200px]:grid-cols-[repeat(var(--agenda-columnas),minmax(0,1fr))]">
         {columns.map((col, i) => {
           const isToday = col.key === dayKeyAr()
           const extra = col.events.slice(1)

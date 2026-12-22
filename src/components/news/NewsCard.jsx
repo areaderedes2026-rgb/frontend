@@ -17,7 +17,7 @@ export function NewsDate({ value }) {
 }
 
 /** Tarjeta blanca de la grilla. En celular pasa a fila compacta. */
-export function NewsCard({ news }) {
+export function NewsCard({ news, sizes = '(min-width: 1100px) 310px, (min-width: 768px) 46vw, 224px' }) {
   const link = useNewsLink(news)
   return (
     <article className="nt-c nt-card">
@@ -29,7 +29,7 @@ export function NewsCard({ news }) {
             focal={news.coverFocal}
             className="nt-fill"
             imgClassName="nt-zoom"
-            sizes="(min-width: 1100px) 310px, (min-width: 768px) 46vw, 224px"
+            sizes={sizes}
             iconScale="sm"
           />
           <NewsLabel category={news.category} />
@@ -55,7 +55,14 @@ export function NewsCard({ news }) {
 }
 
 /** Tarjeta con la foto de fondo: `big` para la destacada principal, `sm` para las dos medianas. */
-export function NewsOverlayCard({ news, size = 'sm' }) {
+export function NewsOverlayCard({
+  news,
+  size = 'sm',
+  loading = 'eager',
+  sizes = size === 'big'
+    ? '(min-width: 1376px) 806px, (min-width: 768px) 60vw, 100vw'
+    : '(min-width: 1376px) 488px, (min-width: 768px) 38vw, 50vw',
+}) {
   const big = size === 'big'
   const link = useNewsLink(news)
   return (
@@ -68,8 +75,8 @@ export function NewsOverlayCard({ news, size = 'sm' }) {
             focal={news.coverFocal}
             className="nt-fill"
             imgClassName="nt-zoom"
-            sizes={big ? '(min-width: 1376px) 806px, (min-width: 768px) 60vw, 100vw' : '(min-width: 1376px) 488px, (min-width: 768px) 38vw, 50vw'}
-            loading="eager"
+            sizes={sizes}
+            loading={loading}
             iconScale={big ? 'lg' : 'md'}
           />
         </div>

@@ -49,7 +49,7 @@ export function HomeParticipation() {
           highlight="mejora Trancas."
           description="Reportá problemas del barrio, opiná en encuestas y seguí cómo se resuelve cada pedido."
         />
-        <div className="mt-8 grid gap-[18px] min-[1200px]:grid-cols-[1.35fr_1fr]">
+        <div className="home-pair mt-8 grid gap-[18px] min-[1200px]:grid-cols-[1.35fr_1fr]">
           <RevealOnScroll>
             <ReportCTA
               categories={data.categories}

@@ -1,156 +1,128 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { foldCategory } from '../../data/newsCategoryStyles.js'
-import {
-  isPrincipalCategoryName,
-  principalNamesFromNews,
-} from '../../data/newsTaxonomy.js'
-import { fetchNewsStories } from '../../services/newsService.js'
+import { useNewsFeed, useNewsOverview, useNewsStories } from '../../hooks/useNewsFeed.js'
 import { ROUTES } from '../../utils/constants.js'
+import { newsListPath } from '../../utils/newsUrls.js'
+import { NewsCard, NewsOverlayCard } from '../news/NewsCard.jsx'
+import { NewsIcon } from '../news/NewsIcon.jsx'
+import { CardsSkeleton, FeaturedSkeleton, StoriesSkeleton } from '../news/NewsSkeletons.jsx'
 import { Container } from '../ui/Container.jsx'
-import { CategoryChips } from './CategoryChips.jsx'
-import { FeaturedNewsCard } from './FeaturedNewsCard.jsx'
-import { NewsListItem } from './NewsListItem.jsx'
 import { NewsStories } from './NewsStories.jsx'
 import { SectionHeader } from './SectionHeader.jsx'
 
-function byDate(a, b) {
-  return new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0)
+const MAX_CHIPS = 7
+const CARDS = 4
+
+/** Tres notas arriba y hasta cuatro abajo; con menos de tres van todas como tarjetas. */
+function arrange(featured, items) {
+  const top = featured.length >= 3 ? featured.slice(0, 3) : items.length >= 3 ? items.slice(0, 3) : []
+  const used = new Set(top.map((n) => n.id))
+  return { top, cards: items.filter((n) => !used.has(n.id)).slice(0, CARDS) }
 }
 
-export function HomeNewsSection({ news = [], loading = false }) {
-  const [filter, setFilter] = useState('all')
-  const [storyGroups, setStoryGroups] = useState([])
-  const sorted = useMemo(() => [...news].sort(byDate), [news])
+export function HomeNewsSection() {
+  const [cat, setCat] = useState('')
+  const [view, setView] = useState(null)
+  const { overview } = useNewsOverview()
+  const stories = useNewsStories()
+  const feed = useNewsFeed({ q: '', cat, mes: '', orden: 'recientes', page: 1, hideFeatured: false })
 
-  const categoryNames = useMemo(() => principalNamesFromNews(sorted), [sorted])
-
-  const filtered = useMemo(() => {
-    if (filter === 'all') return sorted
-    const key = foldCategory(filter)
-    return sorted.filter((item) => foldCategory(item.category) === key)
-  }, [filter, sorted])
-
-  const featured = filtered.find((item) => item.featured) || filtered[0] || null
-  const list = filtered.filter((item) => item.id !== featured?.id).slice(0, 4)
-
-  const fallbackStories = useMemo(() => {
-    const map = new Map()
-    for (const item of sorted) {
-      const name = String(item.category || '').trim()
-      if (!isPrincipalCategoryName(name)) continue
-      if (!map.has(name)) map.set(name, [])
-      map.get(name).push(item)
-    }
-    return categoryNames.map((name) => ({
-      id: `fallback-${name}`,
-      name,
-      title: name.slice(0, 12),
-      items: (map.get(name) || []).slice(0, 5),
-    }))
-  }, [sorted, categoryNames])
-
-  useEffect(() => {
-    let cancelled = false
-    fetchNewsStories()
-      .then((items) => {
-        if (!cancelled) setStoryGroups(Array.isArray(items) ? items : [])
-      })
-      .catch(() => {
-        if (!cancelled) setStoryGroups([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const stories = storyGroups.length ? storyGroups : fallbackStories
-
-  if (loading && !sorted.length) {
-    return (
-      <section id="noticias" className="city-section">
-        <Container>
-          <div className="h-12 w-64 rounded-xl bg-[#EEF0EA]" />
-          <div className="mt-8 grid gap-[18px] min-[1200px]:grid-cols-[1.6fr_1fr]">
-            <div className="city-media-skeleton h-[430px] rounded-[24px] min-[1200px]:h-[560px]" />
-            <div className="grid gap-3">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="city-media-skeleton h-[104px] rounded-[22px]" />
-              ))}
-            </div>
-          </div>
-        </Container>
-      </section>
-    )
+  const chips = (overview?.categories || []).filter((c) => c.chip).slice(0, MAX_CHIPS)
+  const ready = !feed.loading && !feed.refreshing && !feed.failed && Boolean(cat || overview)
+  const signature = `${cat}|${overview ? 1 : 0}|${feed.items.map((n) => n.id).join()}`
+  // Al cambiar de categoría queda lo anterior, atenuado, hasta tener las notas nuevas.
+  if (ready && view?.signature !== signature) {
+    setView({ signature, ...arrange(cat ? [] : overview.featured || [], feed.items) })
   }
+  const { top, cards } = view || { top: [], cards: [] }
 
-  if (!sorted.length) return null
+  if (ready && !cat && !feed.items.length) return null
 
   return (
-    <section
-      id="noticias"
-      className="city-section"
-      aria-labelledby="titulo-noticias-inicio"
-    >
+    <section id="noticias" className="city-section" aria-labelledby="titulo-noticias-inicio">
       <Container>
         <SectionHeader
           title="Lo que pasa"
           highlight="en Trancas."
           titleId="titulo-noticias-inicio"
-          actionWide
           showActionOnMobile={false}
           action={
-            <CategoryChips
-              className="justify-end"
-              categories={categoryNames}
-              value={filter}
-              onChange={setFilter}
-            />
+            <Link
+              to={ROUTES.news}
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-city-ink px-6 text-sm font-semibold text-white"
+            >
+              Ver todas las noticias <NewsIcon name="arrow" size={16} />
+            </Link>
           }
         />
-      </Container>
 
-      <div className="mt-5 min-[1200px]:hidden">
-        <div className="pl-4 sm:pl-6 lg:pl-8 xl:pl-10">
-          <CategoryChips categories={categoryNames} value={filter} onChange={setFilter} />
-        </div>
-      </div>
+        <div className="nt nt-home">
+          {stories === null ? <StoriesSkeleton /> : null}
+          {stories?.length ? <NewsStories groups={stories} className="nt-stories" /> : null}
 
-      {stories.length ? (
-        <Container className="mt-6 min-[768px]:mt-8">
-          <div className="-mr-4 sm:-mr-6 lg:mr-0">
-            <NewsStories groups={stories} />
-          </div>
-        </Container>
-      ) : null}
-
-      <Container className="mt-6 min-[768px]:mt-8">
-        <div
-          key={filter}
-          className="grid gap-[18px] min-[1200px]:grid-cols-[1.6fr_1fr] motion-safe:transition-opacity"
-        >
-          {featured ? (
-            <FeaturedNewsCard
-              news={featured}
-              className="h-[430px] min-[768px]:h-[460px] min-[1200px]:h-[560px]"
-            />
+          {chips.length ? (
+            <div className="nt-chips" role="group" aria-label="Filtrar noticias por categoría">
+              {[{ slug: '', name: 'Todo' }, ...chips].map((c) => (
+                <button
+                  key={c.slug}
+                  type="button"
+                  className="nt-chip"
+                  aria-pressed={cat === c.slug}
+                  onClick={() => setCat(c.slug)}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
           ) : (
-            <p className="rounded-[28px] border border-dashed border-city-border bg-white p-6 text-sm text-city-muted">
-              Todavía no hay notas publicadas.
-            </p>
+            <div className="nt-chips" aria-hidden="true">
+              {overview ? null : [70, 72, 70, 94, 80, 90].map((width, i) => (
+                <span key={i} className="nt-chip nt-sk" style={{ width }} />
+              ))}
+            </div>
           )}
-          <div className="grid gap-3 min-[768px]:grid-cols-2 min-[1200px]:grid-cols-1 min-[1200px]:content-start">
-            {list.map((item) => (
-              <NewsListItem key={item.id} news={item} />
-            ))}
-          </div>
-        </div>
-        <div className="mt-6 flex min-[1200px]:justify-end">
-          <Link
-            to={ROUTES.news}
-            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-city-ink px-5 text-sm font-semibold text-white min-[1200px]:w-auto"
-          >
-            Ver todas las noticias →
+
+          {feed.failed ? (
+            <div className="nt-home__msg" role="alert">
+              <p>No pudimos cargar las noticias.</p>
+              <button type="button" className="nt-btn nt-btn--ink" onClick={feed.retry}>
+                Reintentar
+              </button>
+            </div>
+          ) : !view ? (
+            <>
+              <FeaturedSkeleton />
+              <div className="nt-grid nt-grid--home">
+                <CardsSkeleton count={CARDS} />
+              </div>
+            </>
+          ) : (
+            <div className={`nt-home__body ${ready ? '' : 'is-refreshing'}`} aria-busy={!ready}>
+              {top.length ? (
+                <div className="nt-top">
+                  <NewsOverlayCard news={top[0]} size="big" loading="lazy" sizes="(min-width: 768px) 60vw, 100vw" />
+                  <div className="nt-sidecol">
+                    {top.slice(1).map((item) => (
+                      <NewsOverlayCard key={item.id} news={item} loading="lazy" sizes="(min-width: 768px) 38vw, 50vw" />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {cards.length ? (
+                <div className="nt-grid nt-grid--home">
+                  {cards.map((item) => (
+                    <NewsCard key={item.id} news={item} sizes="(min-width: 1200px) 24vw, (min-width: 768px) 48vw, 224px" />
+                  ))}
+                </div>
+              ) : null}
+              {!top.length && !cards.length ? (
+                <p className="nt-home__msg">Todavía no hay notas de esta categoría.</p>
+              ) : null}
+            </div>
+          )}
+
+          <Link to={newsListPath({ cat })} className="nt-btn nt-btn--ink nt-home__all">
+            Ver todas las noticias <NewsIcon name="arrow" size={16} />
           </Link>
         </div>
       </Container>

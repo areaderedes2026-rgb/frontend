@@ -149,7 +149,7 @@ export function NeighborhoodSection({ events = [], mapContent }) {
     )
     cards.push(
       work.slug ? (
-        <Link key="work" to={ROUTES.workDetail(work.slug)} className="min-w-0">
+        <Link key="work" to={ROUTES.workDetail(work.slug)} className="block h-full min-w-0">
           {card}
         </Link>
       ) : (
@@ -187,12 +187,20 @@ export function NeighborhoodSection({ events = [], mapContent }) {
   ) : null
   const healthCard =
     healthInner && healthHit.point.slug ? (
-      <Link key="health" to={`${ROUTES.map}?lugar=${encodeURIComponent(healthHit.point.slug)}`} className="block">
+      <Link key="health" to={`${ROUTES.map}?lugar=${encodeURIComponent(healthHit.point.slug)}`} className="block h-full">
         {healthInner}
       </Link>
     ) : (
       healthInner
     )
+
+  // La grilla se arma según las tarjetas que haya, para no dejar lugares vacíos.
+  const tiles = cards.length + (healthCard ? 1 : 0)
+  const units = tiles + (nearbyEvent ? 2 : 0)
+  const rows = units > 3 ? 2 : 1
+  const columns = Math.max(1, Math.ceil(units / rows))
+  const eventSpan = rows === 2 && tiles === 3 ? 'min-[1200px]:col-span-3' : 'min-[1200px]:col-span-2'
+  const healthSpan = tiles % 2 ? 'col-span-2 min-[1200px]:col-span-1' : ''
 
   const liveMessage = selected
     ? `Mostrando información de ${selected.name}`
@@ -213,12 +221,13 @@ export function NeighborhoodSection({ events = [], mapContent }) {
         </p>
 
         <div
-          className={`mt-8 grid min-w-0 grid-cols-2 gap-3 min-[768px]:grid-cols-2 min-[768px]:gap-4 min-[1200px]:grid-flow-dense min-[1200px]:grid-cols-[minmax(0,420px)_repeat(3,minmax(0,1fr))] min-[1200px]:grid-rows-[minmax(230px,auto)_minmax(230px,auto)] min-[1200px]:gap-[18px] ${
+          className={`mt-8 grid min-w-0 grid-cols-2 gap-3 min-[768px]:grid-cols-2 min-[768px]:gap-4 min-[1200px]:grid-flow-dense min-[1200px]:grid-cols-[minmax(0,420px)_repeat(var(--barrio-columnas),minmax(0,1fr))] min-[1200px]:auto-rows-[minmax(230px,auto)] min-[1200px]:gap-[18px] ${
             fading ? 'opacity-70' : 'opacity-100'
           } motion-safe:transition-opacity motion-safe:duration-200`}
+          style={{ '--barrio-columnas': columns }}
         >
           <NeighborhoodSelector
-            className="order-1 col-span-2 min-[1200px]:col-span-1 min-[1200px]:row-span-2"
+            className={`order-1 col-span-2 min-[1200px]:col-span-1 ${rows === 2 ? 'min-[1200px]:row-span-2' : ''}`}
             neighborhoods={neighborhoods}
             selected={selected}
             onSelect={setSlug}
@@ -229,11 +238,11 @@ export function NeighborhoodSection({ events = [], mapContent }) {
           {cards[1] ? <div className="order-3 min-h-0 h-full">{cards[1]}</div> : null}
           {cards[2] ? <div className="order-4 min-h-0 h-full">{cards[2]}</div> : null}
 
-          {healthCard ? <div className="order-5 min-h-0 h-full min-[1200px]:order-6">{healthCard}</div> : null}
+          {healthCard ? <div className={`order-5 min-h-0 h-full min-[1200px]:order-6 ${healthSpan}`}>{healthCard}</div> : null}
           {nearbyEvent ? (
             <EventNearbyCard
               event={nearbyEvent}
-              className="order-6 col-span-2 min-[1200px]:order-5 min-[1200px]:col-span-2"
+              className={`order-6 col-span-2 min-[1200px]:order-5 ${eventSpan}`}
             />
           ) : null}
         </div>

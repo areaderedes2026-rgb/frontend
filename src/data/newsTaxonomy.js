@@ -1,5 +1,3 @@
-import { foldCategory, NEWS_CATEGORY_ORDER } from './newsCategoryStyles.js'
-
 /** Categorías principales propuestas (una por noticia). No se migran datos hasta confirmación. */
 export const PRINCIPAL_CATEGORY_NAMES = [
   'Obras',
@@ -12,28 +10,6 @@ export const PRINCIPAL_CATEGORY_NAMES = [
   'Atención',
 ]
 
-/** Las que deberían verse en el inicio (máximo 6). El resto va en «Más temas». */
-export const HOME_VISIBLE_PRINCIPAL_NAMES = [
-  'Obras',
-  'Social',
-  'Salud',
-  'Educación',
-  'Cultura',
-  'Deportes',
-]
-
-const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000
-
-export function isPrincipalCategoryName(name) {
-  const key = foldCategory(name)
-  return PRINCIPAL_CATEGORY_NAMES.some((n) => foldCategory(n) === key)
-}
-
-export function isHomeVisiblePrincipal(name) {
-  const key = foldCategory(name)
-  return HOME_VISIBLE_PRINCIPAL_NAMES.some((n) => foldCategory(n) === key)
-}
-
 export function newsPublishedWithinDays(item, days = 90) {
   const t = new Date(item?.publishedAt || 0).getTime()
   if (!Number.isFinite(t) || t <= 0) return false
@@ -42,23 +18,6 @@ export function newsPublishedWithinDays(item, days = 90) {
 
 export function hasRecentNews(items, days = 90) {
   return (items || []).some((item) => newsPublishedWithinDays(item, days))
-}
-
-export function principalNamesFromNews(news = []) {
-  const cutoff = Date.now() - NINETY_DAYS_MS
-  const names = new Set()
-  for (const item of news) {
-    const name = String(item.category || '').trim()
-    if (!isPrincipalCategoryName(name)) continue
-    const t = new Date(item.publishedAt || 0).getTime()
-    if (!Number.isFinite(t) || t < cutoff) continue
-    names.add(name)
-  }
-  return [...names].sort((a, b) => {
-    const ia = NEWS_CATEGORY_ORDER.findIndex((n) => foldCategory(n) === foldCategory(a))
-    const ib = NEWS_CATEGORY_ORDER.findIndex((n) => foldCategory(n) === foldCategory(b))
-    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
-  })
 }
 
 /**

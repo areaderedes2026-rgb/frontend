@@ -32,7 +32,7 @@ function Row({ icon, tone, kicker, title, meta, to }) {
         <span className="block line-clamp-2 text-sm font-semibold leading-snug text-white">{title}</span>
       </span>
       {meta ? (
-        <span className="max-w-[7.5rem] shrink-0 text-right text-xs leading-snug text-white/70">
+        <span className="max-w-[5rem] shrink-0 min-[360px]:max-w-[7.5rem] text-right text-xs leading-snug text-white/70">
           {meta}
         </span>
       ) : null}

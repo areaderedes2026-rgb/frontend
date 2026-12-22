@@ -43,7 +43,7 @@ export function EventNearbyCard({ event, className = '' }) {
           </span>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col justify-center p-4 min-[768px]:p-6">
-          <StatusBadge tone="blue">Cerca tuyo</StatusBadge>
+          <StatusBadge tone="blue" className="self-start">Cerca tuyo</StatusBadge>
           <h3 className="mt-3 line-clamp-2 text-base font-bold leading-snug tracking-[-0.025em] text-city-ink min-[768px]:text-[22px]">
             {event.title}
           </h3>

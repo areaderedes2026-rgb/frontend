@@ -31,7 +31,11 @@ export function MainLayout() {
 
   return (
     <NeighborhoodProvider>
-      <div className="relative flex min-h-dvh w-full max-w-full min-w-0 flex-col overflow-x-clip bg-city-bg">
+      <div
+        className={`relative flex min-h-dvh w-full max-w-full min-w-0 flex-col overflow-x-clip bg-city-bg ${
+          isHome ? 'home-wide' : ''
+        }`}
+      >
         <ReadingProgress />
         <ScrollToTop />
         <SeoManager />

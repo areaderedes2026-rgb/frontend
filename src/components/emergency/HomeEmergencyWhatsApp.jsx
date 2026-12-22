@@ -68,7 +68,7 @@ export function HomeEmergencyWhatsApp({ content, loading = false }) {
       </span>
       <Container>
         <div
-          className={`grid gap-[18px] ${
+          className={`home-pair grid gap-[18px] ${
             showWhatsapp ? 'min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]' : 'min-[1200px]:grid-cols-1'
           }`}
         >
