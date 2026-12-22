@@ -74,7 +74,7 @@ function AdminNewsRowThumb({ imageUrl, size = 'md' }) {
 }
 
 export function AdminNews() {
-  const { items, loading, error, refetch } = useNewsList()
+  const { items, loading, error, refetch } = useNewsList({ admin: true })
   const location = useLocation()
   const navigate = useNavigate()
   const [flash, setFlash] = useState('')

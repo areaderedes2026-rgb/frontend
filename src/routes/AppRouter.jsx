@@ -43,6 +43,11 @@ function LegacyTourismPlaceRedirect() {
   return <Navigate to={`/turismo/atractivos/${encodeURIComponent(slug)}`} replace />
 }
 
+function LegacyNewsRedirect() {
+  const { id = '' } = useParams()
+  return <Navigate to={`/noticias/${encodeURIComponent(id)}`} replace />
+}
+
 function PublicRouteFallback() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-600 sm:px-6">
@@ -233,8 +238,10 @@ export function AppRouter() {
           }
         />
         <Route path="/contact" element={<Navigate to="/atencion-ciudadano" replace />} />
+        <Route path="/news" element={<Navigate to="/noticias" replace />} />
+        <Route path="/news/:id" element={<LegacyNewsRedirect />} />
         <Route
-          path="/news"
+          path="/noticias"
           element={
             <Suspense fallback={<PublicRouteFallback />}>
               <NewsList />
@@ -242,7 +249,7 @@ export function AppRouter() {
           }
         />
         <Route
-          path="/news/:id"
+          path="/noticias/:idSlug"
           element={
             <Suspense fallback={<PublicRouteFallback />}>
               <NewsDetail />

@@ -4,7 +4,7 @@
  */
 export const SITE_SEARCH_STATIC_ENTRIES = [
   { path: '/', title: 'Inicio', hints: ['inicio', 'home', 'principal', 'portada', 'municipalidad'] },
-  { path: '/news', title: 'Noticias', hints: ['noticias', 'novedades', 'actualidad', 'prensa'] },
+  { path: '/noticias', title: 'Noticias', hints: ['noticias', 'novedades', 'actualidad', 'prensa'] },
   { path: '/services', title: 'Servicios municipales', hints: ['servicios', 'tramites', 'trámites', 'gestiones'] },
   { path: '/agenda', title: 'Eventos y agenda', hints: ['eventos', 'agenda', 'actividades', 'calendario'] },
   { path: '/history', title: 'Historia y patrimonio', hints: ['historia', 'patrimonio', 'cultura', 'memoria'] },

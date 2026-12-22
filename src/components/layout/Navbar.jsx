@@ -18,7 +18,7 @@ const startLinks = [
   },
 ]
 
-const newsLink = { to: '/news', label: 'Noticias' }
+const newsLink = { to: '/noticias', label: 'Noticias' }
 
 const areasLink = { to: '/areas', label: 'Áreas', preload: 'areasIndex', end: true }
 

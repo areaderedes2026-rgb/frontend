@@ -80,18 +80,19 @@ function routeSeo(pathname, { fdcPublic = false } = {}) {
         'Agenda de eventos culturales, deportivos e institucionales de la Municipalidad de Trancas.',
     }
   }
-  if (pathname.startsWith('/news/')) {
+  if (pathname.startsWith('/noticias/')) {
     return {
       title: 'Noticia | Municipalidad de Trancas',
       description:
         'Lee comunicados y noticias oficiales de la Municipalidad de Trancas.',
+      skip: true,
     }
   }
-  if (pathname === '/news') {
+  if (pathname === '/noticias' || pathname === '/news') {
     return {
-      title: 'Noticias | Municipalidad de Trancas',
+      title: 'Noticias de Trancas | Municipalidad de Trancas',
       description:
-        'Noticias y comunicados oficiales de la Municipalidad de Trancas.',
+        'Todo lo que pasa en el municipio: obras, salud, educación, cultura y la vida de cada barrio.',
     }
   }
   if (pathname === '/services') {
@@ -282,6 +283,7 @@ export function SeoManager() {
   const seo = useMemo(() => routeSeo(pathname, { fdcPublic }), [pathname, fdcPublic])
 
   useEffect(() => {
+    if (seo.skip) return
     const baseUrl = window.location.origin
     const canonicalUrl = `${baseUrl}${pathname || '/'}`
     const imageUrl = `${baseUrl}/favicon.png?v=2`

@@ -9,7 +9,7 @@ export const START_LINKS = [
   },
 ]
 
-export const NEWS_LINK = { to: '/news', label: 'Noticias', preload: 'newsList' }
+export const NEWS_LINK = { to: '/noticias', label: 'Noticias', preload: 'newsList' }
 
 export const AREAS_LINK = { to: '/areas', label: 'Áreas', preload: 'areasIndex', end: true }
 

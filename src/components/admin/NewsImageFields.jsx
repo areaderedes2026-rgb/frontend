@@ -3,6 +3,7 @@ import {
   GalleryImageUploadField,
 } from './GalleryImageUploadField.jsx'
 import { SingleImageUploadField } from './SingleImageUploadField.jsx'
+import { inputClass, labelClass } from '../ui/formStyles.js'
 
 const MAX_GALLERY = 20
 
@@ -15,6 +16,14 @@ export function NewsImageFields({
   onImageUrlChange,
   galleryUrls,
   onGalleryUrlsChange,
+  galleryItems,
+  onGalleryItemsChange,
+  coverCaption = '',
+  onCoverCaptionChange,
+  coverCredit = '',
+  onCoverCreditChange,
+  coverFocal = '',
+  onCoverFocalChange,
   className = '',
   coverLabel = 'Imagen de portada',
   coverHelp = 'JPEG, PNG, WebP o GIF · máx. 5 MB.',
@@ -66,16 +75,97 @@ export function NewsImageFields({
         onNotify={onNotify}
         onBusyChange={handleCoverBusy}
       />
+      {onCoverCaptionChange ? (
+        <label className={labelClass}>
+          Epígrafe de portada
+          <input
+            className={inputClass}
+            value={coverCaption}
+            onChange={(e) => onCoverCaptionChange(e.target.value)}
+            disabled={disabled}
+            maxLength={300}
+          />
+        </label>
+      ) : null}
+      {onCoverCreditChange ? (
+        <label className={labelClass}>
+          Crédito fotográfico
+          <input
+            className={inputClass}
+            value={coverCredit}
+            onChange={(e) => onCoverCreditChange(e.target.value)}
+            disabled={disabled}
+            maxLength={180}
+          />
+        </label>
+      ) : null}
+      {onCoverFocalChange ? (
+        <label className={labelClass}>
+          Punto focal (x,y de 0 a 1)
+          <input
+            className={inputClass}
+            value={coverFocal}
+            onChange={(e) => onCoverFocalChange(e.target.value)}
+            disabled={disabled}
+            placeholder="0.5,0.35"
+          />
+        </label>
+      ) : null}
       <GalleryImageUploadField
         label={galleryLabel}
         helpText={galleryHelp}
         urls={Array.isArray(galleryUrls) ? galleryUrls : []}
-        onChange={onGalleryUrlsChange}
+        onChange={(urls) => {
+          onGalleryUrlsChange(urls)
+          if (onGalleryItemsChange) {
+            const prev = Array.isArray(galleryItems) ? galleryItems : []
+            onGalleryItemsChange(
+              urls.map((url) => {
+                const found = prev.find((item) => item.url === url)
+                return found || { url, caption: '', credit: '' }
+              }),
+            )
+          }
+        }}
         maxItems={galleryCap}
         disabled={disabled}
         onNotify={onNotify}
         onBusyChange={handleGalleryBusy}
       />
+      {onGalleryItemsChange && Array.isArray(galleryItems)
+        ? galleryItems.map((item, i) => (
+            <div key={`${item.url}-${i}`} className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+              <label className={labelClass}>
+                Epígrafe {i + 1}
+                <input
+                  className={inputClass}
+                  value={item.caption || ''}
+                  onChange={(e) => {
+                    const next = galleryItems.map((g, idx) =>
+                      idx === i ? { ...g, caption: e.target.value } : g,
+                    )
+                    onGalleryItemsChange(next)
+                  }}
+                  disabled={disabled}
+                />
+              </label>
+              <label className={labelClass}>
+                Crédito {i + 1}
+                <input
+                  className={inputClass}
+                  value={item.credit || ''}
+                  onChange={(e) => {
+                    const next = galleryItems.map((g, idx) =>
+                      idx === i ? { ...g, credit: e.target.value } : g,
+                    )
+                    onGalleryItemsChange(next)
+                  }}
+                  disabled={disabled}
+                />
+              </label>
+            </div>
+          ))
+        : null}
     </div>
   )
 }

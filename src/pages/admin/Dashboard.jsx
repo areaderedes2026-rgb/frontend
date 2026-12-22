@@ -7,7 +7,7 @@ import { isApiConfigured } from '../../utils/apiConfig.js'
 import { ROUTES } from '../../utils/constants.js'
 
 export function Dashboard() {
-  const { items, loading, error } = useNewsList()
+  const { items, loading, error } = useNewsList({ admin: true })
   const { isPublic: fdcPublic } = useFdcPublic()
 
   return (

@@ -5,6 +5,7 @@ import { RevealOnScroll } from './RevealOnScroll.jsx'
 import { useNewsList } from '../../hooks/useNewsList.js'
 import { NewsCoverMedia } from '../news/NewsCoverMedia.jsx'
 import { formatShortDate } from '../../utils/formatDate.js'
+import { newsDetailPath } from '../../utils/newsUrls.js'
 
 const RECENT_COUNT = 6
 
@@ -77,7 +78,7 @@ export function RecentNews() {
               </p>
             </div>
             <Link
-              to="/news"
+              to="/noticias"
               className="hidden shrink-0 text-sm font-semibold text-sky-900 underline-offset-4 transition-colors hover:text-sky-950 hover:underline sm:inline-flex sm:items-center sm:gap-1.5"
             >
               Ver todas las noticias
@@ -117,7 +118,7 @@ export function RecentNews() {
                     delayMs={i * 95}
                   >
                     <Link
-                      to={`/news/${n.id}`}
+                      to={newsDetailPath(n)}
                       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm ring-1 ring-slate-900/5 transition-all duration-300 hover:-translate-y-0.5 hover:border-sky-200/80 hover:shadow-lg hover:shadow-sky-500/8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
                     >
                     <div className="relative shrink-0 overflow-hidden">
@@ -163,7 +164,7 @@ export function RecentNews() {
         {!loading && !error && recent.length > 0 ? (
           <RevealOnScroll>
             <div className="mt-10 flex justify-center sm:mt-12">
-              <LinkButton to="/news" variant="secondary" className="min-w-56">
+              <LinkButton to="/noticias" variant="secondary" className="min-w-56">
                 Ver todas las noticias
               </LinkButton>
             </div>

@@ -34,8 +34,8 @@ export const ROUTES = {
   adminCivicPolls: '/admin/civic-polls',
   /** Redirige a `atencionCiudadano` en el router. */
   contact: '/contact',
-  news: '/news',
-  newsDetail: (id) => `/news/${id}`,
+  news: '/noticias',
+  newsDetail: (id, slug) => (slug ? `/noticias/${id}-${slug}` : `/noticias/${id}`),
   map: '/mapa',
   works: '/obras',
   workDetail: (slug) => `/obras/${slug}`,

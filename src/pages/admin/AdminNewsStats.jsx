@@ -158,7 +158,7 @@ function StatsSkeleton() {
 
 export function AdminNewsStats() {
   const { items, loading: loadingNews, error: newsError, refetch: refetchNews } =
-    useNewsList()
+    useNewsList({ admin: true })
   const [overview, setOverview] = useState(null)
   const [loadingOverview, setLoadingOverview] = useState(true)
   const [overviewError, setOverviewError] = useState('')
@@ -226,6 +226,7 @@ export function AdminNewsStats() {
         { key: 'facebook', label: 'Facebook', value: Number(totals.total_facebook || 0) },
         { key: 'whatsapp', label: 'WhatsApp', value: Number(totals.total_whatsapp || 0) },
         { key: 'instagram', label: 'Instagram', value: Number(totals.total_instagram || 0) },
+        { key: 'twitter', label: 'X', value: Number(totals.total_twitter || 0) },
         { key: 'native', label: 'Compartir nativo', value: Number(totals.total_native || 0) },
         { key: 'copy_link', label: 'Copiar enlace', value: Number(totals.total_copy_link || 0) },
       ].sort((a, b) => b.value - a.value),
@@ -376,6 +377,20 @@ export function AdminNewsStats() {
                 hint="Por noticia publicada"
                 tone="amber"
                 icon="≈"
+              />
+              <StatCard
+                label="Útil · sí"
+                value={Number(totals.total_useful_yes || 0).toLocaleString('es-AR')}
+                hint="Feedback de lectura"
+                tone="emerald"
+                icon="✓"
+              />
+              <StatCard
+                label="Útil · no"
+                value={Number(totals.total_useful_no || 0).toLocaleString('es-AR')}
+                hint="Feedback de lectura"
+                tone="amber"
+                icon="✕"
               />
             </section>
 

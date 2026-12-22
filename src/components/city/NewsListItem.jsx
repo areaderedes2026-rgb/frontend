@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
-import { ROUTES } from '../../utils/constants.js'
+import { newsDetailPath } from '../../utils/newsUrls.js'
 import { CategoryBadge } from './CategoryBadge.jsx'
 
 export function NewsListItem({ news }) {
@@ -16,7 +16,7 @@ export function NewsListItem({ news }) {
 
   return (
     <Link
-      to={ROUTES.newsDetail(news.id)}
+      to={newsDetailPath(news)}
       viewTransition
       className="city-card-lift city-press flex min-h-11 min-w-0 items-center gap-3 rounded-[22px] bg-city-card p-2.5 pr-4 shadow-city-card focus:outline-none focus-visible:ring-2 focus-visible:ring-city-blue"
     >

@@ -49,7 +49,7 @@ export function AssistantSearch({
         goToItem(items[0])
         return
       }
-      if (trimmed) navigate(`/news`)
+      if (trimmed) navigate(`/noticias?q=${encodeURIComponent(trimmed)}`)
     },
     [goToItem, items, navigate, trimmed],
   )

@@ -102,7 +102,7 @@ export const DEFAULT_CITIZEN_ATTENTION_CONTENT = {
   finalPrimaryLabel: 'Ir a Servicios',
   finalPrimaryHref: '/services',
   finalSecondaryLabel: 'Ver noticias',
-  finalSecondaryHref: '/news',
+  finalSecondaryHref: '/noticias',
 }
 
 function mergeList(base, incoming, mapper) {

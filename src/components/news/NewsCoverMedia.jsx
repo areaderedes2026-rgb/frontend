@@ -1,4 +1,5 @@
-import { resolveMediaUrl } from '../../utils/imageUrl.js'
+import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
+import { ProgressiveImage } from '../city/ProgressiveImage.jsx'
 
 function PhotoPlaceholderIcon({ className }) {
   return (
@@ -22,22 +23,25 @@ function PhotoPlaceholderIcon({ className }) {
   )
 }
 
-/**
- * Portada de noticia: imagen o marcador con icono cuando no hay foto.
- * El contenedor debe definir proporción (p. ej. `aspect-video`, `aspect-16/10`).
- *
- * @param {'lazy'|'eager'} [props.loading]
- * @param {'sm'|'md'|'lg'} [props.iconScale] — tamaño del icono en modo sin foto
- */
 export function NewsCoverMedia({
   imageUrl,
+  alt = '',
   className = '',
   imgClassName = '',
   loading = 'lazy',
   iconScale = 'md',
+  sizes = '(min-width: 1024px) 33vw, 100vw',
+  gravity = 'auto',
+  objectPosition,
 }) {
-  const resolved = imageUrl ? resolveMediaUrl(imageUrl) : ''
-  const src = resolved && resolved.trim() ? resolved : null
+  const media = imageUrl
+    ? getResponsiveMediaImage(imageUrl, {
+        widths: [360, 640, 960, 1280, 1600],
+        fallbackWidth: 960,
+        sizes,
+        gravity,
+      })
+    : null
 
   const iconSize =
     iconScale === 'sm'
@@ -48,13 +52,16 @@ export function NewsCoverMedia({
 
   return (
     <div className={`relative overflow-hidden bg-slate-100 ${className}`.trim()}>
-      {src ? (
-        <img
-          src={src}
-          alt=""
-          className={`absolute inset-0 h-full w-full object-cover ${imgClassName}`.trim()}
-          loading={loading}
-          decoding="async"
+      {media?.src ? (
+        <ProgressiveImage
+          src={media.src}
+          srcSet={media.srcSet}
+          sizes={media.sizes}
+          blurSrc={media.placeholder}
+          alt={alt}
+          className={imgClassName}
+          priority={loading === 'eager'}
+          objectPosition={objectPosition}
         />
       ) : (
         <div

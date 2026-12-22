@@ -2,13 +2,19 @@ import { useEffect } from 'react'
 
 export function usePageSeo({ title, description, image, jsonLd } = {}) {
   useEffect(() => {
+    const canonical = document.head.querySelector('link[rel="canonical"]')
+    if (canonical) canonical.setAttribute('href', window.location.href)
+    document.head.querySelector('meta[property="og:type"]')?.setAttribute('content', 'article')
+    document.head.querySelector('meta[property="og:url"]')?.setAttribute('content', window.location.href)
     if (title) {
       document.title = title
       document.head.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
+      document.head.querySelector('meta[name="twitter:title"]')?.setAttribute('content', title)
     }
     if (description) {
       document.head.querySelector('meta[name="description"]')?.setAttribute('content', description)
       document.head.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
+      document.head.querySelector('meta[name="twitter:description"]')?.setAttribute('content', description)
     }
     if (image) {
       const abs = image.startsWith('http') ? image : `${window.location.origin}${image}`

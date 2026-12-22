@@ -135,10 +135,13 @@ function withDefaultStats(news) {
         facebook: Number(shares.facebook || 0),
         whatsapp: Number(shares.whatsapp || 0),
         instagram: Number(shares.instagram || 0),
+        twitter: Number(shares.twitter || 0),
         native: Number(shares.native || 0),
         copyLink: Number(shares.copyLink || 0),
         total: Number(shares.total || 0),
       },
+      usefulYes: Number(current.usefulYes || 0),
+      usefulNo: Number(current.usefulNo || 0),
       lastViewedAt: current.lastViewedAt || null,
       lastSharedAt: current.lastSharedAt || null,
     },
@@ -159,9 +162,12 @@ export async function importNewsImageFromUrl(url, kind = 'gallery') {
   return importMediaImageFromUrl(url, kind)
 }
 
-export async function fetchNewsList() {
+export async function fetchNewsList({ admin = false } = {}) {
   if (API_BASE) {
-    const res = await fetch(`${API_BASE}/api/news`)
+    const qs = admin ? '?all=1' : ''
+    const res = await fetch(`${API_BASE}/api/news${qs}`, {
+      headers: admin ? { ...getAuthHeaders() } : {},
+    })
     if (!res.ok) {
       const msg = await apiErrorMessage(res)
       throw new Error(msg || 'No se pudieron cargar las noticias')
@@ -177,7 +183,9 @@ export async function fetchNewsList() {
 
 export async function fetchNewsById(id) {
   if (API_BASE) {
-    const res = await fetch(`${API_BASE}/api/news/${id}`)
+    const res = await fetch(`${API_BASE}/api/news/${id}`, {
+      headers: { ...getAuthHeaders() },
+    })
     if (res.status === 404) return null
     if (!res.ok) {
       const msg = await apiErrorMessage(res)
@@ -214,6 +222,7 @@ export async function recordNewsInteraction(idOrSlug, payload) {
       facebook: 'facebook',
       whatsapp: 'whatsapp',
       instagram: 'instagram',
+      twitter: 'twitter',
       native: 'native',
       copy_link: 'copyLink',
     }
@@ -224,6 +233,8 @@ export async function recordNewsInteraction(idOrSlug, payload) {
       news.stats.lastSharedAt = new Date().toISOString()
     }
   }
+  if (payload?.type === 'useful') news.stats.usefulYes += 1
+  if (payload?.type === 'not_useful') news.stats.usefulNo += 1
   mockStore[idx] = news
   return { ok: true, stats: news.stats }
 }

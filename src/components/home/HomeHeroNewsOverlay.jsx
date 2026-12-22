@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { NewsCoverMedia } from '../news/NewsCoverMedia.jsx'
 import { ROUTES } from '../../utils/constants.js'
+import { newsDetailPath } from '../../utils/newsUrls.js'
 
 function excerptWords(text, maxWords = 14) {
   const value = String(text || '').trim()
@@ -59,7 +60,7 @@ function windowItems(list, start, count) {
 }
 
 function NewsCard({ item, preview, dense = false }) {
-  const href = ROUTES.newsDetail(item.id)
+  const href = newsDetailPath(item)
   const Tag = preview ? 'div' : Link
   const props = preview ? {} : { to: href }
 

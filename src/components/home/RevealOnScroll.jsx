@@ -7,56 +7,44 @@ function getPrefersReducedMotion() {
 
 const VARIANTS = {
   default: {
-    hidden:
-      'translate-y-6 opacity-0',
-    shown: 'translate-y-0 opacity-100',
-    transition:
-      'duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-    /** Margen del root para el observer (porcentaje abajo = aparece un poco antes). */
-    rootMargin: '0px 0px -6% 0px',
+    hidden: 'translate-y-3',
+    shown: 'translate-y-0',
+    transition: 'duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    rootMargin: '0px 0px 12% 0px',
   },
-  /** Tarjetas de noticias: sube desde abajo con leve escala (responsive). */
   newsCard: {
-    hidden:
-      'translate-y-6 opacity-0',
-    shown: 'translate-y-0 opacity-100',
-    transition:
-      'duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-    rootMargin: '0px 0px 8% 0px',
+    hidden: 'translate-y-3',
+    shown: 'translate-y-0',
+    transition: 'duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    rootMargin: '0px 0px 16% 0px',
   },
   slow: {
-    hidden:
-      'translate-y-6 opacity-0',
-    shown: 'translate-y-0 opacity-100',
-    transition:
-      'duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-    rootMargin: '0px 0px -8% 0px',
+    hidden: 'translate-y-2',
+    shown: 'translate-y-0',
+    transition: 'duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    rootMargin: '0px 0px 12% 0px',
   },
   newsCardSlow: {
-    hidden:
-      'translate-y-6 opacity-0',
-    shown: 'translate-y-0 opacity-100',
-    transition:
-      'duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
-    rootMargin: '0px 0px 6% 0px',
+    hidden: 'translate-y-2',
+    shown: 'translate-y-0',
+    transition: 'duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    rootMargin: '0px 0px 16% 0px',
   },
 }
 
 /**
- * Revela el contenido al entrar en el viewport (solo efecto visual).
- * Respeta prefers-reduced-motion.
+ * El contenido es SIEMPRE visible (opacity 100).
+ * La animación solo mueve un poco en Y si el observer llega a disparar.
  */
 export function RevealOnScroll({
   children,
   className = '',
   delayMs = 0,
-  /** Desactiva la animación (p. ej. contenido crítico ya visible). */
   disabled = false,
-  /** `newsCard`: entrada desde abajo más expresiva (noticias en inicio). */
   variant = 'default',
 }) {
   const ref = useRef(null)
-  const [visible, setVisible] = useState(false)
+  const [entered, setEntered] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(getPrefersReducedMotion)
 
   useEffect(() => {
@@ -69,65 +57,39 @@ export function RevealOnScroll({
   const v = VARIANTS[variant] ?? VARIANTS.default
 
   useEffect(() => {
-    if (disabled || reduceMotion) return
-    const el = ref.current
-    if (!el) return
-
-    // Si al montar el observer el elemento ya está dentro del viewport
-    // (caso típico tras navegar entre rutas con scroll-to-top en mobile),
-    // mostramos el contenido inmediatamente. Evita el "espacio en blanco"
-    // por callbacks de IntersectionObserver que no se disparan de forma
-    // fiable en iOS Safari / Chrome mobile en el primer frame.
-    const isInViewport = () => {
-      const rect = el.getBoundingClientRect()
-      const vh = window.innerHeight || document.documentElement.clientHeight
-      const vw = window.innerWidth || document.documentElement.clientWidth
-      return rect.bottom > 0 && rect.right > 0 && rect.top < vh && rect.left < vw
-    }
-    if (isInViewport()) {
-      setVisible(true)
+    if (disabled || reduceMotion) {
+      setEntered(true)
       return undefined
     }
+    const el = ref.current
+    if (!el) return undefined
 
     const obs = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setVisible(true)
+          setEntered(true)
           obs.disconnect()
         }
       },
-      { threshold: variant === 'newsCard' || variant === 'newsCardSlow' ? 0.06 : 0.08, rootMargin: v.rootMargin },
+      { threshold: 0.01, rootMargin: v.rootMargin },
     )
     obs.observe(el)
-
-    // Fallback defensivo: si en ~120ms el observer no disparó pero el
-    // elemento ya está visible, lo mostramos igual.
-    const fallbackId = window.setTimeout(() => {
-      if (isInViewport()) {
-        setVisible(true)
-        obs.disconnect()
-      }
-    }, 120)
-
+    const fallbackId = window.setTimeout(() => setEntered(true), 80)
     return () => {
       obs.disconnect()
       window.clearTimeout(fallbackId)
     }
-  }, [disabled, reduceMotion, variant, v.rootMargin])
+  }, [disabled, reduceMotion, v.rootMargin])
 
-  const show = visible || reduceMotion || disabled
+  const animate = !disabled && !reduceMotion
 
   return (
     <div
       ref={ref}
-      className={`${className} ${
-        show ? v.shown : v.hidden
-      } transition-[opacity,transform] ${v.transition} motion-reduce:translate-y-0 motion-reduce:scale-100 motion-reduce:opacity-100 motion-reduce:transition-none`}
-      style={
-        reduceMotion || disabled
-          ? undefined
-          : { transitionDelay: show ? `${delayMs}ms` : '0ms' }
-      }
+      className={`${className} opacity-100 ${
+        animate ? (entered ? v.shown : v.hidden) : ''
+      } ${animate ? `transition-transform ${v.transition}` : ''} motion-reduce:translate-y-0 motion-reduce:transition-none`.trim()}
+      style={animate && entered && delayMs ? { transitionDelay: `${Math.min(delayMs, 180)}ms` } : undefined}
     >
       {children}
     </div>

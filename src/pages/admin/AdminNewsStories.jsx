@@ -29,7 +29,7 @@ const emptyForm = {
 }
 
 export function AdminNewsStories() {
-  const { items: news } = useNewsList()
+  const { items: news } = useNewsList({ admin: true })
   const [groups, setGroups] = useState([])
   const [categories, setCategories] = useState([])
   const [error, setError] = useState('')

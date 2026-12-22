@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
-import { ROUTES } from '../../utils/constants.js'
+import { newsDetailPath } from '../../utils/newsUrls.js'
 import { IconClose } from './cityIcons.jsx'
 import { CategoryBadge } from './CategoryBadge.jsx'
 
@@ -174,7 +174,7 @@ export function StoryViewer({ items = [], category, onClose }) {
         <div className="mt-auto pb-6 pointer-events-auto">
           <h3 className="font-display text-3xl font-bold leading-tight text-white">{current.title}</h3>
           <Link
-            to={ROUTES.newsDetail(current.id)}
+            to={newsDetailPath(current)}
             className="mt-4 inline-flex h-12 items-center rounded-full bg-white px-5 text-sm font-semibold text-city-ink"
           >
             Leer nota

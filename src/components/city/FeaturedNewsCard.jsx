@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
-import { ROUTES } from '../../utils/constants.js'
+import { newsDetailPath } from '../../utils/newsUrls.js'
 import { CategoryBadge } from './CategoryBadge.jsx'
 import { ProgressiveImage } from './ProgressiveImage.jsx'
 
@@ -17,7 +17,7 @@ export function FeaturedNewsCard({ news, className = '' }) {
 
   return (
     <Link
-      to={ROUTES.newsDetail(news.id)}
+      to={newsDetailPath(news)}
       viewTransition
       style={{ viewTransitionName: `news-cover-${news.id}` }}
       className={`city-card-lift group relative block overflow-hidden rounded-[24px] bg-city-ink text-white min-[768px]:rounded-[28px] focus:outline-none focus-visible:ring-2 focus-visible:ring-city-blue focus-visible:ring-offset-2 ${className}`}

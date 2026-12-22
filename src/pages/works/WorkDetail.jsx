@@ -9,6 +9,7 @@ import { Container } from '../../components/ui/Container.jsx'
 import { workMetaDate, workStatusMeta, workTypeLabel } from '../../data/worksCatalog.js'
 import { fetchWorkBySlug } from '../../services/worksService.js'
 import { ROUTES } from '../../utils/constants.js'
+import { newsDetailPath } from '../../utils/newsUrls.js'
 import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
 import { ProgressBar } from '../../components/city/ProgressBar.jsx'
 import { useNewsList } from '../../hooks/useNewsList.js'
@@ -156,7 +157,7 @@ export function WorkDetail() {
               <ul className="mt-4 space-y-2">
                 {related.map((n) => (
                   <li key={n.id}>
-                    <Link to={ROUTES.newsDetail(n.id)} className="font-semibold text-city-blue">
+                    <Link to={newsDetailPath(n)} className="font-semibold text-city-blue">
                       {n.title}
                     </Link>
                   </li>
