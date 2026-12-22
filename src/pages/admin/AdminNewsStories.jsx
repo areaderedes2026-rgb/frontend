@@ -378,7 +378,7 @@ export function AdminNewsStories() {
         ) : null}
       </Modal>
 
-      <ConfirmDialog>
+      <ConfirmDialog
         open={deleteId != null}
         onClose={() => setDeleteId(null)}
         title="¿Eliminar este grupo?"
