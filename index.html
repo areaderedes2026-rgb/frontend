@@ -2,6 +2,60 @@
 <html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Durante una publicación un archivo puede llegar como HTML y quedar guardado en el navegador.
+      // Se vuelven a pedir sin caché y se recarga, hasta cinco veces.
+      ;(function () {
+        var KEY = 'recarga-archivos'
+        var busy = false
+        function recover() {
+          if (busy) return
+          var tries = 5
+          try {
+            tries = Number(sessionStorage.getItem(KEY)) || 0
+            sessionStorage.setItem(KEY, String(tries + 1))
+          } catch (e) {}
+          if (tries >= 5) return
+          busy = true
+          var urls = {}
+          document.querySelectorAll('script[src],link[href]').forEach(function (el) {
+            urls[el.src || el.href] = 1
+          })
+          performance.getEntriesByType('resource').forEach(function (entry) {
+            urls[entry.name] = 1
+          })
+          var files = Object.keys(urls).filter(function (url) {
+            return url.indexOf(location.origin + '/assets/') === 0
+          })
+          setTimeout(function () {
+            Promise.all(
+              files.map(function (url) {
+                return fetch(url, { cache: 'reload' }).catch(function () {})
+              }),
+            ).then(function () {
+              location.reload()
+            })
+          }, tries * 3000)
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            var el = event.target
+            var url = el && (el.src || el.href)
+            if (/^(SCRIPT|LINK)$/.test((el && el.tagName) || '') && String(url).indexOf(location.origin + '/assets/') === 0) recover()
+          },
+          true,
+        )
+        window.addEventListener('vite:preloadError', recover)
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            try {
+              if (!busy) sessionStorage.removeItem(KEY)
+            } catch (e) {}
+          }, 10000)
+        })
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

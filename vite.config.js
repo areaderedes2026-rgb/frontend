@@ -7,6 +7,8 @@ export default defineConfig({
   build: {
     sourcemap: false,
     outDir: 'dist',
+    // Dirección nueva: en /assets/ quedaron copias malas guardadas por un año en algunos navegadores.
+    assetsDir: 'assets/v2',
     emptyOutDir: true,
     modulePreload: {
       resolveDependencies(filename, deps, { hostType }) {
