@@ -6,6 +6,13 @@ function base() {
   return getApiBase()
 }
 
+/** Lugares cargados en el mapa; si falla, avisa en vez de mostrar los de fábrica. */
+export async function fetchMapPlaces() {
+  const res = await fetch(`${base()}/api/map`)
+  if (!res.ok) throw new Error('No se pudo cargar el mapa.')
+  return res.json()
+}
+
 export async function fetchPublicMap() {
   const b = base()
   if (!b) {
@@ -13,7 +20,7 @@ export async function fetchPublicMap() {
       center: MAP_CENTER,
       zoom: MAP_ZOOM,
       categories: MAP_CATEGORIES,
-      places: MAP_PLACES_SEED.map((p, i) => ({
+      places: MAP_PLACES_SEED.map((p) => ({
         ...p,
         id: p.slug,
         categorySlug: p.category,
@@ -22,9 +29,7 @@ export async function fetchPublicMap() {
     }
   }
   try {
-    const res = await fetch(`${b}/api/map`)
-    if (!res.ok) throw new Error('map')
-    return res.json()
+    return await fetchMapPlaces()
   } catch {
     return {
       center: MAP_CENTER,

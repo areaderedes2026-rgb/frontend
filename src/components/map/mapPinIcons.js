@@ -20,7 +20,7 @@ function pinSvg(color, icon, selected) {
   return `<div style="width:${size}px;height:${Math.round(size * 1.2)}px;transform-origin:bottom center;${selected ? 'animation:map-pin-bounce .35s cubic-bezier(.22,1,.36,1)' : ''}">
     <svg width="${size}" height="${Math.round(size * 1.2)}" viewBox="0 0 40 48" aria-hidden>
       <path d="M20 46s14-13.2 14-24A14 14 0 1 0 6 22c0 10.8 14 24 14 24Z" fill="${color}" stroke="#fff" stroke-width="3"/>
-      <path d="${d}" transform="translate(8 7) scale(0.7)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${d}" transform="translate(11.6 13.6) scale(0.7)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </div>`
 }

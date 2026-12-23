@@ -20,7 +20,7 @@ export function ReportWizard({
   const titleId = useId()
   const panelRef = useRef(null)
   useFocusTrap(open, panelRef)
-  const { neighborhoods } = useNeighborhood()
+  const { neighborhoods, selected } = useNeighborhood()
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
   const [form, setForm] = useState({
@@ -28,7 +28,7 @@ export function ReportWizard({
     lat: CENTER.lat,
     lng: CENTER.lng,
     address: '',
-    neighborhoodId: 'centro',
+    neighborhoodId: '',
     photos: [],
     description: '',
     contactName: '',
@@ -74,12 +74,15 @@ export function ReportWizard({
     setForm((f) => ({ ...f, ...next }))
   }
 
+  // Hasta que se marque un punto, el mapa arranca en el barrio elegido en «Tu barrio».
+  const place =
+    selected && !form.placed ? { lat: selected.lat, lng: selected.lng, neighborhoodId: selected.id } : null
+
   function validateStep(i) {
     const next = {}
     if (i === 0 && !form.categorySlug) next.categorySlug = 'Elegí una categoría.'
     if (i === 1) {
       if (!form.lat || !form.lng) next.location = 'Marcá el lugar en el mapa.'
-      if (!form.neighborhoodId) next.neighborhoodId = 'Confirmá el barrio.'
     }
     if (i === 2 && !form.consent) next.consent = 'Tenés que aceptar el uso de los datos.'
     setErrors(next)
@@ -106,6 +109,7 @@ export function ReportWizard({
     try {
       const res = await submitCivicReport({
         ...form,
+        ...place,
         categoryName: cat?.name || '',
       })
       setDone(res.code)
@@ -192,9 +196,12 @@ export function ReportWizard({
                     lng={form.lng}
                     address={form.address}
                     neighborhoodId={form.neighborhoodId}
+                    {...place}
                     neighborhoods={neighborhoods}
                     errors={errors}
-                    onChange={patch}
+                    onChange={(next) =>
+                      patch('neighborhoodId' in next ? { ...place, ...next, placed: true } : next)
+                    }
                   />
                 </div>
               ) : null}

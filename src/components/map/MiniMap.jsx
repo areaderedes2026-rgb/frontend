@@ -32,6 +32,7 @@ export function MiniMap({
   onPick,
   draggable = false,
   onDrag,
+  marked = true,
 }) {
   const position = [Number(lat) || -26.2312, Number(lng) || -65.2818]
   return (
@@ -46,21 +47,23 @@ export function MiniMap({
         <TileLayer url={MAP_TILES.url} attribution={MAP_TILES.attribution} maxZoom={MAP_TILES.maxZoom} />
         <Recenter lat={lat} lng={lng} />
         {onPick ? <ClickCapture onPick={onPick} /> : null}
-        <Marker
-          position={position}
-          icon={getMapPinIcon(color, icon)}
-          draggable={draggable}
-          eventHandlers={
-            onDrag
-              ? {
-                  dragend: (e) => {
-                    const p = e.target.getLatLng()
-                    onDrag(p.lat, p.lng)
-                  },
-                }
-              : undefined
-          }
-        />
+        {marked ? (
+          <Marker
+            position={position}
+            icon={getMapPinIcon(color, icon)}
+            draggable={draggable}
+            eventHandlers={
+              onDrag
+                ? {
+                    dragend: (e) => {
+                      const p = e.target.getLatLng()
+                      onDrag(p.lat, p.lng)
+                    },
+                  }
+                : undefined
+            }
+          />
+        ) : null}
       </MapContainer>
     </div>
   )

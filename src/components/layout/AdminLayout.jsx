@@ -134,9 +134,7 @@ export function AdminLayout() {
     !pathname.startsWith('/admin/settings/intendencia') &&
     !pathname.startsWith('/admin/settings/legislador-este') &&
     !pathname.startsWith('/admin/settings/concejo-deliberante')
-  const fillViewport =
-    pathname === ROUTES.adminSettings ||
-    pathname === ROUTES.adminBarrios
+  const fillViewport = pathname === ROUTES.adminSettings
   const newsActive =
     pathname === ROUTES.adminNews || pathname.startsWith(`${ROUTES.adminNews}/`)
   const areasActive =
@@ -300,8 +298,8 @@ export function AdminLayout() {
         </NavLink>
         <NavLink
           to={ROUTES.adminBarrios}
-          onMouseEnter={() => preloadAdminRoute('settingsNeighborhoods')}
-          onFocus={() => preloadAdminRoute('settingsNeighborhoods')}
+          onMouseEnter={() => preloadAdminRoute('barrios')}
+          onFocus={() => preloadAdminRoute('barrios')}
           onClick={closeMobile}
           className={navClass}
         >

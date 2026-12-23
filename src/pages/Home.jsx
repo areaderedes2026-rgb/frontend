@@ -19,12 +19,10 @@ import {
   DEFAULT_HOME_EMERGENCY_CONTENT,
   mergeHomeEmergencyContent,
 } from '../data/homeEmergencyContent.js'
-import { DEFAULT_HOME_MAP_CONTENT, mergeHomeMapContent } from '../data/homeMapContent.js'
 import { useUpcomingEvents } from '../hooks/useEvents.js'
 import { fetchHomeEmergencyContent } from '../services/homeEmergencyService.js'
 import { fetchHomeHeroContent } from '../services/homeHeroService.js'
 import { fetchHomeLiveContent } from '../services/homeLiveService.js'
-import { fetchHomeMapContent } from '../services/homeMapService.js'
 import { fetchHomeWorks } from '../services/worksService.js'
 import { readHomeCache, writeHomeCache } from '../utils/homeCache.js'
 import { sortPublicEventsForDisplay } from '../utils/publicEvents.js'
@@ -35,7 +33,6 @@ export function Home() {
   const [homeLiveContent, setHomeLiveContent] = useState(
     () => readHomeCache('live') || DEFAULT_HOME_LIVE_CONTENT,
   )
-  const [homeMapContent, setHomeMapContent] = useState(DEFAULT_HOME_MAP_CONTENT)
   const [homeEmergencyContent, setHomeEmergencyContent] = useState(DEFAULT_HOME_EMERGENCY_CONTENT)
   const [homeEmergencyLoading, setHomeEmergencyLoading] = useState(true)
   const { events, loading: eventsLoading, failed: eventsFailed, retry: retryEvents } = useUpcomingEvents()
@@ -77,26 +74,6 @@ export function Home() {
       }
     }
     void loadLive()
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    async function loadMap() {
-      try {
-        const remote = await fetchHomeMapContent()
-        if (!cancelled) {
-          setHomeMapContent(mergeHomeMapContent(DEFAULT_HOME_MAP_CONTENT, remote || {}))
-        }
-      } catch {
-        if (!cancelled) {
-          setHomeMapContent(DEFAULT_HOME_MAP_CONTENT)
-        }
-      }
-    }
-    void loadMap()
     return () => {
       cancelled = true
     }
@@ -162,7 +139,7 @@ export function Home() {
       />
 
       <HomeNewsSection />
-      <NeighborhoodSection events={visibleEvents} mapContent={homeMapContent} />
+      <NeighborhoodSection events={visibleEvents} />
       <HomeEventsAgenda
         events={visibleEvents}
         loading={eventsLoading}

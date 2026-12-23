@@ -1,16 +1,14 @@
-import { useMemo } from 'react'
 import { MiniMap } from '../map/MiniMap.jsx'
-import { DEFAULT_NEIGHBORHOODS_CONTENT, haversineKm } from '../../data/neighborhoodsContent.js'
+import { nearestNeighborhood } from '../../data/neighborhoodsContent.js'
 
 const CENTER = { lat: -26.2312, lng: -65.2818 }
 
+/** Más lejos, el punto puede ser de un barrio que no está cargado: mejor no adivinar. */
+const HOOD_KM = 0.7
+
 function nearestHood(lat, lng, neighborhoods) {
-  let best = { id: '', km: Infinity }
-  for (const n of neighborhoods) {
-    const km = haversineKm(lat, lng, n.lat, n.lng)
-    if (km < best.km) best = { id: n.id || n.slug, km }
-  }
-  return best.km <= 4 ? best.id : ''
+  const hit = nearestNeighborhood(neighborhoods, lat, lng)
+  return hit?.km <= HOOD_KM ? hit.hood.id : ''
 }
 
 export function LocationPicker({
@@ -19,19 +17,14 @@ export function LocationPicker({
   address,
   neighborhoodId,
   onChange,
-  neighborhoods,
+  neighborhoods = [],
   errors = {},
 }) {
-  const list = neighborhoods?.length ? neighborhoods : DEFAULT_NEIGHBORHOODS_CONTENT.neighborhoods
-
-  const resolved = useMemo(() => nearestHood(lat, lng, list), [lat, lng, list])
-  const hood = neighborhoodId || resolved
-
   function setPos(nextLat, nextLng) {
     onChange({
       lat: nextLat,
       lng: nextLng,
-      neighborhoodId: nearestHood(nextLat, nextLng, list),
+      neighborhoodId: nearestHood(nextLat, nextLng, neighborhoods),
     })
   }
 
@@ -76,14 +69,14 @@ export function LocationPicker({
       <label className="block">
         <span className="text-sm font-semibold text-city-ink">Barrio</span>
         <select
-          value={hood}
+          value={neighborhoodId}
           onChange={(e) => onChange({ neighborhoodId: e.target.value })}
           className="mt-1 min-h-11 w-full rounded-2xl border border-city-border bg-white px-3 text-base"
           aria-invalid={Boolean(errors.neighborhoodId) || undefined}
           aria-describedby={errors.neighborhoodId ? 'err-hood' : undefined}
         >
-          <option value="">Elegí el barrio</option>
-          {list.map((n) => (
+          <option value="">No está en la lista</option>
+          {neighborhoods.map((n) => (
             <option key={n.id || n.slug} value={n.id || n.slug}>
               {n.name}
             </option>
@@ -94,7 +87,7 @@ export function LocationPicker({
             {errors.neighborhoodId}
           </p>
         ) : (
-          <p className="mt-1 text-[12px] text-city-muted">Se detecta solo por el pin. Si no coincide, elegilo de la lista.</p>
+          <p className="mt-1 text-[12px] text-city-muted">Se detecta solo al mover el pin. Si no coincide, elegilo de la lista.</p>
         )}
       </label>
     </div>

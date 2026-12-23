@@ -1,3 +1,5 @@
+import { addDays, dayKeyAr, formatEventTime, weekdayName, whenLabel } from '../utils/eventTime.js'
+
 /**
  * Barrios y localidades de Trancas para «Mi Trancas».
  *
@@ -85,13 +87,6 @@ function cleanNumber(value, fallback) {
   return Number.isFinite(n) ? n : fallback
 }
 
-function cleanBool(value, fallback = false) {
-  if (typeof value === 'boolean') return value
-  if (value === 0 || value === '0' || value === 'false') return false
-  if (value === 1 || value === '1' || value === 'true') return true
-  return fallback
-}
-
 function slugify(value) {
   return cleanText(value)
     .toLowerCase()
@@ -111,7 +106,7 @@ export function foldText(value) {
 
 function mapDays(raw) {
   if (!Array.isArray(raw)) return []
-  return [...new Set(raw.map((d) => Number(d)).filter((d) => d >= 0 && d <= 6))]
+  return [...new Set(raw.filter((d) => /^[0-6]$/.test(String(d))).map(Number))]
 }
 
 function mapAlert(raw, index) {
@@ -135,21 +130,22 @@ function mapWaste(raw) {
   }
 }
 
-function mapNeighborhood(raw, fallback, index) {
-  const base = fallback || {}
-  const name = cleanText(raw?.name ?? base.name, 80)
-  if (!name) return null
-  const slug = slugify(raw?.slug || base.slug || name) || `barrio-${index + 1}`
+function mapNeighborhood(raw, index) {
+  const name = cleanText(raw?.name, 80)
+  const lat = Number(raw?.lat)
+  const lng = Number(raw?.lng)
+  if (!name || !lat || !lng) return null
+  const slug = slugify(raw.slug || name) || `barrio-${index + 1}`
   return {
-    id: cleanText(raw?.id || base.id || slug, 60) || slug,
+    id: cleanText(raw.id, 60) || slug,
     slug,
     name,
-    lat: cleanNumber(raw?.lat, cleanNumber(base.lat, 0)),
-    lng: cleanNumber(raw?.lng, cleanNumber(base.lng, 0)),
-    featured: cleanBool(raw?.featured, base.featured === true),
-    sortOrder: Math.max(0, Math.round(cleanNumber(raw?.sortOrder, cleanNumber(base.sortOrder, index * 10)))),
-    waste: mapWaste(raw?.waste ?? base.waste),
-    alerts: (Array.isArray(raw?.alerts) ? raw.alerts : base.alerts || [])
+    lat,
+    lng,
+    featured: raw.featured === true,
+    sortOrder: Math.max(0, Math.round(cleanNumber(raw.sortOrder, index * 10))),
+    waste: mapWaste(raw.waste),
+    alerts: (Array.isArray(raw.alerts) ? raw.alerts : [])
       .map((item, idx) => mapAlert(item, idx))
       .filter(Boolean)
       .slice(0, 20),
@@ -186,29 +182,17 @@ function mapHealthHour(raw) {
   }
 }
 
-export function mergeNeighborhoodsContent(base, incoming) {
-  const defaults = base || DEFAULT_NEIGHBORHOODS_CONTENT
-  if (!incoming || typeof incoming !== 'object') {
-    return {
-      neighborhoods: defaults.neighborhoods.map((n) => mapNeighborhood(n, n, 0)).filter(Boolean),
-      works: (defaults.works || []).map((w, i) => mapWork(w, i)).filter(Boolean),
-      healthHours: (defaults.healthHours || []).map(mapHealthHour).filter(Boolean),
-    }
-  }
-  const listIn = Array.isArray(incoming.neighborhoods) ? incoming.neighborhoods : null
-  const neighborhoods = (listIn && listIn.length ? listIn : defaults.neighborhoods)
-    .map((item, idx) => mapNeighborhood(item, defaults.neighborhoods[idx], idx))
-    .filter(Boolean)
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-
-  const worksIn = Array.isArray(incoming.works) ? incoming.works : defaults.works
-  const hoursIn = Array.isArray(incoming.healthHours) ? incoming.healthHours : defaults.healthHours
-
+/** Lo cargado en el panel, tal cual. Los barrios de fábrica solo cuentan si nunca se guardó nada. */
+export function readNeighborhoodsContent(incoming) {
+  const source = Array.isArray(incoming?.neighborhoods) ? incoming : DEFAULT_NEIGHBORHOODS_CONTENT
   return {
-    neighborhoods,
-    works: (worksIn || []).map((w, i) => mapWork(w, i)).filter(Boolean).slice(0, 80),
-    healthHours: (hoursIn || []).map(mapHealthHour).filter(Boolean).slice(0, 40),
-    updatedAt: incoming.updatedAt || null,
+    neighborhoods: source.neighborhoods
+      .map(mapNeighborhood)
+      .filter(Boolean)
+      .sort((a, b) => a.sortOrder - b.sortOrder),
+    works: (source.works || []).map(mapWork).filter(Boolean),
+    healthHours: (source.healthHours || []).map(mapHealthHour).filter(Boolean),
+    updatedAt: source.updatedAt || null,
   }
 }
 
@@ -232,45 +216,70 @@ export function writeStoredNeighborhoodSlug(slug) {
 }
 
 export function hasWasteSchedule(waste) {
-  return Boolean(waste && (waste.days?.length || String(waste.time || '').trim()))
+  return Boolean(waste?.days?.length)
 }
 
+/** «lunes, miércoles y viernes». */
 export function formatWasteDays(days) {
-  const items = (days || [])
-    .map((d) => WEEKDAYS.find((w) => w.value === d))
-    .filter(Boolean)
-  if (!items.length) return ''
-  if (items.length === 1) return items[0].short
-  const last = items[items.length - 1]
-  return `${items.slice(0, -1).map((w) => w.short).join(', ')} y ${last.short}`
+  const names = WEEKDAYS.filter((d) => days?.includes(d.value)).map((d) => d.label)
+  if (names.length === 7) return 'todos los días'
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`
 }
 
-export function isWasteToday(days, now = new Date()) {
-  return (days || []).includes(now.getDay())
-}
+const weekdayOf = (key) => new Date(`${key}T00:00:00Z`).getUTCDay()
+const isHour = (value) => /^\d{2}:\d{2}$/.test(value)
+const withHours = (time) => (isHour(time) ? `${time}\u00a0h` : time)
 
-export function nextWasteWeekday(days, now = new Date()) {
-  const set = new Set(days || [])
-  if (!set.size) return null
-  for (let i = 0; i < 7; i += 1) {
-    const day = (now.getDay() + i) % 7
-    if (set.has(day)) return WEEKDAYS.find((w) => w.value === day) || null
+/** Próxima recolección: «Hoy · 21:00 h», «Mañana», «Jueves». La de hoy cuenta hasta su hora. */
+export function nextPickup(waste, now = new Date()) {
+  if (!hasWasteSchedule(waste)) return null
+  const today = dayKeyAr(now)
+  const passed = isHour(waste.time) && formatEventTime(now) > waste.time
+  for (let i = passed ? 1 : 0; i < 8; i += 1) {
+    const key = addDays(today, i)
+    const day = weekdayOf(key)
+    if (!waste.days.includes(day)) continue
+    const name = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : weekdayName(key)
+    return {
+      day,
+      today: i === 0,
+      label: [name.charAt(0).toUpperCase() + name.slice(1), withHours(waste.time)].filter(Boolean).join(' · '),
+    }
   }
   return null
 }
 
-export function activeAlerts(alerts, nowMs = Date.now()) {
-  return (alerts || []).filter((alert) => {
-    const end = alert.endAt ? new Date(alert.endAt).getTime() : NaN
-    if (Number.isFinite(end) && end < nowMs) return false
-    const start = alert.startAt ? new Date(alert.startAt).getTime() : NaN
-    if (Number.isFinite(start) && !Number.isFinite(end)) {
-      const endOfStart = new Date(start)
-      endOfStart.setHours(23, 59, 59, 999)
-      return endOfStart.getTime() >= nowMs
-    }
-    return true
-  })
+/** Los avisos se cargan en hora de Trancas, sin zona horaria. */
+export function alertDate(value) {
+  if (!value) return null
+  const d = new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? `${value}:00-03:00` : value)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/** Sin fechas vale hasta que se quita; sin fin, hasta que termina el día en que empieza. */
+export function alertState(alert, now = new Date()) {
+  const start = alertDate(alert?.startAt)
+  const end = alertDate(alert?.endAt)
+  if (end ? end < now : start && dayKeyAr(start) < dayKeyAr(now)) return 'ended'
+  return start && start > now ? 'scheduled' : 'active'
+}
+
+export function alertWhen(alert, now = new Date()) {
+  const start = alertDate(alert?.startAt)
+  const end = alertDate(alert?.endAt)
+  const label = (date) => whenLabel({ eventDate: date, hasTime: true }, now)
+  if (start && start > now) return whenLabel({ eventDate: start, endsAt: end, hasTime: true }, now)
+  // Ya empezó: lo que importa es hasta cuándo.
+  if (end) return `Hasta ${/^(hoy|mañana)/i.test(label(end)) ? '' : 'el '}${label(end).toLowerCase()}`
+  return start ? `Desde ${label(start).toLowerCase()}` : ''
+}
+
+/** Vigentes primero y después los programados, sin los vencidos. */
+export function currentAlerts(alerts, now = new Date()) {
+  return (alerts || [])
+    .map((alert) => ({ ...alert, state: alertState(alert, now), when: alertWhen(alert, now) }))
+    .filter((alert) => alert.state !== 'ended')
+    .sort((a, b) => a.state.localeCompare(b.state) || String(a.startAt).localeCompare(String(b.startAt)))
 }
 
 export function haversineKm(aLat, aLng, bLat, bLng) {
@@ -289,34 +298,23 @@ export function haversineKm(aLat, aLng, bLat, bLng) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
+/** «Muy cerca», «540 m», «1,2 km». */
+export function formatNear(km) {
+  if (km < 0.05) return 'Muy cerca'
+  return km < 0.95 ? `${Math.round(km * 100) * 10}\u00a0m` : formatKm(km)
+}
+
 export function formatKm(km) {
   if (!Number.isFinite(km)) return ''
   const rounded = km < 10 ? Math.round(km * 10) / 10 : Math.round(km)
   return `${String(rounded).replace('.', ',')} km`
 }
 
-export function isHealthMapPoint(point) {
-  const blob = foldText([point?.title, point?.subtitle, point?.id].join(' '))
-  return /salud|hospital|misma|clinica|clínica|sanatorio|caps|cesac|samco/.test(blob)
-}
-
-export function nearestPoint(points, lat, lng, predicate = () => true) {
-  let best = null
-  let bestKm = Infinity
-  for (const point of points || []) {
-    if (!point || point.isActive === false || !predicate(point)) continue
-    const km = haversineKm(lat, lng, point.lat, point.lng)
-    if (km < bestKm) {
-      bestKm = km
-      best = point
-    }
-  }
-  return best ? { point: best, km: bestKm } : null
-}
-
 export function nearestNeighborhood(neighborhoods, lat, lng) {
-  const hit = nearestPoint(neighborhoods, lat, lng)
-  return hit?.point || null
+  return (neighborhoods || []).reduce((best, hood) => {
+    const km = haversineKm(lat, lng, hood.lat, hood.lng)
+    return !best || km < best.km ? { hood, km } : best
+  }, null)
 }
 
 function parseHour(value) {
@@ -330,69 +328,12 @@ function parseHour(value) {
 
 export function isPlaceOpen(hours, now = new Date()) {
   if (!hours?.open || !hours?.close) return null
-  if (hours.days?.length && !hours.days.includes(now.getDay())) return false
+  // Siempre en hora de Trancas, sin importar la del dispositivo.
+  if (hours.days?.length && !hours.days.includes(weekdayOf(dayKeyAr(now)))) return false
   const open = parseHour(hours.open)
   const close = parseHour(hours.close)
   if (open == null || close == null) return null
-  const current = now.getHours() * 60 + now.getMinutes()
+  const current = parseHour(formatEventTime(now))
   if (close > open) return current >= open && current < close
   return current >= open || current < close
-}
-
-export function pickWorkForNeighborhood(works, neighborhoodId) {
-  const list = (works || []).filter((w) => w.status !== 'finalizada')
-  if (!list.length) return null
-  if (!neighborhoodId) {
-    return list.find((w) => !w.neighborhoodIds.length) || list[0] || null
-  }
-  return (
-    list.find((w) => w.neighborhoodIds.includes(neighborhoodId)) ||
-    list.find((w) => !w.neighborhoodIds.length) ||
-    null
-  )
-}
-
-function eventPoint(event, mapPoints) {
-  const place = foldText(event?.place || event?.title)
-  if (!place) return null
-  let best = null
-  let score = 0
-  for (const point of mapPoints || []) {
-    const label = foldText([point.title, point.address, point.subtitle].join(' '))
-    if (!label) continue
-    if (label.includes(place) || place.includes(foldText(point.title))) {
-      const s = Math.min(place.length, label.length)
-      if (s > score) {
-        score = s
-        best = point
-      }
-    }
-  }
-  return best
-}
-
-export function pickNearbyEvent(events, neighborhood, mapPoints) {
-  const list = Array.isArray(events) ? events : []
-  if (!list.length) return null
-  if (neighborhood?.name) {
-    const name = foldText(neighborhood.name)
-    const named = list.find((e) => foldText(e.place).includes(name) || name.includes(foldText(e.place)))
-    if (named) return named
-    if (Number.isFinite(neighborhood.lat) && mapPoints?.length) {
-      let best = null
-      let bestKm = Infinity
-      for (const event of list) {
-        const point = eventPoint(event, mapPoints)
-        if (!point) continue
-        const km = haversineKm(neighborhood.lat, neighborhood.lng, point.lat, point.lng)
-        if (km < bestKm) {
-          bestKm = km
-          best = event
-        }
-      }
-      if (best) return best
-    }
-    return null
-  }
-  return list[0] || null
 }

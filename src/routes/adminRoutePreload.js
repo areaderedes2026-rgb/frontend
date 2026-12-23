@@ -68,10 +68,11 @@ export const adminRouteLoaders = {
     () => import('../pages/admin/AdminSettingsHomeLive.jsx'),
     'AdminSettingsHomeLive',
   ),
-  settingsNeighborhoods: namedLazy(
-    () => import('../pages/admin/AdminSettingsNeighborhoods.jsx'),
-    'AdminSettingsNeighborhoods',
+  barrios: namedLazy(
+    () => import('../pages/admin/AdminNeighborhoods.jsx'),
+    'AdminNeighborhoods',
   ),
+  barrioEditor: namedLazy(() => import('../pages/admin/AdminNeighborhoodEditor.jsx'), 'AdminNeighborhoodEditor'),
   settingsIntendencia: namedLazy(
     () => import('../pages/admin/AdminIntendencia.jsx'),
     'AdminIntendencia',

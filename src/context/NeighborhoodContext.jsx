@@ -1,99 +1,102 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
-  DEFAULT_NEIGHBORHOODS_CONTENT,
-  mergeNeighborhoodsContent,
   nearestNeighborhood,
   readStoredNeighborhoodSlug,
   writeStoredNeighborhoodSlug,
 } from '../data/neighborhoodsContent.js'
 import { fetchNeighborhoodsContent } from '../services/neighborhoodsService.js'
+import { readHomeCache, writeHomeCache } from '../utils/homeCache.js'
 
-const NeighborhoodContext = createContext(null)
+/** Más lejos que esto no se puede decir que alguien vive en ese barrio. */
+const NEAR_KM = 3
+
+const EMPTY = {
+  neighborhoods: [],
+  selected: null,
+  status: 'loading',
+  retry: () => {},
+  select: () => {},
+  locate: async () => ({ status: 'unavailable' }),
+}
+
+const NeighborhoodContext = createContext(EMPTY)
+
+const load = () =>
+  fetchNeighborhoodsContent().then(({ neighborhoods }) => {
+    writeHomeCache('barrios', neighborhoods)
+    return neighborhoods
+  })
 
 export function NeighborhoodProvider({ children }) {
-  const [content, setContent] = useState(() =>
-    mergeNeighborhoodsContent(DEFAULT_NEIGHBORHOODS_CONTENT, {}),
-  )
-  const [slug, setSlugState] = useState('')
-  const [ready, setReady] = useState(false)
+  // Lo último que se vio en este dispositivo, mientras responde el servidor.
+  const [neighborhoods, setNeighborhoods] = useState(() => {
+    const cached = readHomeCache('barrios')
+    return Array.isArray(cached) ? cached : null
+  })
+  const [failed, setFailed] = useState(false)
+  const [choice, setChoice] = useState(readStoredNeighborhoodSlug)
 
   useEffect(() => {
-    setSlugState(readStoredNeighborhoodSlug())
     let cancelled = false
-    fetchNeighborhoodsContent()
-      .then((remote) => {
-        if (!cancelled) setContent(mergeNeighborhoodsContent(DEFAULT_NEIGHBORHOODS_CONTENT, remote || {}))
-      })
-      .catch(() => {
-        if (!cancelled) setContent(mergeNeighborhoodsContent(DEFAULT_NEIGHBORHOODS_CONTENT, {}))
-      })
-      .finally(() => {
-        if (!cancelled) setReady(true)
-      })
+    load()
+      .then((list) => !cancelled && setNeighborhoods(list))
+      .catch(() => !cancelled && setFailed(true))
     return () => {
       cancelled = true
     }
   }, [])
 
-  const neighborhoods = content.neighborhoods || []
-  const selected = useMemo(
-    () => neighborhoods.find((n) => n.slug === slug || n.id === slug) || null,
-    [neighborhoods, slug],
-  )
-
-  const setSlug = useCallback((next) => {
-    const value = String(next || '').trim()
-    setSlugState(value)
-    writeStoredNeighborhoodSlug(value)
+  const retry = useCallback(() => {
+    setFailed(false)
+    load()
+      .then(setNeighborhoods)
+      .catch(() => setFailed(true))
   }, [])
 
-  const selectByLocation = useCallback(() => {
-    if (!navigator?.geolocation) return Promise.resolve(null)
-    return new Promise((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const found = nearestNeighborhood(
-            neighborhoods,
-            pos.coords.latitude,
-            pos.coords.longitude,
-          )
-          if (found) setSlug(found.slug)
-          resolve(found)
-        },
-        () => resolve(null),
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 },
-      )
-    })
-  }, [neighborhoods, setSlug])
+  const select = useCallback((id) => {
+    setChoice(id || '')
+    writeStoredNeighborhoodSlug(id || '')
+  }, [])
 
-  const value = useMemo(
-    () => ({
-      content,
-      neighborhoods,
-      selected,
-      slug,
-      setSlug,
-      ready,
-      selectByLocation,
-    }),
-    [content, neighborhoods, ready, selectByLocation, selected, setSlug, slug],
+  const locate = useCallback(
+    () =>
+      new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          resolve({ status: 'unavailable' })
+          return
+        }
+        navigator.geolocation.getCurrentPosition(
+          ({ coords }) => {
+            const hit = nearestNeighborhood(neighborhoods, coords.latitude, coords.longitude)
+            if (!hit || hit.km > NEAR_KM) {
+              resolve({ status: 'far' })
+              return
+            }
+            select(hit.hood.id)
+            resolve({ status: 'ok', hood: hit.hood, km: hit.km })
+          },
+          (error) => resolve({ status: error.code === 1 ? 'denied' : 'unavailable' }),
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+        )
+      }),
+    [neighborhoods, select],
   )
+
+  const value = useMemo(() => {
+    const list = neighborhoods || []
+    return {
+      neighborhoods: list,
+      selected: list.find((n) => n.id === choice || n.slug === choice) || null,
+      status: neighborhoods ? 'ready' : failed ? 'error' : 'loading',
+      retry,
+      select,
+      locate,
+    }
+  }, [choice, failed, locate, neighborhoods, retry, select])
 
   return <NeighborhoodContext.Provider value={value}>{children}</NeighborhoodContext.Provider>
 }
 
 export function useNeighborhood() {
-  const ctx = useContext(NeighborhoodContext)
-  if (!ctx) {
-    return {
-      content: mergeNeighborhoodsContent(DEFAULT_NEIGHBORHOODS_CONTENT, {}),
-      neighborhoods: DEFAULT_NEIGHBORHOODS_CONTENT.neighborhoods,
-      selected: null,
-      slug: '',
-      setSlug: () => {},
-      ready: true,
-      selectByLocation: async () => null,
-    }
-  }
-  return ctx
+  return useContext(NeighborhoodContext)
 }

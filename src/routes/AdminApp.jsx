@@ -6,6 +6,7 @@ import { ProtectedRoute } from './ProtectedRoute.jsx'
 import { RequireAdminOutlet } from './RequireAdminOutlet.jsx'
 import { RequireStaffOutlet } from './RequireStaffOutlet.jsx'
 import { AdminIndexRedirect } from './AdminIndexRedirect.jsx'
+import { NeighborhoodProvider } from '../context/NeighborhoodContext.jsx'
 import { adminRouteLoaders } from './adminRoutePreload.js'
 
 const Dashboard = lazy(adminRouteLoaders.dashboard)
@@ -33,7 +34,8 @@ const AdminSettingsHome = lazy(adminRouteLoaders.settingsHome)
 const AdminSettingsHomeMap = lazy(adminRouteLoaders.settingsHomeMap)
 const AdminSettingsHomeEmergency = lazy(adminRouteLoaders.settingsHomeEmergency)
 const AdminSettingsHomeLive = lazy(adminRouteLoaders.settingsHomeLive)
-const AdminSettingsNeighborhoods = lazy(adminRouteLoaders.settingsNeighborhoods)
+const AdminNeighborhoods = lazy(adminRouteLoaders.barrios)
+const AdminNeighborhoodEditor = lazy(adminRouteLoaders.barrioEditor)
 const AdminIntendencia = lazy(adminRouteLoaders.settingsIntendencia)
 const AdminLegisladorEste = lazy(adminRouteLoaders.settingsLegisladorEste)
 const AdminConcejoDeliberante = lazy(adminRouteLoaders.settingsConcejoDeliberante)
@@ -91,7 +93,8 @@ export default function AdminApp() {
             <Route element={<RequireStaffOutlet />}>
               <Route path="dashboard" element={Page(Dashboard)} />
               <Route path="news" element={Page(AdminNews)} />
-              <Route path="works" element={Page(AdminWorks)} />
+              {/* Obras elige entre los barrios cargados. */}
+              <Route path="works" element={<NeighborhoodProvider>{Page(AdminWorks)}</NeighborhoodProvider>} />
               <Route path="events" element={Page(AdminEvents)} />
               <Route path="events/create" element={Page(AdminEventEditor)} />
               <Route path="events/edit/:id" element={Page(AdminEventEditor)} />
@@ -120,7 +123,9 @@ export default function AdminApp() {
               <Route path="news/stories" element={Page(AdminNewsStories)} />
               <Route path="news/categories" element={Page(AdminNewsCategories)} />
               <Route path="news/settings" element={Page(AdminNewsSettings)} />
-              <Route path="barrios" element={Page(AdminSettingsNeighborhoods)} />
+              <Route path="barrios" element={Page(AdminNeighborhoods)} />
+              <Route path="barrios/nuevo" element={Page(AdminNeighborhoodEditor)} />
+              <Route path="barrios/editar/:id" element={Page(AdminNeighborhoodEditor)} />
               <Route path="settings">
                 <Route index element={Page(AdminSettingsHome)} />
                 <Route element={Page(AdminSettingsLayout)}>

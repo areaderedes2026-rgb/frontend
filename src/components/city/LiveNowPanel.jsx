@@ -5,11 +5,7 @@ import {
   hasRadioRow,
   hasWasteRow,
 } from '../../data/homeLiveContent.js'
-import {
-  formatWasteDays,
-  hasWasteSchedule,
-  isWasteToday,
-} from '../../data/neighborhoodsContent.js'
+import { formatWasteDays, hasWasteSchedule, nextPickup } from '../../data/neighborhoodsContent.js'
 import { ROUTES } from '../../utils/constants.js'
 import { pickTodayOrNextEvent } from '../../utils/publicEvents.js'
 import { whenLabel } from '../../utils/eventTime.js'
@@ -61,13 +57,13 @@ function Row({ icon, tone, kicker, title, meta, to }) {
 }
 
 export function LiveNowPanel({ liveContent, events = [], className = '' }) {
-  const { selected } = useNeighborhood()
+  const { neighborhoods, selected } = useNeighborhood()
   const event = pickTodayOrNextEvent(events)
   const pharmacyOk = hasPharmacyRow(liveContent?.pharmacy)
-  const barrioWaste = selected ? selected.waste : null
-  const barrioWasteOk = hasWasteSchedule(barrioWaste)
-  const fallbackWasteOk = !selected && hasWasteRow(liveContent?.waste)
-  const wastePrompt = !selected
+  const pickup = nextPickup(selected?.waste)
+  // Solo se invita a elegir barrio si hay algún horario para mostrar.
+  const wastePrompt = !selected && neighborhoods.some((n) => hasWasteSchedule(n.waste))
+  const fallbackWasteOk = !wastePrompt && !pickup && hasWasteRow(liveContent?.waste)
   const radioOk = hasRadioRow(liveContent?.radio)
 
   return (
@@ -122,17 +118,13 @@ export function LiveNowPanel({ liveContent, events = [], className = '' }) {
             meta="Para ver el horario"
             to="/#tu-barrio"
           />
-        ) : barrioWasteOk ? (
+        ) : pickup ? (
           <Row
             icon={<IconTruck className="h-4 w-4 text-sky-200" />}
             tone="bg-sky-400/15"
-            kicker={isWasteToday(barrioWaste.days) ? 'Recolección · Hoy' : 'Recolección'}
-            title={
-              [selected.name, barrioWaste.time ? `${barrioWaste.time} hs` : '']
-                .filter(Boolean)
-                .join(' · ') || selected.name
-            }
-            meta={formatWasteDays(barrioWaste.days) || barrioWaste.note}
+            kicker={`Recolección · ${selected.name}`}
+            title={pickup.label}
+            meta={formatWasteDays(selected.waste.days)}
             to="/#tu-barrio"
           />
         ) : fallbackWasteOk ? (
@@ -155,7 +147,7 @@ export function LiveNowPanel({ liveContent, events = [], className = '' }) {
           </div>
         ) : null}
 
-        {!event && !pharmacyOk && !wastePrompt && !barrioWasteOk && !fallbackWasteOk && !radioOk ? (
+        {!event && !pharmacyOk && !wastePrompt && !pickup && !fallbackWasteOk && !radioOk ? (
           <p className="py-3 text-sm text-white/70">En breve, novedades de la ciudad.</p>
         ) : null}
       </div>
