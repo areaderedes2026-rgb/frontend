@@ -1,4 +1,4 @@
-import { alertDate, haversineKm } from '../data/neighborhoodsContent.js'
+import { alertDate, haversineKm, infoHref } from '../data/neighborhoodsContent.js'
 
 export const TOWN = { lat: -26.2312, lng: -65.2818 }
 const FAR_KM = 60
@@ -10,6 +10,7 @@ export const EMPTY_NEIGHBORHOOD = {
   featured: true,
   waste: { days: [], time: '', note: '' },
   alerts: [],
+  info: [],
 }
 
 export function neighborhoodToForm(hood) {
@@ -23,10 +24,13 @@ export function neighborhoodToPayload(form) {
     name: form.name.trim(),
     waste: { days: [...days].sort(), time: days.length ? time : '', note: days.length ? note.trim() : '' },
     alerts: form.alerts.map((alert) => ({ ...alert, title: alert.title.trim(), detail: alert.detail.trim() })),
+    info: form.info.map((info) => ({ ...info, title: info.title.trim(), detail: info.detail.trim(), link: info.link.trim() })),
   }
 }
 
 export const newAlert = () => ({ id: `aviso-${Date.now()}`, title: '', detail: '', startAt: '', endAt: '' })
+
+export const newInfo = () => ({ id: `info-${Date.now()}`, icon: 'info', title: '', detail: '', link: '' })
 
 export const isPlaced = (form) => Boolean(form.lat && form.lng)
 
@@ -54,6 +58,12 @@ export function neighborhoodProblem(form) {
     const end = alertDate(alert.endAt)
     if (start && end && end <= start) {
       return { id: `be-alert-end-${i}`, message: `El aviso «${alert.title.trim()}» termina antes de empezar.` }
+    }
+  }
+  for (const [i, info] of form.info.entries()) {
+    if (!info.title.trim()) return { id: `be-info-${i}`, message: 'A una información útil le falta el título.' }
+    if (info.link.trim() && !infoHref(info.link)) {
+      return { id: `be-info-link-${i}`, message: `En «${info.title.trim()}», escribí un teléfono o una dirección web.` }
     }
   }
   return null

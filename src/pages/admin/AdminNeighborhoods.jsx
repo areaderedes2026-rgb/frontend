@@ -43,6 +43,7 @@ function Row({ hood, works, onDelete }) {
               ? `Recolección: ${formatWasteDays(hood.waste.days)}${hood.waste.time ? `, ${hood.waste.time} h` : ''}`
               : 'Sin recolección cargada'}
           </span>
+          {hood.info.length ? <span>{count(hood.info.length, 'información útil', 'informaciones útiles')}</span> : null}
           {linked ? <span>{count(linked, 'obra', 'obras')}</span> : null}
         </p>
       </div>

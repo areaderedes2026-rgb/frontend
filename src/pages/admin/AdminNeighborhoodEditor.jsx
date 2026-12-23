@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, CircleAlert, ExternalLink, Plus, Trash2 } from 'lucide-react'
 import { Notice } from '../../components/admin/news/Notice.jsx'
 import { MiniMap } from '../../components/map/MiniMap.jsx'
-import { AlertCard, WasteCard } from '../../components/neighborhood/NeighborhoodCards.jsx'
+import { INFO_ICONS } from '../../components/neighborhood/infoIcons.js'
+import { AlertCard, InfoTile, WasteCard } from '../../components/neighborhood/NeighborhoodCards.jsx'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx'
 import { WEEKDAYS, alertState, currentAlerts } from '../../data/neighborhoodsContent.js'
 import { useContentEditorConcurrencyConflict } from '../../hooks/useContentEditorConcurrencyConflict.jsx'
@@ -20,6 +21,7 @@ import {
   neighborhoodToForm,
   neighborhoodToPayload,
   newAlert,
+  newInfo,
 } from '../../utils/neighborhoodEditorState.js'
 import { focusField } from '../../utils/newsEditorState.js'
 import '../../components/admin/news/newsAdmin.css'
@@ -95,6 +97,8 @@ function NeighborhoodForm({ saved }) {
   const patchWaste = (next) => setForm((prev) => ({ ...prev, waste: { ...prev.waste, ...next } }))
   const patchAlert = (index, next) =>
     setForm((prev) => ({ ...prev, alerts: prev.alerts.map((alert, i) => (i === index ? { ...alert, ...next } : alert)) }))
+  const patchInfo = (index, next) =>
+    setForm((prev) => ({ ...prev, info: prev.info.map((info, i) => (i === index ? { ...info, ...next } : info)) }))
   const place = (lat, lng) => patch({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) })
   const notify = useCallback((variant, message) => setToast({ variant, message }), [])
   const dismissToast = useCallback(() => setToast(null), [])
@@ -173,6 +177,7 @@ function NeighborhoodForm({ saved }) {
 
   const placed = isPlaced(form)
   const alerts = currentAlerts(form.alerts.filter((alert) => alert.title.trim()))
+  const infos = form.info.filter((info) => info.title.trim())
   const saveState = busy === 'save' ? 'Guardando…' : dirty ? 'Cambios sin guardar' : server ? 'Todo guardado' : ''
 
   return (
@@ -367,6 +372,83 @@ function NeighborhoodForm({ saved }) {
               )
             })}
           </section>
+
+          <section className="na-card">
+            <div className="na-toolbar">
+              <h2>Información útil</h2>
+              <button type="button" className="na-btn" disabled={form.info.length >= 12} onClick={() => patch({ info: [...form.info, newInfo()] })}>
+                <Plus size={17} aria-hidden /> Agregar información
+              </button>
+            </div>
+            {form.info.length ? null : (
+              <p className="na-hint">
+                Lo que el vecino necesite saber y no vence: teléfono del centro vecinal, horario del colectivo, puntos de reciclado. Cada una es
+                una tarjeta en el inicio.
+              </p>
+            )}
+            {form.info.map((info, i) => (
+              <div key={info.id} className="na-alert">
+                <div className="na-toolbar">
+                  <div className="na-icons" role="group" aria-label="Ícono">
+                    {INFO_ICONS.map((item) => (
+                      <button
+                        key={item.value}
+                        type="button"
+                        aria-pressed={info.icon === item.value}
+                        aria-label={item.label}
+                        title={item.label}
+                        onClick={() => patchInfo(i, { icon: item.value })}
+                      >
+                        <item.Icon size={18} aria-hidden />
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="na-icon"
+                    aria-label={`Quitar información ${i + 1}`}
+                    title="Quitar"
+                    onClick={() => patch({ info: form.info.filter((_, n) => n !== i) })}
+                  >
+                    <Trash2 size={18} aria-hidden />
+                  </button>
+                </div>
+                <label className="na-label">
+                  Título
+                  <input
+                    id={`be-info-${i}`}
+                    className="na-input"
+                    maxLength={100}
+                    value={info.title}
+                    placeholder="Centro vecinal"
+                    onChange={(event) => patchInfo(i, { title: event.target.value })}
+                  />
+                </label>
+                <label className="na-label">
+                  Texto (opcional)
+                  <textarea
+                    className="na-input"
+                    rows={2}
+                    maxLength={300}
+                    value={info.detail}
+                    placeholder="Dirección, días y horarios"
+                    onChange={(event) => patchInfo(i, { detail: event.target.value })}
+                  />
+                </label>
+                <label className="na-label">
+                  Teléfono o enlace (opcional)
+                  <input
+                    id={`be-info-link-${i}`}
+                    className="na-input"
+                    maxLength={300}
+                    value={info.link}
+                    placeholder="381 123 4567 o www.ejemplo.com"
+                    onChange={(event) => patchInfo(i, { link: event.target.value })}
+                  />
+                </label>
+              </div>
+            ))}
+          </section>
         </div>
 
         <aside className="na-aside" aria-label="Publicación">
@@ -398,22 +480,25 @@ function NeighborhoodForm({ saved }) {
               <input type="checkbox" checked={form.featured} onChange={(event) => patch({ featured: event.target.checked })} />
               <span>
                 <b>Mostrar entre los primeros</b>
-                <small>Cuando hay más de seis barrios, los demás quedan en el buscador.</small>
+                <small>Aparece como botón directo. Los demás se eligen desde la lista.</small>
               </span>
             </label>
           </section>
 
           <section className="na-card">
             <h2>Así lo ven los vecinos</h2>
-            {alerts.length || form.waste.days.length ? (
+            {alerts.length || infos.length || form.waste.days.length ? (
               <div className="tb-cards nt na-hoodview" inert>
                 {alerts.map((alert) => (
                   <AlertCard key={alert.id} alert={alert} />
                 ))}
                 <WasteCard waste={form.waste} />
+                {infos.map((info) => (
+                  <InfoTile key={info.id} info={info} />
+                ))}
               </div>
             ) : (
-              <p className="na-hint">Al elegir el barrio ven los lugares del mapa más cercanos. La recolección y los avisos aparecen acá cuando los cargues.</p>
+              <p className="na-hint">Lo que cargues aparece acá tal como se ve en el inicio. Las obras asignadas al barrio y el centro de salud más cercano se suman solos.</p>
             )}
           </section>
 

@@ -3,45 +3,33 @@ import { useNeighborhood } from '../../context/NeighborhoodContext.jsx'
 import { foldText } from '../../data/neighborhoodsContent.js'
 import { fetchMapPlaces } from '../../services/mapPlacesService.js'
 import { fetchWorksByNeighborhood } from '../../services/worksService.js'
-import { pickNearest, placesAround } from '../../utils/nearbyPlaces.js'
+import { placesAround } from '../../utils/nearbyPlaces.js'
 import { EventWideCard } from '../events/EventCard.jsx'
-import { NearbyPlaces } from '../neighborhood/NearbyPlaces.jsx'
 import { NeighborhoodCards } from '../neighborhood/NeighborhoodCards.jsx'
 import { NeighborhoodPicker } from '../neighborhood/NeighborhoodPicker.jsx'
-import { NeighborhoodRadar } from '../neighborhood/NeighborhoodRadar.jsx'
 import { Container } from '../ui/Container.jsx'
+import { IconMapPin } from './cityIcons.jsx'
 import { SectionHeader } from './SectionHeader.jsx'
 import '../news/noticias.css'
 import '../neighborhood/barrio.css'
 
-const CENTER = { lat: -26.2312, lng: -65.2818 }
 const EVENT_KM = 1.5
-const NO_PLACES = []
 
+/** Los lugares del mapa suman, pero no son imprescindibles: si fallan, el barrio se ve igual. */
 function useMapPlaces() {
-  const [map, setMap] = useState({ state: 'loading' })
-  const [attempt, setAttempt] = useState(0)
+  const [places, setPlaces] = useState([])
 
   useEffect(() => {
     let cancelled = false
     fetchMapPlaces()
-      .then((data) => ({ state: 'ready', places: data.places || [], categories: data.categories || [] }))
-      .catch(() => ({ state: 'error' }))
-      .then((next) => {
-        if (!cancelled) setMap(next)
-      })
+      .then((data) => !cancelled && setPlaces(data.places || []))
+      .catch(() => {})
     return () => {
       cancelled = true
     }
-  }, [attempt])
+  }, [])
 
-  return {
-    ...map,
-    retry: () => {
-      setMap({ state: 'loading' })
-      setAttempt((n) => n + 1)
-    },
-  }
+  return places
 }
 
 /** Obras en marcha del barrio. Guarda de qué barrio son para no mostrar las del anterior. */
@@ -75,15 +63,10 @@ function eventNear(events, hood, around) {
 
 export function NeighborhoodSection({ events = [] }) {
   const { neighborhoods, selected, status, retry } = useNeighborhood()
-  const { state, places = NO_PLACES, categories = NO_PLACES, retry: retryPlaces } = useMapPlaces()
+  const places = useMapPlaces()
   const works = useWorks(selected?.id || '')
-  const [category, setCategory] = useState('')
-  const [active, setActive] = useState('')
-
-  const origin = selected || CENTER
-  const around = useMemo(() => placesAround(places, origin), [places, origin])
-  const shown = useMemo(() => pickNearest(around, category), [around, category])
-  const used = categories.filter((c) => around.some((place) => place.categorySlug === c.slug))
+  const around = useMemo(() => (selected ? placesAround(places, selected) : []), [places, selected])
+  const health = around.find((place) => place.categorySlug === 'salud')
   const event = eventNear(events, selected, around)
 
   if (status === 'ready' && !neighborhoods.length) return null
@@ -95,45 +78,34 @@ export function NeighborhoodSection({ events = [] }) {
           title="Tu barrio,"
           highlight="tu información."
           titleId="titulo-tu-barrio"
-          description="Elegí tu barrio y mirá qué tenés cerca: servicios, avisos, obras y eventos."
+          description="Elegí tu barrio y mirá su información: avisos, servicios, obras y eventos."
         />
         {status === 'ready' ? (
           <div className="nt tb">
             <p className="sr-only" aria-live="polite">
               {selected ? `Mostrando información de ${selected.name}` : ''}
             </p>
-            <div className="tb-stage">
-              <NeighborhoodPicker />
-              <NeighborhoodRadar
-                origin={origin}
-                name={selected?.name || 'Centro'}
-                around={around}
-                shown={shown}
-                category={category}
-                active={active}
-              />
-            </div>
-            <NearbyPlaces
-              state={state}
-              name={selected?.name}
-              shown={shown}
-              categories={used}
-              category={category}
-              onCategory={setCategory}
-              onActive={setActive}
-              onRetry={retryPlaces}
-            />
+            <NeighborhoodPicker />
             {selected ? (
               <NeighborhoodCards
                 key={selected.id}
                 hood={selected}
                 works={works}
+                health={health}
                 event={event ? <EventWideCard event={event} /> : null}
               />
-            ) : null}
+            ) : (
+              <div className="tb-invite">
+                <span>
+                  <IconMapPin className="h-7 w-7" />
+                </span>
+                <h3>Acá vas a ver la información de tu barrio</h3>
+                <p>Elegilo una sola vez: queda guardado en este dispositivo.</p>
+              </div>
+            )}
           </div>
         ) : status === 'error' ? (
-          <div className="nt tb-near tb-near--msg tb-down" role="alert">
+          <div className="nt tb-invite tb-down" role="alert">
             <h3>No pudimos cargar los barrios</h3>
             <p>Revisá tu conexión y volvé a intentar.</p>
             <button type="button" className="nt-btn nt-btn--ink" onClick={retry}>
@@ -143,7 +115,7 @@ export function NeighborhoodSection({ events = [] }) {
         ) : (
           <div className="nt tb" aria-busy="true" aria-label="Cargando los barrios">
             <div className="tb-stage tb-stage--wait" />
-            <NearbyPlaces state="loading" />
+            <div className="nt-sk tb-wait" />
           </div>
         )}
       </Container>

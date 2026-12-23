@@ -121,6 +121,28 @@ function mapAlert(raw, index) {
   }
 }
 
+function mapInfo(raw, index) {
+  const title = cleanText(raw?.title, 100)
+  if (!title) return null
+  return {
+    id: cleanText(raw?.id, 60) || `info-${index + 1}`,
+    icon: cleanText(raw?.icon, 30) || 'info',
+    title,
+    detail: cleanText(raw?.detail, 300),
+    link: cleanText(raw?.link, 300),
+  }
+}
+
+/** Un teléfono pasa a `tel:`, una dirección web queda completa; cualquier otra cosa, ''. */
+export function infoHref(link) {
+  const value = String(link || '').trim()
+  if (/^\+?[\d\s().-]{3,30}$/.test(value) && /\d{3}/.test(value.replace(/\D/g, ''))) {
+    return `tel:${value.replace(/[^\d+]/g, '')}`
+  }
+  if (/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(value)) return value
+  return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(value) ? `https://${value}` : ''
+}
+
 function mapWaste(raw) {
   const src = raw && typeof raw === 'object' ? raw : {}
   return {
@@ -149,6 +171,10 @@ function mapNeighborhood(raw, index) {
       .map((item, idx) => mapAlert(item, idx))
       .filter(Boolean)
       .slice(0, 20),
+    info: (Array.isArray(raw.info) ? raw.info : [])
+      .map(mapInfo)
+      .filter(Boolean)
+      .slice(0, 12),
   }
 }
 

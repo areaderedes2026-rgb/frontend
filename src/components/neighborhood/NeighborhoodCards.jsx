@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
-import { WEEKDAYS, currentAlerts, formatWasteDays, nextPickup } from '../../data/neighborhoodsContent.js'
+import { WEEKDAYS, currentAlerts, formatNear, formatWasteDays, infoHref, isPlaceOpen, nextPickup } from '../../data/neighborhoodsContent.js'
 import { workMetaDate, workStatusLabel } from '../../data/worksCatalog.js'
 import { ROUTES } from '../../utils/constants.js'
-import { IconBolt, IconCone, IconTruck } from '../city/cityIcons.jsx'
+import { IconBolt, IconCone, IconHeart, IconTruck } from '../city/cityIcons.jsx'
 import { NewsIcon } from '../news/NewsIcon.jsx'
+import { infoIcon } from './infoIcons.js'
 
 export function AlertCard({ alert }) {
   return (
@@ -45,6 +46,52 @@ export function WasteCard({ waste }) {
   )
 }
 
+export function InfoTile({ info }) {
+  const { Icon, label } = infoIcon(info.icon)
+  const href = infoHref(info.link)
+  const web = href.startsWith('http')
+  return (
+    <article className="tb-card tb-card--info">
+      <header>
+        <span className="tb-ico">
+          <Icon size={20} aria-hidden />
+        </span>
+        <span className="tb-badge">{label === 'General' ? 'Información' : label}</span>
+      </header>
+      <h3>{info.title}</h3>
+      {info.detail ? <p>{info.detail}</p> : null}
+      {href ? (
+        <a href={href} className="tb-go" {...(web ? { target: '_blank', rel: 'noreferrer' } : {})}>
+          {web ? 'Ver más' : `Llamar al ${info.link}`} <NewsIcon name="arrow" size={16} />
+          <span className="sr-only">: {info.title}</span>
+        </a>
+      ) : null}
+    </article>
+  )
+}
+
+function HealthTile({ place }) {
+  const open = place.hours ? isPlaceOpen(place.hours) : null
+  return (
+    <article className="tb-card tb-card--health">
+      <header>
+        <span className="tb-ico">
+          <IconHeart className="h-5 w-5" />
+        </span>
+        <span className="tb-badge" data-closed={open === false || undefined}>
+          {open == null ? 'Salud' : open ? 'Abierto' : 'Cerrado'}
+        </span>
+      </header>
+      <h3>
+        <Link to={`${ROUTES.map}?lugar=${encodeURIComponent(place.slug)}`} className="tb-stretch">
+          {place.name}
+        </Link>
+      </h3>
+      <p>Lo más cerca en salud · {formatNear(place.km)}</p>
+    </article>
+  )
+}
+
 function WorkTile({ work }) {
   const progress = work.progress == null || work.progress === '' ? null : Number(work.progress)
   return (
@@ -71,18 +118,24 @@ function WorkTile({ work }) {
 }
 
 /** Lo propio del barrio elegido. Lo que no está cargado no aparece. */
-export function NeighborhoodCards({ hood, works, event }) {
+export function NeighborhoodCards({ hood, works, health, event }) {
   const alerts = currentAlerts(hood.alerts).slice(0, 3)
   return (
-    <div className="tb-cards">
-      {alerts.map((alert) => (
-        <AlertCard key={alert.id} alert={alert} />
-      ))}
-      <WasteCard waste={hood.waste} />
-      {works.map((work) => (
-        <WorkTile key={work.id} work={work} />
-      ))}
-      {event}
+    <div className="tb-side">
+      <div className="tb-cards">
+        {alerts.map((alert) => (
+          <AlertCard key={alert.id} alert={alert} />
+        ))}
+        <WasteCard waste={hood.waste} />
+        {hood.info.map((info) => (
+          <InfoTile key={info.id} info={info} />
+        ))}
+        {works.map((work) => (
+          <WorkTile key={work.id} work={work} />
+        ))}
+        {health ? <HealthTile place={health} /> : null}
+        {event}
+      </div>
       <Link to="/?reporte=1" className="tb-report">
         <span>
           <b>¿Viste algo para arreglar en {hood.name}?</b>

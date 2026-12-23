@@ -1401,6 +1401,27 @@ textarea.na-input {
   border-radius: 18px;
   background: var(--color-city-bg);
 }
+.na-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.na-icons button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--color-city-muted);
+  cursor: pointer;
+}
+.na-icons button:hover {
+  background: #fff;
+}
+.na-icons button[aria-pressed='true'] {
+  background: var(--color-city-ink);
+  color: #fff;
+}
 .na-hoodview .tb-card {
   box-shadow: none;
   border: 1px solid var(--color-city-border);
