@@ -619,7 +619,7 @@ export function Navbar() {
           end
         >
           <img
-            src="/favicon.png?v=2"
+            src="/escudo.webp"
             alt="Escudo Municipalidad de Trancas"
             className={`rounded-full border border-white/25 object-cover transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               scrolled ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-9 w-9 sm:h-10 sm:w-10'

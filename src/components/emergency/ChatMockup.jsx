@@ -46,7 +46,7 @@ export function ChatMockup({ neighbor, reply, className = '' }) {
       className={`w-full max-w-[300px] rounded-[28px] bg-white p-4 shadow-[0_28px_50px_-18px_rgba(0,0,0,0.45)] ${className}`}
     >
       <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-        <img src="/favicon.png" alt="" className="h-8 w-8 rounded-full object-cover" />
+        <img src="/escudo.webp" alt="" className="h-8 w-8 rounded-full object-cover" />
         <p className="text-sm font-bold text-city-ink">Municipalidad de Trancas</p>
       </div>
       <div className="mt-3 space-y-2">

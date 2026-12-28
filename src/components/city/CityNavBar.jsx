@@ -40,7 +40,7 @@ function logoMark(solid, compact) {
       className="flex min-h-11 min-w-0 items-center gap-2 rounded-2xl pr-1 outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
     >
       <img
-        src="/favicon.png?v=2"
+        src="/escudo.webp"
         alt=""
         className={`rounded-full object-cover ${compact ? 'h-9 w-9' : 'h-10 w-10 min-[1200px]:h-11 min-[1200px]:w-11'}`}
         width={36}

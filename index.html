@@ -60,19 +60,19 @@
     <link rel="preconnect" href="https://res.cloudinary.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Las tipografías no frenan la página: mientras llegan se usa la del sistema. -->
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;0,14..32,800;1,14..32,400&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
-    <link rel="icon" type="image/png" href="/favicon.png?v=2" />
-    <link rel="apple-touch-icon" href="/favicon.png?v=2" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;0,14..32,800;1,14..32,400&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" /></noscript>
+    <link rel="icon" type="image/png" href="/icono.png" />
+    <link rel="preload" as="image" type="image/webp" href="/escudo.webp" />
+    <link rel="apple-touch-icon" href="/favicon.png?v=3" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0b1b2b" />
-    <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,600;0,14..32,700;0,14..32,800;1,14..32,400&display=swap"
-    />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -82,9 +82,42 @@
       content="Portal institucional de la Municipalidad de Trancas — noticias, servicios y atención al ciudadano."
     />
     <title>Municipalidad de Trancas</title>
+    <style>
+      .espera {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        background: #f4f5f0;
+      }
+      .espera img {
+        animation: espera 1.4s ease-in-out infinite;
+      }
+      .espera--portada {
+        background: #0b1b2b;
+      }
+      @keyframes espera {
+        50% {
+          transform: scale(0.92);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .espera img {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Se ve al instante; la aplicación lo reemplaza apenas arranca. -->
+    <div id="root">
+      <div class="espera" role="status" aria-label="Cargando">
+        <img src="/escudo.webp" alt="" width="72" height="72" />
+      </div>
+    </div>
+    <script>
+      // La portada abre sobre fondo oscuro.
+      if (location.pathname === '/') document.querySelector('.espera').classList.add('espera--portada')
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

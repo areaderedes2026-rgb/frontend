@@ -43,7 +43,7 @@ export function ArticleHeader({ news, partial, onShare }) {
       {news.summary ? <p className="nt-bj">{news.summary}</p> : null}
       <div className="nt-by">
         <div className="nt-au">
-          <img src="/favicon.png?v=2" alt="" width="44" height="44" />
+          <img src="/escudo.webp" alt="" width="44" height="44" />
           <div>
             {/* La firma llega con la nota completa; hasta entonces se reserva el lugar. */}
             <b>{partial ? '\u00a0' : byline}</b>

@@ -69,7 +69,7 @@ export function Footer() {
         <div className="grid gap-10 min-[1024px]:grid-cols-[minmax(220px,0.9fr)_repeat(4,minmax(0,1fr))] min-[1024px]:gap-8">
           <div>
             <div className="flex items-center gap-3">
-              <img src="/favicon.png?v=2" alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />
+              <img src="/escudo.webp" alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />
               <div>
                 <p className="font-display text-[18px] font-bold leading-tight">{APP_NAME}</p>
                 <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
