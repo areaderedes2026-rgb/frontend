@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
   nearestNeighborhood,
+  readNeighborhoodsContent,
   readStoredNeighborhoodSlug,
   writeStoredNeighborhoodSlug,
 } from '../data/neighborhoodsContent.js'
@@ -28,10 +29,11 @@ const load = () =>
   })
 
 export function NeighborhoodProvider({ children }) {
-  // Lo último que se vio en este dispositivo, mientras responde el servidor.
+  // Lo último que se vio en este dispositivo, mientras responde el servidor. Puede haberlo guardado
+  // una versión anterior del sitio: se completa igual que lo que llega del servidor.
   const [neighborhoods, setNeighborhoods] = useState(() => {
     const cached = readHomeCache('barrios')
-    return Array.isArray(cached) ? cached : null
+    return Array.isArray(cached) ? readNeighborhoodsContent({ neighborhoods: cached }).neighborhoods : null
   })
   const [failed, setFailed] = useState(false)
   const [choice, setChoice] = useState(readStoredNeighborhoodSlug)
