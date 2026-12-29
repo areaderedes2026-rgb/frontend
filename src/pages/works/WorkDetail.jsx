@@ -5,7 +5,7 @@ import { Lightbox } from '../../components/news/Lightbox.jsx'
 import { NewsCard } from '../../components/news/NewsCard.jsx'
 import { NewsIcon } from '../../components/news/NewsIcon.jsx'
 import { ShareButtons } from '../../components/news/ShareButtons.jsx'
-import { WorkAdvance, WorkStages } from '../../components/works/WorkAdvance.jsx'
+import { WorkAdvance } from '../../components/works/WorkAdvance.jsx'
 import { WorksGrid } from '../../components/works/WorkCard.jsx'
 import { WorkMedia } from '../../components/works/WorkMedia.jsx'
 import { WorkStatus } from '../../components/works/WorkStatus.jsx'
@@ -117,6 +117,7 @@ function WorkArticle({ work }) {
   const cover = work.imageUrl ? resolveMediaUrl(work.imageUrl) : ''
   const gallery = (work.galleryUrls || []).map((photo) => ({ url: photo, caption: '' }))
   const others = works.filter((item) => item.id !== work.id).slice(0, MAX_OTHERS)
+  const facts = factsOf(work, hoods)
   const percent = workProgress(work) !== null && work.status !== 'finalizada'
   const directions = isWorkOnMap(work) ? `https://www.google.com/maps/dir/?api=1&destination=${work.lat},${work.lng}` : ''
 
@@ -174,17 +175,18 @@ function WorkArticle({ work }) {
 
           <aside className="ob-side" aria-label="Datos de la obra">
             <section className="nt-c ob-info">
-              <h2>En qué etapa está</h2>
-              {percent ? <WorkAdvance work={work} /> : null}
-              <WorkStages status={work.status} full />
-              <dl className="ob-facts">
-                {factsOf(work, hoods).map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
+              {percent || facts.length ? <h2>Datos de la obra</h2> : null}
+              <WorkAdvance work={work} />
+              {facts.length ? (
+                <dl className="ob-facts">
+                  {facts.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
               <div className="ob-share">
                 <p>Compartir</p>
                 <div className="nt-shr">

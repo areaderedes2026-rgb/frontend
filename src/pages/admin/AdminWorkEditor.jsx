@@ -132,7 +132,7 @@ function WorkForm({ saved }) {
     setForm(workToForm(next))
   }, [])
 
-  /** Un avance se guarda aparte: no toca lo que se está escribiendo, salvo la etapa si la cambió. */
+  /** Un avance se guarda aparte: no toca lo que se está escribiendo, salvo el estado si lo cambió. */
   function onProgressSaved(next) {
     const fresh = workToForm(next)
     const sameContent = JSON.stringify({ ...fresh, status: '' }) === JSON.stringify({ ...base, status: '' })
@@ -277,8 +277,8 @@ function WorkForm({ saved }) {
               />
             </label>
             <div id="we-status" tabIndex={-1} className="na-label">
-              Etapa
-              <div className="na-chips" role="group" aria-label="Etapa">
+              Estado
+              <div className="na-chips" role="group" aria-label="Estado">
                 {WORK_STATUSES.map((s) => (
                   <button key={s.id} type="button" aria-pressed={form.status === s.id} onClick={() => patch({ status: s.id })}>
                     {s.label}

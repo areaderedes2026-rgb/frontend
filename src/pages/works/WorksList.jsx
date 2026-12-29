@@ -103,7 +103,7 @@ export function WorksList() {
             <h1>
               Obras en <span>Trancas.</span>
             </h1>
-            <p>Qué se está haciendo, dónde y en qué etapa está cada obra.</p>
+            <p>Qué se está haciendo, dónde y cómo viene cada obra.</p>
           </div>
           <div>
             <NewsSearch
@@ -127,7 +127,7 @@ export function WorksList() {
       <div ref={contentRef} className="nt-anchor" />
       <div className="nt-fbar">
         <div className="nt-w nt-fbar__in">
-          <div className="nt-chips" role="group" aria-label="Filtrar por etapa">
+          <div className="nt-chips" role="group" aria-label="Filtrar por estado">
             {loading ? (
               [70, 128, 128].map((width, i) => <span key={i} className="nt-chip nt-sk" style={{ width }} aria-hidden="true" />)
             ) : (

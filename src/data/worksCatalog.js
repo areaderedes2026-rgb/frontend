@@ -4,12 +4,9 @@ export const WORK_STATUSES = [
   { id: 'planificada', label: 'Planificada', pin: '#2F8FE0' },
   { id: 'en_ejecucion', label: 'En ejecución', pin: '#F2B33D' },
   { id: 'por_inaugurar', label: 'Por inaugurar', pin: '#2F8B57' },
-  { id: 'finalizada', label: 'Finalizada', pin: '#1B2430' },
+  { id: 'finalizada', label: 'Terminada', pin: '#1B2430' },
   { id: 'pausada', label: 'Pausada', pin: '#7B858F' },
 ]
-
-/** El camino normal de una obra. «Pausada» queda afuera: se puede pausar en cualquier momento. */
-export const WORK_STAGES = WORK_STATUSES.filter((s) => s.id !== 'pausada')
 
 export const WORK_TYPES = [
   { id: 'pavimentacion', label: 'Pavimentación' },
@@ -46,7 +43,7 @@ export function workMonth(value) {
   return key ? `${monthName(key)} de ${key.slice(0, 4)}` : ''
 }
 
-/** La fecha que más importa según la etapa. Una fecha prevista que ya pasó no se muestra. */
+/** La fecha que más importa según el estado. Una fecha prevista que ya pasó no se muestra. */
 export function workMetaDate(work, today = dayKeyAr()) {
   const [start, end] = [dayOf(work?.startDate), dayOf(work?.endDate)]
   const ahead = end >= today

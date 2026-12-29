@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { workDay, workMetaDate, workTypeLabel } from '../../data/worksCatalog.js'
+import { workDay, workMetaDate, workProgress, workTypeLabel } from '../../data/worksCatalog.js'
 import { useWorkHoods } from '../../hooks/useWorks.js'
 import { ROUTES } from '../../utils/constants.js'
 import { NewsIcon } from '../news/NewsIcon.jsx'
@@ -24,6 +24,7 @@ export function WorkCard({ work, wide = false }) {
   const place = work.locationLabel || hoodsOf(work).join(', ')
   const when = workMetaDate(work)
   const update = work.updates?.[0]
+  const percent = workProgress(work) !== null && work.status !== 'finalizada'
   return (
     <article className={`nt-c nt-card ob-card ${wide ? 'ob-card--wide' : ''}`}>
       <Link to={ROUTES.workDetail(work.slug)} className="nt-card__link">
@@ -49,10 +50,12 @@ export function WorkCard({ work, wide = false }) {
             </ul>
           ) : null}
           {wide && work.description ? <p className="ob-sum">{work.description}</p> : null}
-          <div className="ob-card__foot">
-            <WorkAdvance work={work} />
-            {update ? <LastUpdate update={update} /> : null}
-          </div>
+          {percent || update ? (
+            <div className="ob-card__foot">
+              <WorkAdvance work={work} />
+              {update ? <LastUpdate update={update} /> : null}
+            </div>
+          ) : null}
         </div>
       </Link>
     </article>

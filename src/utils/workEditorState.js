@@ -41,7 +41,7 @@ export function workToPayload(form) {
 export function workChecklist(form) {
   return [
     { id: 'we-title', label: 'Nombre', done: Boolean(form.title.trim()), required: true },
-    { id: 'we-status', label: 'Etapa', done: Boolean(form.status), required: true },
+    { id: 'we-status', label: 'Estado', done: Boolean(form.status), required: true },
     { id: 'we-type', label: 'Tipo de obra', done: Boolean(form.workType), required: true },
     { id: 'we-description', label: 'Descripción', done: Boolean(form.description.trim()), required: false },
     { id: 'we-photo', label: 'Foto', done: Boolean(form.imageUrl), required: false },
@@ -53,7 +53,7 @@ export function workChecklist(form) {
 
 const MISSING = {
   'we-title': 'Falta el nombre de la obra.',
-  'we-status': 'Elegí en qué etapa está la obra.',
+  'we-status': 'Elegí el estado de la obra.',
   'we-type': 'Elegí el tipo de obra.',
 }
 

@@ -121,7 +121,7 @@ export function ProgressDialog({ work, update, onClose, onSaved }) {
           </span>
         </label>
         <label className="na-label">
-          ¿Cambió la etapa?
+          ¿Cambió el estado?
           <select className="na-input" value={form.status} onChange={(event) => patch({ status: event.target.value })}>
             <option value="">No, sigue {workStatusLabel(work.status).toLowerCase()}</option>
             {WORK_STATUSES.filter((s) => s.id !== work.status).map((s) => (
