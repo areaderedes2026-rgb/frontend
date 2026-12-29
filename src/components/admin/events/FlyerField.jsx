@@ -7,8 +7,17 @@ import { getResponsiveMediaImage } from '../../../utils/imageUrl.js'
 const HEAVY = 2 * 1024 * 1024
 const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
-/** Afiche del evento: se elige o se arrastra. */
-export function FlyerField({ value, onChange, disabled, onBusy, notify }) {
+/** Una sola imagen (el afiche de un evento, la foto de un lugar): se elige o se arrastra. */
+export function FlyerField({
+  value,
+  onChange,
+  disabled,
+  onBusy,
+  notify,
+  id = 'ee-flyer',
+  noun = 'afiche',
+  hint = 'Arrastralo acá o elegilo. Se ve completo, vertical u horizontal.',
+}) {
   const input = useRef(null)
   const [over, setOver] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -18,7 +27,7 @@ export function FlyerField({ value, onChange, disabled, onBusy, notify }) {
   async function upload(file) {
     if (locked || !file) return
     if (!TYPES.includes(file.type)) {
-      notify('error', 'El afiche tiene que ser una imagen JPG, PNG, WEBP o GIF.')
+      notify('error', 'Tiene que ser una imagen JPG, PNG, WEBP o GIF.')
       return
     }
     setUploading(true)
@@ -27,7 +36,7 @@ export function FlyerField({ value, onChange, disabled, onBusy, notify }) {
       const heavy = file.size > HEAVY && file.type !== 'image/gif'
       onChange(await uploadMediaImage(heavy ? await compressImageFile(file, { maxEdge: 2400, quality: 0.88 }) : file))
     } catch (error) {
-      notify('error', `El afiche no se pudo subir. ${error.message}`)
+      notify('error', `No se pudo subir: ${error.message}`)
     }
     setUploading(false)
     onBusy(false)
@@ -35,7 +44,7 @@ export function FlyerField({ value, onChange, disabled, onBusy, notify }) {
 
   return (
     <div
-      id="ee-flyer"
+      id={id}
       tabIndex={-1}
       className={`na-photos na-flyer ${over ? 'is-over' : ''}`}
       onDragOver={(event) => {
@@ -51,7 +60,7 @@ export function FlyerField({ value, onChange, disabled, onBusy, notify }) {
         upload(event.dataTransfer.files[0])
       }}
     >
-      {image ? <img src={image} alt="Afiche cargado" /> : null}
+      {image ? <img src={image} alt={`Imagen cargada: ${noun}`} /> : null}
       <div>
         <button type="button" className="na-drop" disabled={locked} onClick={() => input.current.click()}>
           <ImagePlus size={24} aria-hidden />
@@ -60,8 +69,8 @@ export function FlyerField({ value, onChange, disabled, onBusy, notify }) {
               <b>Subiendo…</b>
             ) : (
               <>
-                <b>{value ? 'Cambiar afiche' : 'Agregar afiche'}</b>
-                <small>Arrastralo acá o elegilo. Se ve completo, vertical u horizontal.</small>
+                <b>{`${value ? 'Cambiar' : 'Agregar'} ${noun}`}</b>
+                <small>{hint}</small>
               </>
             )}
           </span>

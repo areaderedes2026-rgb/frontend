@@ -1,86 +1,48 @@
 import { getApiBase } from '../utils/apiConfig.js'
-import { MAP_CATEGORIES, MAP_PLACES_SEED, MAP_CENTER, MAP_ZOOM, guessPlaceCategory } from '../data/mapCatalog.js'
-import { jsonAuthHeaders, getAuthHeaders, notifyUnauthorizedIfNeeded } from '../utils/authStorage.js'
+import { getAuthHeaders, jsonAuthHeaders, notifyUnauthorizedIfNeeded } from '../utils/authStorage.js'
+import { errorFromApiResponse } from '../utils/concurrencyConflict.js'
 
-function base() {
-  return getApiBase()
-}
-
-/** Lugares cargados en el mapa; si falla, avisa en vez de mostrar los de fábrica. */
+/** Lugares y capas del mapa público. Si falla, avisa: nunca se muestran lugares de ejemplo. */
 export async function fetchMapPlaces() {
-  const res = await fetch(`${base()}/api/map`)
+  const base = getApiBase()
+  if (!base) return { categories: [], places: [] }
+  const res = await fetch(`${base}/api/map`)
   if (!res.ok) throw new Error('No se pudo cargar el mapa.')
   return res.json()
 }
 
-export async function fetchPublicMap() {
-  const b = base()
-  if (!b) {
-    return {
-      center: MAP_CENTER,
-      zoom: MAP_ZOOM,
-      categories: MAP_CATEGORIES,
-      places: MAP_PLACES_SEED.map((p) => ({
-        ...p,
-        id: p.slug,
-        categorySlug: p.category,
-        isVisible: true,
-      })),
-    }
-  }
-  try {
-    return await fetchMapPlaces()
-  } catch {
-    return {
-      center: MAP_CENTER,
-      zoom: MAP_ZOOM,
-      categories: MAP_CATEGORIES,
-      places: MAP_PLACES_SEED.map((p) => ({
-        ...p,
-        id: p.slug,
-        categorySlug: p.category,
-        isVisible: true,
-      })),
-    }
-  }
-}
-
-export async function fetchAdminMap() {
-  const res = await fetch(`${base()}/api/map/admin`, { headers: { ...getAuthHeaders() } })
+async function request(path, fallback, { method = 'GET', body } = {}) {
+  const res = await fetch(`${getApiBase()}/api/map${path}`, {
+    method,
+    headers: body ? jsonAuthHeaders() : getAuthHeaders(),
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  })
   notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error('No se pudo cargar el mapa.')
+  if (!res.ok) throw await errorFromApiResponse(res, fallback)
   return res.json()
 }
 
-export async function createMapPlace(payload) {
-  const res = await fetch(`${base()}/api/map`, {
-    method: 'POST',
-    headers: jsonAuthHeaders(),
-    body: JSON.stringify(payload),
-  })
-  notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error('No se pudo crear el lugar.')
-  return (await res.json()).item
-}
+export const fetchAdminMap = () => request('/admin', 'No se pudieron cargar los lugares.')
 
-export async function updateMapPlace(id, payload) {
-  const res = await fetch(`${base()}/api/map/${id}`, {
-    method: 'PUT',
-    headers: jsonAuthHeaders(),
-    body: JSON.stringify(payload),
-  })
-  notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error('No se pudo guardar el lugar.')
-  return (await res.json()).item
-}
+const SAVE_ERROR = 'No se pudo guardar el lugar.'
 
-export async function deleteMapPlace(id) {
-  const res = await fetch(`${base()}/api/map/${id}`, {
-    method: 'DELETE',
-    headers: { ...getAuthHeaders() },
-  })
-  notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error('No se pudo eliminar.')
-}
+export const createMapPlace = async (payload) => (await request('', SAVE_ERROR, { method: 'POST', body: payload })).item
 
-export { guessPlaceCategory }
+export const updateMapPlace = async (id, payload) => (await request(`/${id}`, SAVE_ERROR, { method: 'PUT', body: payload })).item
+
+export const setMapPlaceVisible = async (id, isVisible) =>
+  (await request(`/${id}/visible`, SAVE_ERROR, { method: 'PUT', body: { isVisible } })).item
+
+export const deleteMapPlace = (id) => request(`/${id}`, 'No se pudo eliminar el lugar.', { method: 'DELETE' })
+
+const LAYER_ERROR = 'No se pudo guardar la capa.'
+
+/** Todas devuelven la lista de capas ya actualizada. */
+export const saveMapLayer = async (id, payload) =>
+  (await request(id ? `/categories/${id}` : '/categories', LAYER_ERROR, { method: id ? 'PUT' : 'POST', body: payload })).categories
+
+export const sortMapLayers = async (ids) =>
+  (await request('/categories/order', 'No se pudo guardar el orden.', { method: 'PUT', body: { ids } })).categories
+
+export const deleteMapLayer = async (id) =>
+  (await request(`/categories/${id}`, 'No se pudo eliminar la capa.', { method: 'DELETE' })).categories

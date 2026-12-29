@@ -1,42 +1,39 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { LazyInteractiveMap } from '../components/map/LazyInteractiveMap.jsx'
-import { fetchPublicWorks } from '../services/worksService.js'
-import { fetchPublicEvents } from '../services/eventsService.js'
-import { useGuideMapData } from '../hooks/useGuideMapData.js'
+import { useCityMap } from '../hooks/useCityMap.js'
 
 export function MapPage() {
-  const [params] = useSearchParams()
-  const mapData = useGuideMapData()
-  const [works, setWorks] = useState([])
-  const [events, setEvents] = useState([])
+  const [params, setParams] = useSearchParams()
+  const map = useCityMap()
 
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([fetchPublicWorks(), fetchPublicEvents().catch(() => [])]).then(([w, ev]) => {
-      if (cancelled) return
-      setWorks(Array.isArray(w) ? w : [])
-      setEvents(Array.isArray(ev) ? ev : [])
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const initialSlug = params.get('lugar') || ''
-  const initialLayer = params.get('capa') || ''
-
-  const categories = useMemo(() => mapData.categories || [], [mapData.categories])
+  // La dirección siempre lleva a lo que se está viendo: se puede guardar o compartir.
+  const sync = useCallback(
+    ({ slug, layer }) =>
+      setParams((prev) => {
+        const next = new URLSearchParams(prev)
+        for (const [key, value] of [['lugar', slug], ['capa', layer]]) {
+          if (value) next.set(key, value)
+          else next.delete(key)
+        }
+        return next
+      }, { replace: true, preventScrollReset: true }),
+    [setParams],
+  )
 
   return (
-    <LazyInteractiveMap
-      variant="full"
-      places={mapData.places || []}
-      categories={categories}
-      works={works}
-      events={events}
-      initialSlug={initialSlug}
-      initialLayer={initialLayer}
-    />
+    <div className="mx-auto w-full max-w-[1640px] max-lg:-mb-12 max-lg:sm:-mb-16 lg:-mb-6 lg:px-6">
+      <LazyInteractiveMap
+        variant="full"
+        heading={<h1 className="mb-4 font-display text-[26px] font-bold tracking-[-0.025em] text-city-ink max-lg:sr-only">Mapa de Trancas</h1>}
+        places={map.places}
+        categories={map.categories}
+        status={map.status}
+        onRetry={map.retry}
+        initialSlug={params.get('lugar') || ''}
+        initialLayer={params.get('capa') || ''}
+        onChange={sync}
+      />
+    </div>
   )
 }

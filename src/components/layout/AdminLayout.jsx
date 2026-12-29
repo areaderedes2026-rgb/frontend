@@ -306,6 +306,15 @@ export function AdminLayout() {
           Barrios
         </NavLink>
         <NavLink
+          to={ROUTES.adminMap}
+          onMouseEnter={() => preloadAdminRoute('map')}
+          onFocus={() => preloadAdminRoute('map')}
+          onClick={closeMobile}
+          className={navClass}
+        >
+          Mapa
+        </NavLink>
+        <NavLink
           to={ROUTES.adminNews}
           onMouseEnter={() => preloadAdminRoute('news')}
           onFocus={() => preloadAdminRoute('news')}

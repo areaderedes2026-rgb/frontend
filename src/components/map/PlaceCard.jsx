@@ -1,114 +1,138 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { directionsUrl } from '../../data/mapCatalog.js'
-import { formatKm, isPlaceOpen } from '../../data/neighborhoodsContent.js'
-import { workStatusMeta } from '../../data/worksCatalog.js'
+import { formatNear } from '../../data/neighborhoodsContent.js'
+import { ROUTES } from '../../utils/constants.js'
 import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
+import { hoursLines, placeStatus } from '../../utils/placeHours.js'
+import { buildWhatsAppUrl } from '../../utils/whatsapp.js'
+import { NewsIcon } from '../news/NewsIcon.jsx'
+import { MapGlyph } from './MapGlyph.jsx'
 
-export function PlaceCard({
-  place,
-  category,
-  km,
-  variant = 'float',
-  onClose,
-  onShare,
-}) {
-  if (!place) return null
-  const isWork = place.kind === 'work' || place.categorySlug === 'obras'
-  const open = place.hours ? isPlaceOpen(place.hours) : null
-  const media = place.imageUrl
-    ? getResponsiveMediaImage(place.imageUrl, { widths: [320, 480], fallbackWidth: 480, sizes: '300px' })
-    : null
-  const phone = place.phone || place.whatsapp
-  const maps = Number.isFinite(place.lat) ? directionsUrl(place.lat, place.lng) : null
-  const badge = isWork ? workStatusMeta(place.status).label : category?.name || place.categorySlug
-  const badgeColor = isWork ? workStatusMeta(place.status).badge : ''
+function ShareAction({ place }) {
+  const [copied, setCopied] = useState(false)
 
-  const actions = (
-    <div className="mt-3 flex gap-2">
-      {maps ? (
-        <a
-          href={maps}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-11 min-h-11 flex-1 items-center justify-center rounded-full bg-city-ink px-3 text-sm font-semibold text-white"
-        >
-          Cómo llegar
-        </a>
-      ) : null}
-      {phone ? (
-        <a
-          href={`tel:${phone}`}
-          className="inline-flex h-11 min-h-11 flex-1 items-center justify-center rounded-full border border-city-border bg-white px-3 text-sm font-semibold text-city-ink"
-        >
-          Llamar
-        </a>
-      ) : place.internalPath || isWork ? (
-        <Link
-          to={isWork ? `/obras/${place.slug}` : place.internalPath}
-          className="inline-flex h-11 min-h-11 flex-1 items-center justify-center rounded-full border border-city-border bg-white px-3 text-sm font-semibold"
-        >
-          Ver más
-        </Link>
-      ) : null}
-      {onShare ? (
-        <button
-          type="button"
-          onClick={onShare}
-          className="inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-city-border text-sm font-semibold"
-        >
-          Compartir
-        </button>
-      ) : null}
-    </div>
-  )
-
-  const body = (
-    <>
-      <p className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badgeColor || 'bg-[#EEF0EA] text-city-ink'}`}>
-        {badge}
-      </p>
-      <h3 className="mt-1 line-clamp-2 text-base font-bold text-city-ink">{place.name}</h3>
-      <p className="mt-1 text-[13px] text-city-muted">
-        {open == null ? place.address : open ? 'Abierto' : 'Cerrado'}
-        {km != null && Number.isFinite(km) ? ` · A ${formatKm(km)}` : ''}
-      </p>
-      {place.nextEvent ? (
-        <p className="mt-1 text-[12.5px] font-semibold text-city-blue">
-          Próximo evento: {place.nextEvent.title}
-        </p>
-      ) : null}
-    </>
-  )
-
-  if (variant === 'sheet') {
-    return (
-      <div className="flex gap-3 rounded-[22px] bg-white p-3 shadow-city-card">
-        {media?.src ? (
-          <img src={media.src} alt="" className="h-24 w-24 shrink-0 rounded-2xl object-cover" />
-        ) : (
-          <div className="h-24 w-24 shrink-0 rounded-2xl" style={{ background: category?.color || '#0B1220' }} />
-        )}
-        <div className="min-w-0 flex-1">
-          {body}
-          {actions}
-        </div>
-      </div>
-    )
+  async function share() {
+    const url = `${window.location.origin}${ROUTES.map}?lugar=${encodeURIComponent(place.slug)}`
+    try {
+      if (navigator.share) return await navigator.share({ title: place.name, url })
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2200)
+    } catch {
+      // Cerró la ventana de compartir o el navegador no deja copiar.
+    }
+    return undefined
   }
 
   return (
-    <article className="w-[300px] overflow-hidden rounded-[22px] bg-white shadow-city-card">
-      {media?.src ? <img src={media.src} alt="" className="h-32 w-full object-cover" /> : null}
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">{body}</div>
-          {onClose ? (
-            <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-city-muted" onClick={onClose} aria-label="Cerrar ficha">
-              ×
-            </button>
+    <button type="button" className="mp-act" onClick={share}>
+      <NewsIcon name={copied ? 'link' : 'share'} size={17} />
+      <span role="status">{copied ? 'Enlace copiado' : 'Compartir'}</span>
+    </button>
+  )
+}
+
+function MoreAction({ place }) {
+  const path = place.internalPath
+  if (!path) return null
+  const body = (
+    <>
+      Más información <NewsIcon name="arrow" size={16} />
+    </>
+  )
+  return path.startsWith('/') ? (
+    <Link to={path} className="mp-act">
+      {body}
+    </Link>
+  ) : (
+    <a href={path} target="_blank" rel="noreferrer" className="mp-act">
+      {body}
+    </a>
+  )
+}
+
+/** Ficha de un lugar. La usan el mapa y la vista previa del panel. */
+export function PlaceCard({ place, category, km, onClose, cardRef }) {
+  const color = place.color || category?.color || '#0B1220'
+  const status = placeStatus(place.hours)
+  const lines = hoursLines(place.hours)
+  const photo = place.imageUrl
+    ? getResponsiveMediaImage(place.imageUrl, { widths: [360, 720], fallbackWidth: 720, sizes: '360px' })
+    : null
+  const about = place.description && place.description !== place.name ? place.description : ''
+
+  return (
+    <article ref={cardRef} className="mp-card" tabIndex={-1} aria-label={place.name}>
+      {photo?.src ? <img className="mp-card__photo" src={photo.src} srcSet={photo.srcSet} sizes={photo.sizes} alt="" /> : null}
+      {onClose ? (
+        <button type="button" className="mp-card__close" aria-label="Cerrar la ficha" onClick={onClose}>
+          <NewsIcon name="close" size={16} />
+        </button>
+      ) : null}
+      <div className="mp-card__in">
+        <header>
+          <span className="mp-ico" style={{ '--c': color }}>
+            <MapGlyph icon={category?.icon} />
+          </span>
+          <div>
+            <p className="mp-card__kind">
+              {[category?.name, place.note, Number.isFinite(km) ? formatNear(km) : ''].filter(Boolean).join(' · ')}
+            </p>
+            <h3>{place.name}</h3>
+          </div>
+        </header>
+        {status ? (
+          <p className="mp-open" data-open={status.open}>
+            <b>{status.label}</b>
+            {status.detail ? ` · ${status.detail}` : ''}
+          </p>
+        ) : null}
+        {about ? <p>{about}</p> : null}
+        {place.address ? (
+          <p className="mp-line">
+            <NewsIcon name="pin" size={16} /> {place.address}
+          </p>
+        ) : null}
+        {lines.length ? (
+          <div className="mp-line">
+            <NewsIcon name="clock" size={16} />
+            <ul>
+              {lines.map((line) => (
+                <li key={line.days}>
+                  {line.days}: {line.text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {place.nextEvent ? (
+          <Link to={ROUTES.eventDetail(place.nextEvent.slug)} className="mp-event">
+            <NewsIcon name="calendar" size={17} />
+            <span>
+              <small>Próximo evento acá</small>
+              <b>{place.nextEvent.title}</b>
+            </span>
+          </Link>
+        ) : null}
+        {place.needsReview ? <p className="mp-rough">La ubicación es aproximada.</p> : null}
+        <div className="mp-acts">
+          <a href={directionsUrl(place.lat, place.lng)} target="_blank" rel="noreferrer" className="mp-act mp-act--ink">
+            Cómo llegar
+          </a>
+          {place.phone ? (
+            <a href={`tel:${place.phone.replace(/[^\d+]/g, '')}`} className="mp-act" aria-label={`Llamar al ${place.phone}`}>
+              Llamar
+            </a>
           ) : null}
+          {place.whatsapp ? (
+            <a href={buildWhatsAppUrl(place.whatsapp)} target="_blank" rel="noreferrer" className="mp-act">
+              <NewsIcon name="whatsapp" size={17} /> WhatsApp
+            </a>
+          ) : null}
+          <MoreAction place={place} />
+          <ShareAction place={place} />
         </div>
-        {actions}
       </div>
     </article>
   )

@@ -1,70 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
-import { fetchPublicWorks } from '../../services/worksService.js'
-import { fetchPublicMap } from '../../services/mapPlacesService.js'
-import { fetchPublicEvents } from '../../services/eventsService.js'
-import { fetchTourismPlacesPublic } from '../../services/tourismPlacesService.js'
-import { fetchGastronomicCatalogContent } from '../../services/gastronomicCatalogService.js'
-import { fetchLodgingCatalogContent } from '../../services/lodgingCatalogService.js'
-import { getActiveGastronomyVenues } from '../../data/gastronomicCatalogContent.js'
-import { getActiveLodgingVenues } from '../../data/lodgingCatalogContent.js'
-import { mergeGuideMap } from '../../utils/tourismMapLayers.js'
-import { Container } from '../ui/Container.jsx'
+import { useCityMap } from '../../hooks/useCityMap.js'
 import { SectionHeader } from '../city/SectionHeader.jsx'
-import { LazyInteractiveMap } from './LazyInteractiveMap.jsx'
+import { Container } from '../ui/Container.jsx'
+import { LazyInteractiveMap, MapWait } from './LazyInteractiveMap.jsx'
 
 export function HomeMapSection() {
   const ref = useRef(null)
-  const [ready, setReady] = useState(false)
-  const [data, setData] = useState({ places: [], categories: [] })
-  const [works, setWorks] = useState([])
-  const [events, setEvents] = useState([])
+  const [near, setNear] = useState(false)
+  const map = useCityMap(near)
 
+  // El mapa se descarga recién cuando el vecino se acerca a la sección.
   useEffect(() => {
-    const el = ref.current
-    if (!el) return undefined
-    const obs = new IntersectionObserver(
+    const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setReady(true)
-          obs.disconnect()
-        }
+        if (!entry.isIntersecting) return
+        setNear(true)
+        observer.disconnect()
       },
-      { rootMargin: '300px' },
+      { rootMargin: '700px' },
     )
-    obs.observe(el)
-    return () => obs.disconnect()
+    observer.observe(ref.current)
+    return () => observer.disconnect()
   }, [])
-
-  useEffect(() => {
-    if (!ready) return undefined
-    let cancelled = false
-    Promise.all([
-      fetchPublicMap(),
-      fetchPublicWorks(),
-      fetchPublicEvents().catch(() => []),
-      fetchTourismPlacesPublic().catch(() => []),
-      fetchGastronomicCatalogContent().catch(() => ({})),
-      fetchLodgingCatalogContent().catch(() => ({})),
-    ])
-      .then(([map, w, ev, attractions, gastro, lodging]) => {
-        if (cancelled) return
-        setData(
-          mergeGuideMap({
-            basePlaces: map.places || [],
-            baseCategories: map.categories || [],
-            attractions: Array.isArray(attractions) ? attractions : [],
-            gastronomy: getActiveGastronomyVenues(gastro),
-            lodging: getActiveLodgingVenues(lodging),
-          }),
-        )
-        setWorks(Array.isArray(w) ? w : [])
-        setEvents(Array.isArray(ev) ? ev : [])
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [ready])
 
   return (
     <section id="mapa" className="city-section" aria-labelledby="titulo-mapa-inicio">
@@ -73,32 +30,16 @@ export function HomeMapSection() {
           title="Todo Trancas"
           highlight="en un mapa."
           titleId="titulo-mapa-inicio"
-          description="Activá las capas que necesites y encontrá cualquier lugar del municipio en segundos."
+          description="Buscá un lugar o elegí qué querés ver: te mostramos dónde queda y cómo llegar."
         />
-      </Container>
-      <div ref={ref} className="mt-8">
-        <Container>
-          {ready ? (
-            <LazyInteractiveMap
-              variant="embed"
-              places={data.places || []}
-              categories={data.categories || []}
-              works={works}
-              events={events}
-            />
+        <div ref={ref} className="mt-6 lg:mt-8">
+          {near ? (
+            <LazyInteractiveMap places={map.places} categories={map.categories} status={map.status} onRetry={map.retry} />
           ) : (
-            <div className="grid gap-[18px] min-[1200px]:grid-cols-[360px_1fr]">
-              <div className="hidden h-[620px] rounded-[28px] bg-white min-[1200px]:block" />
-              <div className="city-media-skeleton h-[min(70svh,560px)] rounded-[24px] min-[1200px]:h-[620px] min-[1200px]:rounded-[28px]" />
-            </div>
+            <MapWait />
           )}
-          <p className="mt-3">
-            <a href="/mapa" className="text-sm font-semibold text-city-blue min-[1200px]:hidden">
-              Ver lista de lugares
-            </a>
-          </p>
-        </Container>
-      </div>
+        </div>
+      </Container>
     </section>
   )
 }

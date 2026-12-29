@@ -31,7 +31,9 @@ const AdminNewsCategories = lazy(adminRouteLoaders.newsCategories)
 const AdminNewsSettings = lazy(adminRouteLoaders.newsSettings)
 const AdminSettingsLayout = lazy(adminRouteLoaders.settingsLayout)
 const AdminSettingsHome = lazy(adminRouteLoaders.settingsHome)
-const AdminSettingsHomeMap = lazy(adminRouteLoaders.settingsHomeMap)
+const AdminMapPlaces = lazy(adminRouteLoaders.map)
+const AdminMapLayers = lazy(adminRouteLoaders.mapLayers)
+const AdminMapPlaceEditor = lazy(adminRouteLoaders.mapEditor)
 const AdminSettingsHomeEmergency = lazy(adminRouteLoaders.settingsHomeEmergency)
 const AdminSettingsHomeLive = lazy(adminRouteLoaders.settingsHomeLive)
 const AdminNeighborhoods = lazy(adminRouteLoaders.barrios)
@@ -123,6 +125,10 @@ export default function AdminApp() {
               <Route path="news/stories" element={Page(AdminNewsStories)} />
               <Route path="news/categories" element={Page(AdminNewsCategories)} />
               <Route path="news/settings" element={Page(AdminNewsSettings)} />
+              <Route path="mapa" element={Page(AdminMapPlaces)} />
+              <Route path="mapa/capas" element={Page(AdminMapLayers)} />
+              <Route path="mapa/nuevo" element={Page(AdminMapPlaceEditor)} />
+              <Route path="mapa/editar/:id" element={Page(AdminMapPlaceEditor)} />
               <Route path="barrios" element={Page(AdminNeighborhoods)} />
               <Route path="barrios/nuevo" element={Page(AdminNeighborhoodEditor)} />
               <Route path="barrios/editar/:id" element={Page(AdminNeighborhoodEditor)} />
@@ -131,7 +137,7 @@ export default function AdminApp() {
                 <Route element={Page(AdminSettingsLayout)}>
                 <Route path="categories" element={<Navigate to="/admin/news/categories" replace />} />
                 <Route path="home-banners" element={<Navigate to="/admin/settings" replace />} />
-                <Route path="home-map" element={Page(AdminSettingsHomeMap)} />
+                <Route path="home-map" element={<Navigate to="/admin/mapa" replace />} />
                 <Route path="home-emergency" element={Page(AdminSettingsHomeEmergency)} />
                 <Route path="home-live" element={Page(AdminSettingsHomeLive)} />
                 <Route path="home-neighborhoods" element={<Navigate to="/admin/barrios" replace />} />

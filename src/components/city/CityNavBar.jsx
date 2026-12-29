@@ -285,12 +285,13 @@ export function CityNavBar({ overlay = false }) {
       }
       if (e.key === 'Escape') {
         setOpen(false)
-        closeSearch()
+        // Solo si estaba abierto: si no, le robaría el foco a la página.
+        if (desktopSearch || mobileSearchOpen) closeSearch()
       }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [closeSearch])
+  }, [closeSearch, desktopSearch, mobileSearchOpen])
 
   useEffect(() => {
     if (open) closeBtnRef.current?.focus()

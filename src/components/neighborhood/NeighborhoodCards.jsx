@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
-import { WEEKDAYS, currentAlerts, formatNear, formatWasteDays, infoHref, isPlaceOpen, nextPickup } from '../../data/neighborhoodsContent.js'
+import { WEEKDAYS, currentAlerts, formatNear, formatWasteDays, infoHref, nextPickup } from '../../data/neighborhoodsContent.js'
 import { workMetaDate, workStatusLabel } from '../../data/worksCatalog.js'
 import { ROUTES } from '../../utils/constants.js'
 import { IconBolt, IconCone, IconHeart, IconTruck } from '../city/cityIcons.jsx'
 import { NewsIcon } from '../news/NewsIcon.jsx'
 import { infoIcon } from './infoIcons.js'
+import { isPlaceOpen } from '../../utils/placeHours.js'
 
 export function AlertCard({ alert }) {
   return (
@@ -71,7 +72,7 @@ export function InfoTile({ info }) {
 }
 
 function HealthTile({ place }) {
-  const open = place.hours ? isPlaceOpen(place.hours) : null
+  const open = isPlaceOpen(place.hours)
   return (
     <article className="tb-card tb-card--health">
       <header>

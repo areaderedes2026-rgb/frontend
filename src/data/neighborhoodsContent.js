@@ -342,24 +342,3 @@ export function nearestNeighborhood(neighborhoods, lat, lng) {
     return !best || km < best.km ? { hood, km } : best
   }, null)
 }
-
-function parseHour(value) {
-  const m = String(value || '').match(/^(\d{1,2}):(\d{2})$/)
-  if (!m) return null
-  const h = Number(m[1])
-  const min = Number(m[2])
-  if (h > 23 || min > 59) return null
-  return h * 60 + min
-}
-
-export function isPlaceOpen(hours, now = new Date()) {
-  if (!hours?.open || !hours?.close) return null
-  // Siempre en hora de Trancas, sin importar la del dispositivo.
-  if (hours.days?.length && !hours.days.includes(weekdayOf(dayKeyAr(now)))) return false
-  const open = parseHour(hours.open)
-  const close = parseHour(hours.close)
-  if (open == null || close == null) return null
-  const current = parseHour(formatEventTime(now))
-  if (close > open) return current >= open && current < close
-  return current >= open || current < close
-}

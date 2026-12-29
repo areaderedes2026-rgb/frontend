@@ -1,15 +1,19 @@
 import { gastronomyVenuesToMapPoints } from '../data/gastronomicCatalogContent.js'
 import { lodgingVenuesToMapPoints } from '../data/lodgingCatalogContent.js'
+import { uniquePlaces } from './nearbyPlaces.js'
 
 export const GUIDE_MAP_CATEGORIES = [
-  { slug: 'turismo', name: 'Turismo', icon: 'star', color: '#F2B33D', soft: '#FBF3DE' },
-  { slug: 'gastronomia', name: 'Gastronomía', icon: 'star', color: '#E07A2F', soft: '#FDF2DC' },
-  { slug: 'hospedajes', name: 'Hospedajes', icon: 'home', color: '#2F8FE0', soft: '#E8F3FC' },
+  { slug: 'turismo', name: 'Turismo', icon: 'star', color: '#F2B33D' },
+  { slug: 'gastronomia', name: 'Gastronomía', icon: 'food', color: '#E07A2F' },
+  { slug: 'hospedajes', name: 'Hospedajes', icon: 'bed', color: '#0E8A8A' },
 ]
+
+/** Sin ubicación cargada llega null, que como número es 0: caería en el océano. */
+const hasSpot = (p) => Boolean(p && Number(p.lat) && Number(p.lng))
 
 export function attractionsToMapPlaces(places = []) {
   return places
-    .filter((p) => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)))
+    .filter(hasSpot)
     .map((p) => ({
       slug: p.slug,
       name: p.name,
@@ -57,6 +61,6 @@ export function mergeGuideMap({ basePlaces = [], baseCategories = [], attraction
   })
   return {
     categories: [...baseCategories, ...extraCats],
-    places: [...basePlaces, ...extra],
+    places: uniquePlaces([...basePlaces, ...extra].filter(hasSpot)),
   }
 }

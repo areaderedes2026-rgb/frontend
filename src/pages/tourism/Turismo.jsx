@@ -184,13 +184,14 @@ export function Turismo() {
 
         <section id="mapa-turismo" className="scroll-mt-28 mt-14">
           <h2 className="font-display text-[28px] font-bold text-city-ink min-[1200px]:text-[36px]">Mapa turístico</h2>
-          <p className="mt-2 text-sm text-city-muted">Capas Turismo, Gastronomía y Hospedajes.</p>
-          <div className="mt-5 overflow-hidden rounded-[28px]">
+          <p className="mt-2 text-sm text-city-muted">Paseos, dónde comer y dónde dormir.</p>
+          <div className="mt-5">
             <LazyInteractiveMap
-              variant="embed"
               places={mapData.places}
               categories={mapData.categories}
-              initialLayer="turismo"
+              status={mapData.loading ? 'loading' : mapData.failed ? 'error' : 'ready'}
+              onRetry={mapData.retry}
+              initialLayer="turismo,gastronomia,hospedajes"
             />
           </div>
         </section>

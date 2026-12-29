@@ -56,10 +56,6 @@ export const adminRouteLoaders = {
     () => import('../pages/admin/AdminSettingsHomeBanners.jsx'),
     'AdminSettingsHomeBanners',
   ),
-  settingsHomeMap: namedLazy(
-    () => import('../pages/admin/AdminMapPlaces.jsx'),
-    'AdminMapPlaces',
-  ),
   settingsHomeEmergency: namedLazy(
     () => import('../pages/admin/AdminSettingsHomeEmergency.jsx'),
     'AdminSettingsHomeEmergency',
@@ -68,6 +64,9 @@ export const adminRouteLoaders = {
     () => import('../pages/admin/AdminSettingsHomeLive.jsx'),
     'AdminSettingsHomeLive',
   ),
+  map: namedLazy(() => import('../pages/admin/AdminMapPlaces.jsx'), 'AdminMapPlaces'),
+  mapLayers: namedLazy(() => import('../pages/admin/AdminMapLayers.jsx'), 'AdminMapLayers'),
+  mapEditor: namedLazy(() => import('../pages/admin/AdminMapPlaceEditor.jsx'), 'AdminMapPlaceEditor'),
   barrios: namedLazy(
     () => import('../pages/admin/AdminNeighborhoods.jsx'),
     'AdminNeighborhoods',

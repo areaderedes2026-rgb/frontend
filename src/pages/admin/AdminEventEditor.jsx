@@ -9,7 +9,7 @@ import { EVENT_CATEGORIES } from '../../data/eventCategories.js'
 import { useContentEditorConcurrencyConflict } from '../../hooks/useContentEditorConcurrencyConflict.jsx'
 import { useUnsavedGuard } from '../../hooks/useUnsavedGuard.js'
 import { createEvent, deleteEvent, fetchAdminEvents, updateEvent } from '../../services/eventsService.js'
-import { fetchPublicMap } from '../../services/mapPlacesService.js'
+import { fetchMapPlaces } from '../../services/mapPlacesService.js'
 import { ROUTES } from '../../utils/constants.js'
 import {
   EMPTY_EVENT,
@@ -36,7 +36,7 @@ export function AdminEventEditor() {
     Promise.all([
       id ? findEvent(id) : null,
       // Sin la lista del mapa igual se puede cargar el evento.
-      fetchPublicMap()
+      fetchMapPlaces()
         .then((data) => data.places || [])
         .catch(() => []),
     ])

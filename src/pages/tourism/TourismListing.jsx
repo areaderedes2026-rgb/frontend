@@ -207,8 +207,8 @@ function TourismListing({
         </div>
         <div className="mt-6 hidden min-[768px]:block">{filters}</div>
         {view === 'mapa' ? (
-          <div className="mt-6 overflow-hidden rounded-[28px]">
-            <LazyInteractiveMap variant="embed" places={mapBundle.places} categories={mapBundle.categories} initialLayer={layer} />
+          <div className="mt-6">
+            <LazyInteractiveMap places={mapBundle.places} categories={mapBundle.categories} />
           </div>
         ) : (
           <ul className="mt-6 grid gap-4 min-[768px]:grid-cols-2 min-[1200px]:grid-cols-3">

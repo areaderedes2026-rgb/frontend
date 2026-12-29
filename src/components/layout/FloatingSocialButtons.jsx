@@ -143,7 +143,7 @@ export function FloatingSocialButtons() {
   return (
     <div
       ref={rootRef}
-      className={`pointer-events-none fixed right-3 z-40 bottom-[max(1rem,env(safe-area-inset-bottom))] min-[1200px]:bottom-24 min-[1200px]:right-5 ${
+      className={`city-float pointer-events-none fixed right-3 z-40 bottom-[max(1rem,env(safe-area-inset-bottom))] min-[1200px]:bottom-24 min-[1200px]:right-5 ${
         menuOpen || searchOpen ? 'hidden' : ''
       }`}
     >

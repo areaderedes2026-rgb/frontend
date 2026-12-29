@@ -23,9 +23,6 @@ export function AdminSettingsLayout() {
         <NavLink to={ROUTES.adminSettingsHomeLive} className={subNavClass}>
           Ahora en vivo
         </NavLink>
-        <NavLink to={ROUTES.adminSettingsHomeMap} className={subNavClass}>
-          Mapa
-        </NavLink>
         <NavLink to={ROUTES.adminSettingsHomeEmergency} className={subNavClass}>
           Emergencias
         </NavLink>
