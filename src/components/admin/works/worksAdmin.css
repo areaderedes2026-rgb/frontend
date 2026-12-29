@@ -1,0 +1,83 @@
+/* Panel de Obras: lo que suma a newsAdmin.css. */
+.na-row--work {
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+}
+.na-row--work[data-hidden] :is(.na-thumb, .na-row__title) {
+  opacity: 0.55;
+}
+.na-row--work .na-row-actions {
+  align-items: center;
+}
+.na-thumb--icon {
+  position: relative;
+  overflow: hidden;
+}
+.na-thumb--icon .ob-nophoto__ico {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 12px;
+}
+.na-mini {
+  display: inline-block;
+  width: 72px;
+  height: 6px;
+  margin-right: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e5dc;
+  vertical-align: 2px;
+}
+.na-mini i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-city-blue);
+}
+.na-updates li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.na-updates li + li {
+  border-top: 1px solid var(--color-city-border);
+}
+.na-updates p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 44px;
+}
+.na-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.na-dialog-error {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.na-workview .nt-card {
+  box-shadow: none;
+}
+@media (max-width: 640px) {
+  .na-row--work {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .na .na-row--work > .na-row-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+  .na .na-row--work > .na-row-actions .na-btn {
+    margin-right: auto;
+  }
+  .na-dialog-foot .na-btn {
+    flex: 1;
+  }
+}

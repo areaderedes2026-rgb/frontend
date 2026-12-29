@@ -1,193 +1,207 @@
-import { useEffect, useMemo, useState } from 'react'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet'
-import { Link } from 'react-router-dom'
-import { WorkCard, WorkCardSkeleton } from '../../components/city/WorkCard.jsx'
-import { Container } from '../../components/ui/Container.jsx'
-import { WORK_STATUSES, WORK_TYPES, workStatusMeta } from '../../data/worksCatalog.js'
+import { useEffect, useRef } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { NewsIcon } from '../../components/news/NewsIcon.jsx'
+import { NewsSearch } from '../../components/news/NewsSearch.jsx'
+import { WorksGrid, WorksSkeleton } from '../../components/works/WorkCard.jsx'
+import { WORK_STATUSES, WORK_TYPES, isWorkOnMap, workStatusLabel, workTypeLabel } from '../../data/worksCatalog.js'
 import { useNeighborhood } from '../../context/NeighborhoodContext.jsx'
-import { fetchPublicWorks } from '../../services/worksService.js'
+import { foldText } from '../../data/neighborhoodsContent.js'
+import { useScrollMemory } from '../../hooks/useScrollMemory.js'
+import { useWorkHoods, useWorks } from '../../hooks/useWorks.js'
+import { preloadPublicRoute } from '../../routes/publicRoutePreload.js'
 import { ROUTES } from '../../utils/constants.js'
+import '../../components/news/noticias.css'
+import '../../components/works/obras.css'
 
-function pinIcon(status) {
-  const color = workStatusMeta(status).pin
-  return L.divIcon({
-    className: '',
-    html: `<div style="width:18px;height:18px;border-radius:999px;background:${color};border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.25)"></div>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
-  })
+/** Con menos obras que estas, el estado y el buscador alcanzan. */
+const MIN_FOR_SELECTS = 7
+
+function readFilters(params) {
+  const known = (list, value) => (list.some((item) => item.id === value) ? value : '')
+  return {
+    q: (params.get('q') || '').slice(0, 120).trim(),
+    estado: known(WORK_STATUSES, params.get('estado')),
+    tipo: known(WORK_TYPES, params.get('tipo')),
+    barrio: (params.get('barrio') || '').slice(0, 80),
+  }
+}
+
+function Select({ label, all, value, options, onChange }) {
+  return (
+    <label className="nt-sel">
+      <span className="sr-only">{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{all}</option>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <NewsIcon name="down" size={16} />
+    </label>
+  )
 }
 
 export function WorksList() {
+  const [params, setParams] = useSearchParams()
+  const contentRef = useRef(null)
+  const { works, loading, failed, retry } = useWorks()
   const { neighborhoods } = useNeighborhood()
-  const [works, setWorks] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [q, setQ] = useState('')
-  const [status, setStatus] = useState('all')
-  const [barrio, setBarrio] = useState('all')
-  const [type, setType] = useState('all')
-  const [view, setView] = useState('list')
-  const [filtersOpen, setFiltersOpen] = useState(false)
+  const hoodsOf = useWorkHoods()
+  const filters = readFilters(params)
+  const filtering = Object.values(filters).some(Boolean)
+  useScrollMemory(!loading)
 
   useEffect(() => {
-    let cancelled = false
-    fetchPublicWorks()
-      .then((items) => {
-        if (!cancelled) setWorks(items)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+    if (!loading) preloadPublicRoute('workDetail')
+  }, [loading])
 
-  const filtered = useMemo(() => {
-    const query = q.trim().toLowerCase()
-    return works.filter((w) => {
-      if (status !== 'all' && w.status !== status) return false
-      if (type !== 'all' && w.workType !== type) return false
-      if (barrio !== 'all' && !(w.neighborhoodIds || []).includes(barrio)) return false
-      if (query) {
-        const hay = `${w.title} ${w.description} ${w.locationLabel}`.toLowerCase()
-        if (!hay.includes(query)) return false
-      }
-      return true
-    })
-  }, [works, q, status, barrio, type])
+  const words = foldText(filters.q).split(/\s+/).filter(Boolean)
+  const matching = works.filter((work) => {
+    if (filters.tipo && work.workType !== filters.tipo) return false
+    if (filters.barrio && !work.neighborhoodIds?.includes(filters.barrio)) return false
+    if (!words.length) return true
+    const text = foldText([work.title, work.description, work.locationLabel, workTypeLabel(work.workType), ...hoodsOf(work)].join(' '))
+    return words.every((word) => text.includes(word))
+  })
+  const shown = filters.estado ? matching.filter((work) => work.status === filters.estado) : matching
+  const count = (status) => matching.filter((work) => work.status === status).length
+  const statuses = WORK_STATUSES.filter((s) => s.id === filters.estado || works.some((work) => work.status === s.id))
+  const types = WORK_TYPES.filter((t) => t.id === filters.tipo || works.some((work) => work.workType === t.id))
+  const hoods = neighborhoods
+    .filter((hood) => works.some((work) => work.neighborhoodIds?.includes(hood.id)))
+    .map((hood) => ({ id: hood.id, label: hood.name }))
+  const selects = works.length >= MIN_FOR_SELECTS || Boolean(filters.tipo || filters.barrio)
 
-  const mapped = filtered.filter((w) => w.lat != null && w.lng != null)
-
-  const filters = (
-    <div className="grid gap-3 min-[768px]:grid-cols-4">
-      <input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Buscar obras"
-        className="h-11 rounded-full border border-city-border bg-white px-4 text-sm"
-      />
-      <select value={status} onChange={(e) => setStatus(e.target.value)} className="h-11 rounded-full border border-city-border bg-white px-4 text-sm">
-        <option value="all">Todos los estados</option>
-        {WORK_STATUSES.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.label}
-          </option>
-        ))}
-      </select>
-      <select value={barrio} onChange={(e) => setBarrio(e.target.value)} className="h-11 rounded-full border border-city-border bg-white px-4 text-sm">
-        <option value="all">Todos los barrios</option>
-        {(neighborhoods || []).map((n) => (
-          <option key={n.id} value={n.id}>
-            {n.name}
-          </option>
-        ))}
-      </select>
-      <select value={type} onChange={(e) => setType(e.target.value)} className="h-11 rounded-full border border-city-border bg-white px-4 text-sm">
-        <option value="all">Todos los tipos</option>
-        {WORK_TYPES.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
+  function change(patch) {
+    setParams(
+      (current) => Object.fromEntries(Object.entries({ ...readFilters(current), ...patch }).filter(([, value]) => value)),
+      { replace: true, preventScrollReset: true },
+    )
+    const content = contentRef.current
+    if (content && content.getBoundingClientRect().top < 0) content.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
+  const clear = () => change({ q: '', estado: '', tipo: '', barrio: '' })
+  const describe = [
+    filters.estado ? workStatusLabel(filters.estado) : '',
+    filters.tipo ? workTypeLabel(filters.tipo) : '',
+    hoods.find((hood) => hood.id === filters.barrio)?.label,
+    filters.q ? `“${filters.q}”` : '',
+  ].filter(Boolean)
 
   return (
-    <div className="bg-city-bg pb-16 pt-8">
-      <Container>
-        <p className="text-sm font-semibold text-city-blue">Transparencia</p>
-        <h1 className="mt-2 font-display text-[38px] font-bold leading-tight tracking-[-0.03em] text-city-ink min-[1200px]:text-[52px]">
-          Obras en marcha
-        </h1>
-        <p className="mt-3 max-w-xl text-[15px] text-city-muted">
-          Estado, avance y ubicación de las obras municipales. Datos públicos cuando están cargados.
-        </p>
+    <div className="nt">
+      <div className="nt-w">
+        <header className="nt-head">
+          <div>
+            <nav aria-label="Migas de pan" className="nt-crumb">
+              <Link to="/">Inicio</Link>
+              <span aria-hidden="true">/</span>
+              <b aria-current="page">Obras</b>
+            </nav>
+            <h1>
+              Obras en <span>Trancas.</span>
+            </h1>
+            <p>Qué se está haciendo, dónde y en qué etapa está cada obra.</p>
+          </div>
+          <div>
+            <NewsSearch
+              value={filters.q}
+              onSearch={(q) => change({ q })}
+              label="Buscar obras"
+              placeholder="Buscar obras por nombre, barrio o tipo…"
+            />
+            {works.some(isWorkOnMap) ? (
+              <Link to={`${ROUTES.map}?capa=obras`} className="nt-wa-link ob-map-link">
+                <NewsIcon name="pin" size={16} />
+                <span>
+                  Mirá dónde queda cada una · <b>Ver en el mapa</b>
+                </span>
+              </Link>
+            ) : null}
+          </div>
+        </header>
+      </div>
 
-        <div className="mt-6 hidden min-[768px]:block">{filters}</div>
-        <div className="mt-6 min-[768px]:hidden">
-          <button
-            type="button"
-            className="inline-flex h-11 items-center rounded-full border border-city-border bg-white px-4 text-sm font-semibold"
-            onClick={() => setFiltersOpen(true)}
-          >
-            Filtros
-          </button>
+      <div ref={contentRef} className="nt-anchor" />
+      <div className="nt-fbar">
+        <div className="nt-w nt-fbar__in">
+          <div className="nt-chips" role="group" aria-label="Filtrar por etapa">
+            {loading ? (
+              [70, 128, 128].map((width, i) => <span key={i} className="nt-chip nt-sk" style={{ width }} aria-hidden="true" />)
+            ) : (
+              <>
+                <button type="button" className="nt-chip" aria-pressed={!filters.estado} onClick={() => change({ estado: '' })}>
+                  Todas <small>{matching.length}</small>
+                </button>
+                {statuses.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="nt-chip"
+                    aria-pressed={filters.estado === s.id}
+                    onClick={() => change({ estado: filters.estado === s.id ? '' : s.id })}
+                  >
+                    {s.label} <small>{count(s.id)}</small>
+                  </button>
+                ))}
+              </>
+            )}
+            {selects && hoods.length ? (
+              <Select label="Barrio" all="Todos los barrios" value={filters.barrio} options={hoods} onChange={(barrio) => change({ barrio })} />
+            ) : null}
+            {selects && types.length > 1 ? (
+              <Select label="Tipo de obra" all="Todos los tipos" value={filters.tipo} options={types} onChange={(tipo) => change({ tipo })} />
+            ) : null}
+          </div>
         </div>
+      </div>
 
-        <div className="mt-4 inline-flex rounded-full bg-[#EEF0EA] p-1">
-          {['list', 'map'].map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={`h-11 min-w-[88px] rounded-full px-4 text-sm font-semibold ${
-                view === mode ? 'bg-city-ink text-white' : 'text-city-ink'
-              }`}
-              onClick={() => setView(mode)}
-            >
-              {mode === 'list' ? 'Lista' : 'Mapa'}
+      <div className="nt-w ob-page">
+        {filtering && !loading && !failed ? (
+          <div className="ob-results">
+            <p className="nt-found" role="status">
+              {shown.length} {shown.length === 1 ? 'obra' : 'obras'} · {describe.join(' · ')}
+            </p>
+            <button type="button" className="ob-link" onClick={clear}>
+              Limpiar filtros
             </button>
-          ))}
-        </div>
+          </div>
+        ) : null}
 
         {loading ? (
-          <div className="mt-8 grid gap-4 min-[768px]:grid-cols-2 min-[1200px]:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <WorkCardSkeleton key={i} />
-            ))}
-          </div>
-        ) : view === 'map' ? (
-          <div className="mt-8 h-[520px] overflow-hidden rounded-[28px]">
-            <MapContainer
-              center={[-26.2312, -65.2818]}
-              zoom={13}
-              className="h-full w-full"
-              scrollWheelZoom
-            >
-              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" />
-              {mapped.map((w) => (
-                <Marker key={w.id} position={[w.lat, w.lng]} icon={pinIcon(w.status)}>
-                  <Popup>
-                    <Link to={ROUTES.workDetail(w.slug)} className="font-semibold text-city-ink">
-                      {w.title}
-                    </Link>
-                  </Popup>
-                </Marker>
-              ))}
-            </MapContainer>
-          </div>
-        ) : filtered.length ? (
-          <div className="mt-8 grid gap-[18px] min-[768px]:grid-cols-2 min-[1200px]:grid-cols-3">
-            {filtered.map((work) => (
-              <WorkCard key={work.id} work={work} />
-            ))}
-          </div>
-        ) : (
-          <p className="mt-8 rounded-[28px] border border-dashed border-city-border bg-white p-6 text-sm text-city-muted">
-            No hay obras publicadas con esos filtros.
-          </p>
-        )}
-      </Container>
-
-      {filtersOpen ? (
-        <div className="fixed inset-0 z-[80] min-[768px]:hidden">
-          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Cerrar" onClick={() => setFiltersOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <p className="mb-3 font-bold">Filtros</p>
-            {filters}
-            <button
-              type="button"
-              className="mt-4 flex h-11 w-full items-center justify-center rounded-full bg-city-ink text-sm font-semibold text-white"
-              onClick={() => setFiltersOpen(false)}
-            >
-              Ver resultados
+          <WorksSkeleton />
+        ) : failed ? (
+          <div className="nt-c nt-empty" role="alert">
+            <h3>No pudimos cargar las obras</h3>
+            <p>Revisá tu conexión y volvé a intentar.</p>
+            <button type="button" className="nt-btn nt-btn--ink" onClick={retry}>
+              Reintentar
             </button>
           </div>
-        </div>
-      ) : null}
+        ) : shown.length ? (
+          <div key={params.toString()} className="nt-fade">
+            <WorksGrid works={shown} />
+          </div>
+        ) : filtering ? (
+          <div className="nt-c nt-empty">
+            <h3>No encontramos obras con esa búsqueda</h3>
+            <p>Probá con otra palabra o mirá todas las obras.</p>
+            <button type="button" className="nt-btn nt-btn--ink" onClick={clear}>
+              Ver todas las obras
+            </button>
+          </div>
+        ) : (
+          <div className="nt-c nt-empty">
+            <h3>Por ahora no hay obras publicadas</h3>
+            <p>Cuando empiece una la vas a ver acá, con su avance.</p>
+            <Link to={ROUTES.news} className="nt-btn nt-btn--ink">
+              Ver las noticias
+            </Link>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

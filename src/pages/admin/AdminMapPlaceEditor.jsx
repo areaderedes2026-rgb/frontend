@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, CircleAlert, ExternalLink, Plus, Trash2 } from 'lucide-react'
 import { FlyerField } from '../../components/admin/events/FlyerField.jsx'
+import { CoordinatesField } from '../../components/admin/map/CoordinatesField.jsx'
 import { Notice } from '../../components/admin/news/Notice.jsx'
 import { MapGlyph } from '../../components/map/MapGlyph.jsx'
 import { MiniMap } from '../../components/map/MiniMap.jsx'
@@ -23,7 +24,6 @@ import {
   placeProblem,
   placeToForm,
   placeToPayload,
-  readCoordinates,
 } from '../../utils/placeEditorState.js'
 import '../../components/admin/news/newsAdmin.css'
 import '../../components/admin/map/mapAdmin.css'
@@ -73,29 +73,6 @@ export function AdminMapPlaceEditor() {
     )
   }
   return <PlaceForm key={id || 'nuevo'} saved={state.saved} places={state.places} layers={state.categories} />
-}
-
-function CoordinatesField({ onPlace }) {
-  const [text, setText] = useState('')
-  const found = readCoordinates(text)
-  return (
-    <label className="na-label">
-      Pegar coordenadas de Google Maps (opcional)
-      <input
-        className="na-input"
-        value={text}
-        placeholder="-26.23041, -65.28257"
-        onChange={(event) => {
-          setText(event.target.value)
-          const point = readCoordinates(event.target.value)
-          if (point) onPlace(point.lat, point.lng)
-        }}
-      />
-      <span className="na-hint" role="status">
-        {found ? 'Listo: la marca ya está ahí.' : text.trim() ? 'Tienen que ser dos números separados por una coma.' : 'En Google Maps, clic derecho sobre el lugar y tocá los números.'}
-      </span>
-    </label>
-  )
 }
 
 function HoursField({ hours, onChange }) {

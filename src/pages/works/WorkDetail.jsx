@@ -1,205 +1,241 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { StatusBadge } from '../../components/city/StatusBadge.jsx'
-import { WorkTimeline } from '../../components/city/WorkTimeline.jsx'
-import { WorkTypeIcon } from '../../components/city/WorkTypeIcon.jsx'
-import { IconMapPin, IconShare } from '../../components/city/cityIcons.jsx'
-import { MiniMap } from '../../components/map/MiniMap.jsx'
-import { Container } from '../../components/ui/Container.jsx'
-import { workMetaDate, workStatusMeta, workTypeLabel } from '../../data/worksCatalog.js'
-import { fetchWorkBySlug } from '../../services/worksService.js'
-import { ROUTES } from '../../utils/constants.js'
-import { newsDetailPath } from '../../utils/newsUrls.js'
-import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
-import { ProgressBar } from '../../components/city/ProgressBar.jsx'
+import { Gallery } from '../../components/news/Gallery.jsx'
+import { Lightbox } from '../../components/news/Lightbox.jsx'
+import { NewsCard } from '../../components/news/NewsCard.jsx'
+import { NewsIcon } from '../../components/news/NewsIcon.jsx'
+import { ShareButtons } from '../../components/news/ShareButtons.jsx'
+import { WorkAdvance, WorkStages } from '../../components/works/WorkAdvance.jsx'
+import { WorksGrid } from '../../components/works/WorkCard.jsx'
+import { WorkMedia } from '../../components/works/WorkMedia.jsx'
+import { WorkStatus } from '../../components/works/WorkStatus.jsx'
+import { WorkUpdates } from '../../components/works/WorkUpdates.jsx'
+import { isWorkOnMap, workDay, workProgress, workStatusMeta, workTypeLabel } from '../../data/worksCatalog.js'
 import { useNewsList } from '../../hooks/useNewsList.js'
+import { usePageSeo } from '../../hooks/usePageSeo.js'
+import { useScrollMemory } from '../../hooks/useScrollMemory.js'
+import { useWork, useWorkHoods, useWorks } from '../../hooks/useWorks.js'
+import { ROUTES } from '../../utils/constants.js'
+import { dayKeyAr } from '../../utils/eventTime.js'
+import { resolveMediaUrl, withCloudinaryTransform } from '../../utils/imageUrl.js'
+import { shareLink } from '../../utils/shareLink.js'
+import '../../components/news/noticias.css'
+import '../../components/works/obras.css'
+
+const MiniMap = lazy(() => import('../../components/map/MiniMap.jsx').then((m) => ({ default: m.MiniMap })))
+const CHANNELS = ['whatsapp', 'facebook', 'copy_link', 'native']
+const MAX_OTHERS = 3
 
 export function WorkDetail() {
   const { slug } = useParams()
-  const [work, setWork] = useState(null)
-  const [error, setError] = useState('')
-  const { items: news } = useNewsList()
+  return <WorkView key={slug} slug={slug} />
+}
+
+function WorkSkeleton() {
+  return (
+    <div className="nt" aria-busy="true" aria-label="Cargando la obra">
+      <div className="nt-w ob-page">
+        <div className="nt-ah">
+          <span className="nt-sk nt-sk--line" style={{ width: 120 }} />
+          <span className="nt-sk nt-sk--h1" />
+        </div>
+        <div className="ob-detail">
+          <div className="ob-cover nt-sk" />
+          <div className="ob-side">
+            <div className="nt-c nt-sk" style={{ height: 380 }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function WorkView({ slug }) {
+  const { work, status, retry } = useWork(slug)
+  if (work) return <WorkArticle work={work} />
+  if (status === 'loading') return <WorkSkeleton />
+  const missing = status === 'missing'
+  return (
+    <div className="nt">
+      <div className="nt-w ob-page">
+        <div className="nt-c nt-empty nt-empty--page" role="alert">
+          <h1>{missing ? 'Esa obra ya no está publicada' : 'No pudimos cargar la obra'}</h1>
+          <p>{missing ? 'Puede que se haya dado de baja o que el enlace esté incompleto.' : 'Revisá tu conexión y volvé a intentar.'}</p>
+          {missing ? (
+            <Link to={ROUTES.works} className="nt-btn nt-btn--ink">
+              Ver todas las obras
+            </Link>
+          ) : (
+            <button type="button" className="nt-btn nt-btn--ink" onClick={retry}>
+              Reintentar
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Solo los datos que están cargados. */
+function factsOf(work, hoods) {
+  const today = dayKeyAr()
+  const endLabel = work.status === 'finalizada' ? 'Terminó' : work.status === 'por_inaugurar' ? 'Inauguración prevista' : 'Final previsto'
+  return [
+    ['Lugar', work.locationLabel],
+    [hoods.length === 1 ? 'Barrio' : 'Barrios', hoods.filter((name) => name !== work.locationLabel).join(', ')],
+    [work.startDate > today ? 'Empieza' : 'Empezó', workDay(work.startDate)],
+    [endLabel, workDay(work.endDate)],
+    ['A cargo de', work.areaName],
+    ['Presupuesto', work.budget],
+    ['Financiamiento', work.fundingSource],
+  ].filter(([, value]) => value)
+}
+
+function RelatedNews({ ids }) {
+  const { items } = useNewsList()
+  const related = ids.map((id) => items.find((item) => String(item.id) === String(id))).filter(Boolean)
+  if (!related.length) return null
+  return (
+    <section aria-labelledby="ob-noticias">
+      <h2 id="ob-noticias">Noticias de esta obra</h2>
+      <div className="ob-news">
+        {related.map((item) => (
+          <NewsCard key={item.id} news={item} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function WorkArticle({ work }) {
+  const { works } = useWorks()
+  const hoods = useWorkHoods()(work)
+  const [zoom, setZoom] = useState(null)
+  const [notice, setNotice] = useState('')
+  const closeZoom = useCallback(() => setZoom(null), [setZoom])
+  const url = `${window.location.origin}${ROUTES.workDetail(work.slug)}`
+  const cover = work.imageUrl ? resolveMediaUrl(work.imageUrl) : ''
+  const gallery = (work.galleryUrls || []).map((photo) => ({ url: photo, caption: '' }))
+  const others = works.filter((item) => item.id !== work.id).slice(0, MAX_OTHERS)
+  const percent = workProgress(work) !== null && work.status !== 'finalizada'
+  const directions = isWorkOnMap(work) ? `https://www.google.com/maps/dir/?api=1&destination=${work.lat},${work.lng}` : ''
+
+  const seo = useMemo(
+    () => ({
+      title: `${work.title} | Municipalidad de Trancas`,
+      description: [workStatusMeta(work.status).label, work.locationLabel, work.description].filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(0, 200),
+      image: cover ? withCloudinaryTransform(cover, 'f_jpg,q_auto,c_fill,w_1200,h_630') : undefined,
+    }),
+    [work, cover],
+  )
+  usePageSeo(seo)
+  useScrollMemory(true)
 
   useEffect(() => {
-    let cancelled = false
-    fetchWorkBySlug(slug)
-      .then((item) => {
-        if (!cancelled) setWork(item)
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e.message || 'No se encontró la obra.')
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [slug])
+    if (!notice) return undefined
+    const timer = window.setTimeout(() => setNotice(''), 2200)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
-  if (error) {
-    return (
-      <Container className="py-16">
-        <p className="text-sm text-city-muted">{error}</p>
-        <Link to={ROUTES.works} className="mt-4 inline-flex text-sm font-semibold text-city-blue">
-          Volver a obras
-        </Link>
-      </Container>
-    )
-  }
-
-  if (!work) {
-    return (
-      <Container className="py-16">
-        <div className="city-media-skeleton h-[320px] rounded-[28px]" />
-      </Container>
-    )
-  }
-
-  const meta = workStatusMeta(work.status)
-  const media = work.imageUrl
-    ? getResponsiveMediaImage(work.imageUrl, {
-        widths: [800, 1200, 1600],
-        fallbackWidth: 1200,
-        sizes: '100vw',
-      })
-    : null
-  const related = news.filter((n) => (work.newsIds || []).map(String).includes(String(n.id)))
-  const mapsUrl =
-    work.lat != null && work.lng != null
-      ? `https://www.google.com/maps/dir/?api=1&destination=${work.lat},${work.lng}`
-      : null
-
-  async function share() {
-    const url = window.location.href
-    if (navigator.share) {
-      await navigator.share({ title: work.title, url }).catch(() => {})
-      return
-    }
-    await navigator.clipboard.writeText(url)
+  async function share(channel) {
+    const done = await shareLink(channel, { title: work.title, url })
+    if (channel === 'copy_link') setNotice(done ? 'Enlace copiado' : 'No se pudo copiar el enlace')
   }
 
   return (
-    <div className="bg-city-bg pb-16">
-      <div className="relative h-[320px] min-[768px]:h-[420px] overflow-hidden">
-        {media?.src ? (
-          <img src={media.src} srcSet={media.srcSet} sizes={media.sizes} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <div className={`flex h-full items-center justify-center bg-gradient-to-br ${meta.gradient} text-white`}>
-            <WorkTypeIcon type={work.workType} className="h-20 w-20" />
+    <div className="nt">
+      <article className="nt-w ob-page">
+        <header className="nt-ah">
+          <nav aria-label="Migas de pan" className="nt-crumb">
+            <Link to="/">Inicio</Link>
+            <span aria-hidden="true">/</span>
+            <Link to={ROUTES.works}>Obras</Link>
+          </nav>
+          <div className="nt-tags">
+            <WorkStatus status={work.status} />
+            <span className="nt-lbl nt-lbl--inst">{workTypeLabel(work.workType)}</span>
           </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-        <Container className="absolute inset-x-0 bottom-6">
-          <StatusBadge status={work.status} />
-          <h1 className="mt-3 max-w-3xl font-display text-[32px] font-bold leading-tight text-white min-[768px]:text-[44px]">
-            {work.title}
-          </h1>
-          {work.progress != null ? (
-            <div className="mt-4 max-w-md">
-              <div className="mb-1 flex justify-between text-sm text-white">
-                <span>Avance</span>
-                <span className="font-bold">{work.progress}%</span>
-              </div>
-              <ProgressBar value={work.progress} colorClass="bg-white" />
-            </div>
-          ) : null}
-        </Container>
-      </div>
+          <h1>{work.title}</h1>
+        </header>
 
-      <Container className="mt-8 grid gap-8 min-[1200px]:grid-cols-[1.4fr_0.8fr]">
-        <div>
-          <p className="text-[16px] leading-relaxed text-city-ink">{work.description}</p>
-          <dl className="mt-6 grid gap-3 text-sm min-[768px]:grid-cols-2">
-            <div>
-              <dt className="text-city-muted">Tipo</dt>
-              <dd className="font-semibold">{workTypeLabel(work.workType)}</dd>
+        <div className="ob-detail">
+          {cover ? (
+            <button type="button" className="ob-cover" aria-label="Ampliar la foto" onClick={() => setZoom({ items: [{ url: work.imageUrl, caption: '' }], index: 0 })}>
+              <WorkMedia work={work} sizes="(min-width: 1100px) 880px, 100vw" loading="eager" />
+              <span className="ob-cover__zoom" aria-hidden="true">
+                <NewsIcon name="zoomIn" size={20} />
+              </span>
+            </button>
+          ) : (
+            <div className="ob-cover ob-cover--plain">
+              <WorkMedia work={work} />
             </div>
-            <div>
-              <dt className="text-city-muted">Área</dt>
-              <dd className="font-semibold">{work.areaName}</dd>
-            </div>
-            <div>
-              <dt className="text-city-muted">Plazo</dt>
-              <dd className="font-semibold">{workMetaDate(work) || 'A confirmar'}</dd>
-            </div>
-            {work.budget ? (
-              <div>
-                <dt className="text-city-muted">Presupuesto</dt>
-                <dd className="font-semibold">{work.budget}</dd>
-              </div>
-            ) : null}
-            {work.fundingSource ? (
-              <div>
-                <dt className="text-city-muted">Financiamiento</dt>
-                <dd className="font-semibold">{work.fundingSource}</dd>
-              </div>
-            ) : null}
-          </dl>
+          )}
 
-          <h2 className="mt-10 text-xl font-bold">Historial de avances</h2>
-          <div className="mt-4">
-            <WorkTimeline updates={work.updates} />
-          </div>
-
-          {work.galleryUrls?.length ? (
-            <>
-              <h2 className="mt-10 text-xl font-bold">Galería</h2>
-              <div className="mt-4 grid grid-cols-2 gap-3 min-[768px]:grid-cols-3">
-                {work.galleryUrls.map((url) => {
-                  const img = getResponsiveMediaImage(url, { widths: [400, 800], fallbackWidth: 800, sizes: '33vw' })
-                  return <img key={url} src={img.src} alt="" className="h-36 w-full rounded-2xl object-cover" loading="lazy" />
-                })}
-              </div>
-            </>
-          ) : null}
-
-          {related.length ? (
-            <>
-              <h2 className="mt-10 text-xl font-bold">Noticias relacionadas</h2>
-              <ul className="mt-4 space-y-2">
-                {related.map((n) => (
-                  <li key={n.id}>
-                    <Link to={newsDetailPath(n)} className="font-semibold text-city-blue">
-                      {n.title}
-                    </Link>
-                  </li>
+          <aside className="ob-side" aria-label="Datos de la obra">
+            <section className="nt-c ob-info">
+              <h2>En qué etapa está</h2>
+              {percent ? <WorkAdvance work={work} /> : null}
+              <WorkStages status={work.status} full />
+              <dl className="ob-facts">
+                {factsOf(work, hoods).map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
                 ))}
-              </ul>
-            </>
-          ) : null}
+              </dl>
+              <div className="ob-share">
+                <p>Compartir</p>
+                <div className="nt-shr">
+                  <ShareButtons onShare={share} channels={CHANNELS} />
+                </div>
+              </div>
+            </section>
+            {directions ? (
+              <section className="nt-c ob-where" aria-label="Dónde queda">
+                <Suspense fallback={<div className="nt-sk h-56 w-full" />}>
+                  <MiniMap lat={work.lat} lng={work.lng} color={workStatusMeta(work.status).pin} icon="cone" />
+                </Suspense>
+                <a className="nt-btn ob-btn--line" href={directions} target="_blank" rel="noreferrer">
+                  <NewsIcon name="pin" size={18} /> Cómo llegar
+                </a>
+              </section>
+            ) : null}
+          </aside>
+
+          <div className="ob-body">
+            {work.description ? (
+              <section aria-labelledby="ob-sobre">
+                <h2 id="ob-sobre">Sobre la obra</h2>
+                <p className="ob-text">{work.description}</p>
+              </section>
+            ) : null}
+            {work.updates?.length ? <WorkUpdates updates={work.updates} onOpen={(items, index) => setZoom({ items, index })} /> : null}
+            <Gallery items={gallery} onOpen={(index) => setZoom({ items: gallery, index })} />
+            {work.newsIds?.length ? <RelatedNews ids={work.newsIds} /> : null}
+          </div>
         </div>
 
-        <aside className="space-y-4">
-          <button
-            type="button"
-            onClick={share}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-city-ink text-sm font-semibold text-white"
-          >
-            <IconShare className="h-4 w-4" /> Compartir
-          </button>
-          {work.lat != null && work.lng != null ? (
-            <div className="overflow-hidden rounded-[24px] bg-white shadow-city-card">
-              <div className="h-56">
-                <MiniMap lat={work.lat} lng={work.lng} color={meta.pin} />
-              </div>
-              <div className="p-4">
-                <p className="inline-flex items-center gap-1 text-sm text-city-muted">
-                  <IconMapPin className="h-4 w-4" />
-                  {work.locationLabel || 'Ubicación'}
-                </p>
-                {mapsUrl ? (
-                  <a
-                    href={mapsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-full border border-city-border text-sm font-semibold"
-                  >
-                    Cómo llegar
-                  </a>
-                ) : null}
-              </div>
+        {others.length ? (
+          <section className="ob-others" aria-labelledby="ob-otras">
+            <div className="nt-sec">
+              <h2 id="ob-otras">Otras obras</h2>
             </div>
-          ) : null}
-        </aside>
-      </Container>
+            <WorksGrid works={others} />
+          </section>
+        ) : null}
+        <Link to={ROUTES.works} className="nt-btn ob-btn--line ob-back">
+          Ver todas las obras
+        </Link>
+      </article>
+
+      {zoom ? (
+        <Lightbox items={zoom.items} index={zoom.index} onChange={(index) => setZoom((prev) => ({ ...prev, index }))} onClose={closeZoom} />
+      ) : null}
+      <p role="status" className={`nt-toast ${notice ? 'is-on' : ''}`}>
+        {notice}
+      </p>
     </div>
   )
 }

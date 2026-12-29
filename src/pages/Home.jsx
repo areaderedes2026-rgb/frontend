@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { CityHero } from '../components/city/CityHero.jsx'
 import { HomeNewsSection } from '../components/city/HomeNewsSection.jsx'
-import { HomeWorksSection } from '../components/city/HomeWorksSection.jsx'
+import { HomeWorksSection } from '../components/works/HomeWorksSection.jsx'
 import { NeighborhoodSection } from '../components/city/NeighborhoodSection.jsx'
 import { SectionHeader } from '../components/city/SectionHeader.jsx'
 import { HomeMapSection } from '../components/map/HomeMapSection.jsx'
@@ -23,7 +23,6 @@ import { useUpcomingEvents } from '../hooks/useEvents.js'
 import { fetchHomeEmergencyContent } from '../services/homeEmergencyService.js'
 import { fetchHomeHeroContent } from '../services/homeHeroService.js'
 import { fetchHomeLiveContent } from '../services/homeLiveService.js'
-import { fetchHomeWorks } from '../services/worksService.js'
 import { readHomeCache, writeHomeCache } from '../utils/homeCache.js'
 import { sortPublicEventsForDisplay } from '../utils/publicEvents.js'
 
@@ -36,8 +35,6 @@ export function Home() {
   const [homeEmergencyContent, setHomeEmergencyContent] = useState(DEFAULT_HOME_EMERGENCY_CONTENT)
   const [homeEmergencyLoading, setHomeEmergencyLoading] = useState(true)
   const { events, loading: eventsLoading, failed: eventsFailed, retry: retryEvents } = useUpcomingEvents()
-  const [homeWorks, setHomeWorks] = useState([])
-  const [homeWorksLoading, setHomeWorksLoading] = useState(true)
 
   const visibleEvents = useMemo(() => sortPublicEventsForDisplay(events), [events])
 
@@ -104,23 +101,6 @@ export function Home() {
   }, [])
 
   useEffect(() => {
-    let cancelled = false
-    fetchHomeWorks()
-      .then((list) => {
-        if (!cancelled) setHomeWorks(Array.isArray(list) ? list : [])
-      })
-      .catch(() => {
-        if (!cancelled) setHomeWorks([])
-      })
-      .finally(() => {
-        if (!cancelled) setHomeWorksLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
     if (!location.hash) return
     const id = location.hash.replace('#', '')
     const t = window.setTimeout(() => {
@@ -150,7 +130,7 @@ export function Home() {
       <HomeDiscoverTrancas />
       <HomeMapSection />
 
-      <HomeWorksSection works={homeWorks} loading={homeWorksLoading} />
+      <HomeWorksSection />
       <HomeParticipation />
 
       <section id="areas" className="city-section" aria-labelledby="titulo-areas-inicio">

@@ -5,7 +5,7 @@ import {
   IconDrop,
   IconLamp,
   IconTree,
-} from './cityIcons.jsx'
+} from '../city/cityIcons.jsx'
 
 export function WorkTypeIcon({ type, className = 'h-12 w-12' }) {
   if (type === 'iluminacion') return <IconLamp className={className} />

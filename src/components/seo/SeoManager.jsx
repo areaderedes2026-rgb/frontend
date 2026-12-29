@@ -189,8 +189,8 @@ function routeSeo(pathname, { fdcPublic = false } = {}) {
   }
   if (pathname === '/obras') {
     return {
-      title: 'Obras en marcha | Municipalidad de Trancas',
-      description: 'Seguimiento de obras públicas en el municipio de Trancas.',
+      title: 'Obras en Trancas | Municipalidad de Trancas',
+      description: 'Qué obras se están haciendo en Trancas, dónde y en qué etapa está cada una.',
     }
   }
   if (pathname.startsWith('/obras/')) {

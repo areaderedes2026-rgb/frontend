@@ -40,6 +40,8 @@ export const ROUTES = {
   works: '/obras',
   workDetail: (slug) => `/obras/${slug}`,
   adminWorks: '/admin/works',
+  adminWorksCreate: '/admin/works/nueva',
+  adminWorksEdit: (id) => `/admin/works/editar/${encodeURIComponent(id)}`,
   adminLogin: '/admin/login',
   adminDashboard: '/admin/dashboard',
   adminNews: '/admin/news',

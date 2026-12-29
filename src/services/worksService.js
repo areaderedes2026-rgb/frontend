@@ -1,122 +1,70 @@
 import { getApiBase } from '../utils/apiConfig.js'
-import {
-  getAuthHeaders,
-  jsonAuthHeaders,
-  notifyUnauthorizedIfNeeded,
-} from '../utils/authStorage.js'
+import { getAuthHeaders, jsonAuthHeaders, notifyUnauthorizedIfNeeded } from '../utils/authStorage.js'
+import { errorFromApiResponse } from '../utils/concurrencyConflict.js'
 
-function base() {
-  const b = getApiBase()
-  if (!b) throw new Error('Configurá VITE_API_URL.')
-  return b
-}
+const url = (path) => `${getApiBase()}/api/works${path}`
 
-async function apiErrorMessage(res) {
-  const data = await res.json().catch(() => ({}))
-  return typeof data.error === 'string' ? data.error : null
-}
-
+/** Obras publicadas. Si falla, avisa: no es lo mismo que no tener obras. */
 export async function fetchPublicWorks() {
-  try {
-    const res = await fetch(`${base()}/api/works`)
-    if (!res.ok) return []
-    const data = await res.json().catch(() => ({}))
-    return Array.isArray(data.items) ? data.items : []
-  } catch {
-    return []
-  }
+  const res = await fetch(url(''))
+  if (!res.ok) throw new Error('No se pudieron cargar las obras.')
+  const { items } = await res.json()
+  return Array.isArray(items) ? items : []
 }
 
-export async function fetchHomeWorks() {
-  try {
-    const res = await fetch(`${base()}/api/works/home`)
-    if (!res.ok) return []
-    const data = await res.json().catch(() => ({}))
-    return Array.isArray(data.items) ? data.items : []
-  } catch {
-    return []
-  }
-}
-
+/** `null` si la obra no existe o ya no está publicada. */
 export async function fetchWorkBySlug(slug) {
-  const res = await fetch(`${base()}/api/works/${encodeURIComponent(slug)}`)
+  const res = await fetch(url(`/${encodeURIComponent(slug)}`))
   if (res.status === 404) return null
-  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo cargar la obra.')
-  const data = await res.json()
-  return data.item || null
+  if (!res.ok) throw new Error('No se pudo cargar la obra.')
+  return (await res.json()).item || null
 }
 
 export async function fetchWorksByNeighborhood(neighborhoodId) {
   try {
-    const res = await fetch(
-      `${base()}/api/works/neighborhood/${encodeURIComponent(neighborhoodId)}`,
-    )
+    const res = await fetch(url(`/neighborhood/${encodeURIComponent(neighborhoodId)}`))
     if (!res.ok) return []
-    const data = await res.json().catch(() => ({}))
-    return Array.isArray(data.items) ? data.items : []
+    const { items } = await res.json()
+    return Array.isArray(items) ? items : []
   } catch {
     return []
   }
 }
 
-export async function fetchAdminWorks() {
-  const res = await fetch(`${base()}/api/works/admin`, { headers: { ...getAuthHeaders() } })
-  notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudieron cargar las obras.')
-  const data = await res.json().catch(() => ({}))
-  return Array.isArray(data.items) ? data.items : []
-}
-
-export async function fetchAdminWork(id) {
-  const res = await fetch(`${base()}/api/works/admin/${id}`, { headers: { ...getAuthHeaders() } })
-  notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo cargar la obra.')
-  const data = await res.json()
-  return data.item
-}
-
-export async function createWork(payload) {
-  const res = await fetch(`${base()}/api/works`, {
-    method: 'POST',
-    headers: jsonAuthHeaders(),
-    body: JSON.stringify(payload),
+async function request(path, fallback, { method = 'GET', body } = {}) {
+  const res = await fetch(url(path), {
+    method,
+    headers: body ? jsonAuthHeaders() : getAuthHeaders(),
+    ...(body ? { body: JSON.stringify(body) } : {}),
   })
   notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo crear la obra.')
-  const data = await res.json()
-  return data.item
+  if (!res.ok) throw await errorFromApiResponse(res, fallback)
+  return res.json()
 }
 
-export async function updateWork(id, payload) {
-  const res = await fetch(`${base()}/api/works/${id}`, {
-    method: 'PUT',
-    headers: jsonAuthHeaders(),
-    body: JSON.stringify(payload),
-  })
-  notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo guardar la obra.')
-  const data = await res.json()
-  return data.item
-}
+export const fetchAdminWorks = async () => (await request('/admin', 'No se pudieron cargar las obras.')).items || []
 
-export async function deleteWork(id) {
-  const res = await fetch(`${base()}/api/works/${id}`, {
-    method: 'DELETE',
-    headers: { ...getAuthHeaders() },
-  })
-  notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo eliminar la obra.')
-  return true
-}
+export const fetchAdminWork = async (id) => (await request(`/admin/${id}`, 'No se pudo cargar la obra.')).item
 
-export async function addWorkProgress(id, payload) {
-  const res = await fetch(`${base()}/api/works/${id}/progress`, {
-    method: 'POST',
-    headers: jsonAuthHeaders(),
-    body: JSON.stringify(payload),
-  })
-  notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo cargar el avance.')
-  const data = await res.json()
-  return data.item
-}
+const SAVE_ERROR = 'No se pudo guardar la obra.'
+
+export const createWork = async (payload) => (await request('', SAVE_ERROR, { method: 'POST', body: payload })).item
+
+export const updateWork = async (id, payload) => (await request(`/${id}`, SAVE_ERROR, { method: 'PUT', body: payload })).item
+
+export const setWorkVisible = async (id, isVisible) =>
+  (await request(`/${id}/visible`, SAVE_ERROR, { method: 'PUT', body: { isVisible } })).item
+
+export const deleteWork = (id) => request(`/${id}`, 'No se pudo eliminar la obra.', { method: 'DELETE' })
+
+/** Crea un avance o corrige uno (con `updateId`). Devuelve la obra ya actualizada. */
+export const saveWorkProgress = async (id, updateId, payload) =>
+  (
+    await request(`/${id}/progress${updateId ? `/${updateId}` : ''}`, 'No se pudo guardar el avance.', {
+      method: updateId ? 'PUT' : 'POST',
+      body: payload,
+    })
+  ).item
+
+export const deleteWorkProgress = async (id, updateId) =>
+  (await request(`/${id}/progress/${updateId}`, 'No se pudo eliminar el avance.', { method: 'DELETE' })).item

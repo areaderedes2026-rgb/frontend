@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from '../components/layout/AdminLayout.jsx'
 import { Login } from '../pages/admin/Login.jsx'
 import { ProtectedRoute } from './ProtectedRoute.jsx'
@@ -12,6 +12,7 @@ import { adminRouteLoaders } from './adminRoutePreload.js'
 const Dashboard = lazy(adminRouteLoaders.dashboard)
 const AdminNews = lazy(adminRouteLoaders.news)
 const AdminWorks = lazy(adminRouteLoaders.works)
+const AdminWorkEditor = lazy(adminRouteLoaders.workEditor)
 const AdminEvents = lazy(adminRouteLoaders.events)
 const AdminEventEditor = lazy(adminRouteLoaders.eventEditor)
 const AdminNewsStats = lazy(adminRouteLoaders.newsStats)
@@ -96,7 +97,18 @@ export default function AdminApp() {
               <Route path="dashboard" element={Page(Dashboard)} />
               <Route path="news" element={Page(AdminNews)} />
               {/* Obras elige entre los barrios cargados. */}
-              <Route path="works" element={<NeighborhoodProvider>{Page(AdminWorks)}</NeighborhoodProvider>} />
+              <Route
+                path="works"
+                element={
+                  <NeighborhoodProvider>
+                    <Outlet />
+                  </NeighborhoodProvider>
+                }
+              >
+                <Route index element={Page(AdminWorks)} />
+                <Route path="nueva" element={Page(AdminWorkEditor)} />
+                <Route path="editar/:id" element={Page(AdminWorkEditor)} />
+              </Route>
               <Route path="events" element={Page(AdminEvents)} />
               <Route path="events/create" element={Page(AdminEventEditor)} />
               <Route path="events/edit/:id" element={Page(AdminEventEditor)} />
