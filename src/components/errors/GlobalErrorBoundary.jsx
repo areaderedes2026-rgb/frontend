@@ -1,21 +1,30 @@
 import { Component } from 'react'
 
+/** Falta un archivo del sitio, casi siempre porque se está publicando una versión nueva. */
+const MISSING_FILE =
+  /dynamically imported module|importing a module script failed|unable to preload css|valid javascript mime type/i
+
 export class GlobalErrorBoundary extends Component {
   constructor(props) {
     super(props)
     this.state = {
       hasError: false,
+      isUpdating: false,
       errorId: 0,
     }
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, isUpdating: Boolean(window.recoverAssets) && MISSING_FILE.test(error?.message) }
   }
 
   componentDidCatch(error, info) {
     // Mantiene trazas en consola para diagnóstico sin romper toda la UI.
     console.error('[GlobalErrorBoundary] Render error:', error, info)
+    if (this.state.isUpdating) {
+      const url = /(https?:\/\/|\/assets\/)\S+/.exec(error.message)?.[0]
+      window.recoverAssets(url && new URL(url, window.location.origin).href, () => this.setState({ isUpdating: false }))
+    }
   }
 
   handleRetry = () => {
@@ -30,11 +39,22 @@ export class GlobalErrorBoundary extends Component {
   }
 
   render() {
-    const { hasError, errorId } = this.state
+    const { hasError, isUpdating, errorId } = this.state
     const { children } = this.props
 
     if (!hasError) {
       return <div key={errorId}>{children}</div>
+    }
+
+    if (isUpdating) {
+      return (
+        <div className="espera" role="status">
+          <div className="grid justify-items-center gap-5 px-6 text-center">
+            <img src="/escudo.webp" alt="" width="72" height="72" />
+            <p className="text-base text-slate-700">Estamos actualizando el sitio. En unos segundos se abre solo.</p>
+          </div>
+        </div>
+      )
     }
 
     return (

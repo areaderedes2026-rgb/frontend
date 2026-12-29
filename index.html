@@ -3,50 +3,92 @@
   <head>
     <meta charset="UTF-8" />
     <script>
-      // Durante una publicación un archivo puede llegar como HTML y quedar guardado en el navegador.
-      // Se vuelven a pedir sin caché y se recarga, hasta cinco veces.
+      // Durante una publicación, un archivo que todavía no llegó se responde como HTML y puede quedar
+      // guardado en el navegador. Se vuelve a pedir sin caché hasta que esté y recién ahí se recarga.
       ;(function () {
         var KEY = 'recarga-archivos'
+        var MAX_RELOADS = 5
+        var MAX_ROUNDS = 30
         var busy = false
-        function recover() {
+        var giveUp = null
+        function isAsset(url) {
+          return String(url).indexOf(location.origin + '/assets/') === 0
+        }
+        function isMissing(url) {
+          return fetch(url, { cache: 'reload' }).then(
+            function (res) {
+              return !res.ok || /text\/html/.test(res.headers.get('content-type') || '')
+            },
+            function () {
+              return true
+            },
+          )
+        }
+        function hasNewVersion() {
+          var entry = document.querySelector('script[type=module][src]')
+          return fetch('/', { cache: 'no-store' })
+            .then(function (res) {
+              return res.ok ? res.text() : ''
+            })
+            .then(
+              function (html) {
+                return Boolean(entry && html.indexOf('/assets/') > 0 && html.indexOf(entry.getAttribute('src')) < 0)
+              },
+              function () {
+                return false
+              },
+            )
+        }
+        function fail() {
+          busy = false
+          if (giveUp) return giveUp()
+          var wait = document.querySelector('#root > .espera')
+          if (wait) wait.textContent = 'No pudimos abrir la página. Probá recargarla en unos minutos.'
+        }
+        function round(files, left) {
+          Promise.all([hasNewVersion(), Promise.all(files.map(isMissing))]).then(function (result) {
+            var missing = files.filter(function (url, i) {
+              return result[1][i]
+            })
+            if (result[0] || !missing.length) location.reload()
+            else if (left) setTimeout(round, 3000, missing, left - 1)
+            else fail()
+          })
+        }
+        /** Recarga cuando los archivos estén. Si no se logra, llama a `onFail`. */
+        function recover(url, onFail) {
+          if (onFail) giveUp = onFail
           if (busy) return
-          var tries = 5
-          try {
-            tries = Number(sessionStorage.getItem(KEY)) || 0
-            sessionStorage.setItem(KEY, String(tries + 1))
-          } catch (e) {}
-          if (tries >= 5) return
           busy = true
+          var reloads = MAX_RELOADS
+          try {
+            reloads = Number(sessionStorage.getItem(KEY)) || 0
+            sessionStorage.setItem(KEY, String(reloads + 1))
+          } catch (e) {}
+          if (reloads >= MAX_RELOADS) return fail()
           var urls = {}
+          urls[url] = 1
           document.querySelectorAll('script[src],link[href]').forEach(function (el) {
             urls[el.src || el.href] = 1
           })
           performance.getEntriesByType('resource').forEach(function (entry) {
             urls[entry.name] = 1
           })
-          var files = Object.keys(urls).filter(function (url) {
-            return url.indexOf(location.origin + '/assets/') === 0
-          })
-          setTimeout(function () {
-            Promise.all(
-              files.map(function (url) {
-                return fetch(url, { cache: 'reload' }).catch(function () {})
-              }),
-            ).then(function () {
-              location.reload()
-            })
-          }, tries * 3000)
+          round(Object.keys(urls).filter(isAsset), MAX_ROUNDS)
         }
+        // La usa GlobalErrorBoundary cuando no se puede abrir una página.
+        window.recoverAssets = recover
         window.addEventListener(
           'error',
           function (event) {
             var el = event.target
-            var url = el && (el.src || el.href)
-            if (/^(SCRIPT|LINK)$/.test((el && el.tagName) || '') && String(url).indexOf(location.origin + '/assets/') === 0) recover()
+            // Solo lo que carga el documento al abrir: lo que se adelanta después no interrumpe a nadie.
+            if (document.querySelector('#root > .espera') && /^(SCRIPT|LINK)$/.test((el && el.tagName) || '') && isAsset(el.src || el.href)) {
+              recover(el.src || el.href)
+            }
           },
           true,
         )
-        window.addEventListener('vite:preloadError', recover)
         window.addEventListener('load', function () {
           setTimeout(function () {
             try {
