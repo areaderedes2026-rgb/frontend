@@ -1,135 +1,93 @@
-import { useEffect, useState } from 'react'
-import { AdminPageShell } from '../../components/admin/AdminPageShell.jsx'
-import { createAdminCivicPoll, fetchAdminCivicPolls, updateAdminCivicPoll } from '../../services/civicService.js'
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Trash2 } from 'lucide-react'
+import { CivicAdminPage } from '../../components/admin/civic/CivicAdminPage.jsx'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx'
+import { useLoaded } from '../../hooks/useLoaded.js'
+import { pollsAdmin } from '../../services/civicService.js'
+import { shortDay, withArticle } from '../../utils/civicText.js'
+import { ROUTES } from '../../utils/constants.js'
+import { pollState, totalVotes, votesLabel } from '../../utils/pollEditorState.js'
 
-function emptyForm() {
-  const now = new Date()
-  const later = new Date(now.getTime() + 14 * 86400000)
-  return {
-    question: '',
-    opensAt: now.toISOString().slice(0, 16),
-    closesAt: later.toISOString().slice(0, 16),
-    isActive: true,
-    isFeatured: true,
-    resultsMode: 'after_vote',
-    options: [{ label: '' }, { label: '' }],
-  }
-}
+const day = (value) => withArticle(shortDay(value))
+
+const load = async () => ({ polls: await pollsAdmin.list() })
 
 export function AdminCivicPolls() {
-  const [polls, setPolls] = useState([])
-  const [form, setForm] = useState(emptyForm)
-  const [editing, setEditing] = useState('')
-  const [error, setError] = useState('')
+  const { state } = useLocation()
+  const { data, loading, error, reload, setData } = useLoaded(load)
+  const [toast, setToast] = useState(() => (state?.flash ? { variant: 'success', message: state.flash } : null))
+  const [target, setTarget] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const polls = data?.polls || []
 
-  async function load() {
+  async function confirmDelete() {
+    setDeleting(true)
     try {
-      setPolls(await fetchAdminCivicPolls())
+      await pollsAdmin.remove(target.id)
+      setData((prev) => ({ polls: prev.polls.filter((poll) => poll.id !== target.id) }))
+      setToast({ variant: 'success', message: 'Encuesta eliminada.' })
+      setTarget(null)
     } catch (e) {
-      setError(e.message)
+      setToast({ variant: 'error', message: e.message })
     }
+    setDeleting(false)
   }
 
-  useEffect(() => {
-    void load()
-  }, [])
-
-  function setOption(i, label) {
-    const options = [...form.options]
-    options[i] = { ...options[i], label }
-    setForm({ ...form, options })
-  }
-
-  async function onSubmit(e) {
-    e.preventDefault()
-    const payload = {
-      ...form,
-      opensAt: new Date(form.opensAt).toISOString(),
-      closesAt: new Date(form.closesAt).toISOString(),
-      options: form.options.filter((o) => o.label.trim()),
-    }
-    try {
-      if (editing) await updateAdminCivicPoll(editing, payload)
-      else await createAdminCivicPoll(payload)
-      setForm(emptyForm())
-      setEditing('')
-      await load()
-    } catch (err) {
-      setError(err.message)
-    }
-  }
+  const createLink = (
+    <Link to={ROUTES.adminCivicPollCreate} className="na-btn na-btn--ink">
+      Nueva encuesta
+    </Link>
+  )
 
   return (
-    <AdminPageShell title="Encuestas" subtitle="Crear, programar y ver resultados.">
-      {error ? <p className="mb-3 text-sm text-red-700">{error}</p> : null}
-      <form onSubmit={onSubmit} className="mb-6 space-y-3 rounded-2xl border bg-white p-4">
-        <input className="min-h-11 w-full rounded-xl border px-3" placeholder="Pregunta" value={form.question} onChange={(e) => setForm({ ...form, question: e.target.value })} required />
-        <div className="grid gap-3 min-[768px]:grid-cols-2">
-          <label className="text-sm">Apertura<input type="datetime-local" className="mt-1 min-h-11 w-full rounded-xl border px-3" value={form.opensAt} onChange={(e) => setForm({ ...form, opensAt: e.target.value })} /></label>
-          <label className="text-sm">Cierre<input type="datetime-local" className="mt-1 min-h-11 w-full rounded-xl border px-3" value={form.closesAt} onChange={(e) => setForm({ ...form, closesAt: e.target.value })} /></label>
-        </div>
-        {form.options.map((o, i) => (
-          <input key={i} className="min-h-11 w-full rounded-xl border px-3" placeholder={`Opción ${i + 1}`} value={o.label} onChange={(e) => setOption(i, e.target.value)} />
-        ))}
-        {form.options.length < 6 ? (
-          <button type="button" className="text-sm font-semibold text-sky-800" onClick={() => setForm({ ...form, options: [...form.options, { label: '' }] })}>
-            Agregar opción
-          </button>
-        ) : null}
-        <div className="flex flex-wrap gap-4 text-sm">
-          <label><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Activa</label>
-          <label><input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} /> Destacada en el inicio</label>
-          <select value={form.resultsMode} onChange={(e) => setForm({ ...form, resultsMode: e.target.value })} className="rounded-xl border px-2">
-            <option value="after_vote">Resultados después de votar</option>
-            <option value="on_close">Resultados al cerrar</option>
-            <option value="always">Siempre visibles</option>
-          </select>
-        </div>
-        <button type="submit" className="min-h-11 rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white">
-          {editing ? 'Guardar encuesta' : 'Crear encuesta'}
-        </button>
-      </form>
-      <ul className="space-y-3">
-        {polls.map((p) => {
-          const total = p.options.reduce((s, o) => s + (Number(o.votes) || 0), 0)
-          return (
-            <li key={p.id} className="rounded-2xl border bg-white p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-bold">{p.question}</p>
-                  <p className="text-sm text-slate-500">{total} votos</p>
+    <CivicAdminPage loading={loading} error={error} onRetry={reload} toast={toast} onToastEnd={setToast} action={createLink} siteHref={`${ROUTES.participa}#encuestas`}>
+      <ConfirmDialog
+        open={Boolean(target)}
+        onClose={() => setTarget(null)}
+        title="¿Eliminar esta encuesta?"
+        description={`Se borra «${target?.question}» con ${target ? votesLabel(totalVotes(target)) : ''}, y no se puede deshacer. Si solo querés que no se vea, podés ocultarla.`}
+        confirmLabel="Eliminar"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
+      {polls.length ? (
+        <ul className="na-card na-rows">
+          {polls.map((poll) => {
+            const [label, color] = pollState(poll)
+            return (
+              <li key={poll.id}>
+                <div className="na-row na-row--poll">
+                  <div className="na-grow">
+                    <p className="na-row__title">
+                      <Link to={ROUTES.adminCivicPollEdit(poll.id)} className="na-clamp">
+                        {poll.question}
+                      </Link>
+                    </p>
+                    <p className="na-row__meta">
+                      {poll.isActive ? <span className={`na-state ${color}`}>{label}</span> : <span className="na-state na-state--draft">Oculta</span>}
+                      {poll.isFeatured ? <span className="na-state na-state--featured">Destacada</span> : null}
+                      <span>{votesLabel(totalVotes(poll))}</span>
+                      <span>{label === 'Programada' ? `Abre ${day(poll.opensAt)}` : `${label === 'Cerrada' ? 'Cerró' : 'Cierra'} ${day(poll.closesAt)}`}</span>
+                    </p>
+                  </div>
+                  <div className="na-row-actions">
+                    <button type="button" className="na-icon" aria-label={`Eliminar: ${poll.question}`} title="Eliminar" onClick={() => setTarget(poll)}>
+                      <Trash2 size={18} aria-hidden />
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  className="text-sm font-semibold text-sky-800"
-                  onClick={() => {
-                    setEditing(p.id)
-                    setForm({
-                      question: p.question,
-                      opensAt: new Date(p.opensAt).toISOString().slice(0, 16),
-                      closesAt: new Date(p.closesAt).toISOString().slice(0, 16),
-                      isActive: p.isActive,
-                      isFeatured: p.isFeatured,
-                      resultsMode: p.resultsMode,
-                      options: p.options.map((o) => ({ label: o.label, votes: o.votes })),
-                    })
-                  }}
-                >
-                  Editar
-                </button>
-              </div>
-              <ul className="mt-3 space-y-1 text-sm">
-                {p.options.map((o) => (
-                  <li key={o.id} className="flex justify-between">
-                    <span>{o.label}</span>
-                    <span>{o.votes}</span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          )
-        })}
-      </ul>
-    </AdminPageShell>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <div className="na-card na-empty">
+          <h2>Todavía no hay encuestas</h2>
+          <p>La que esté abierta aparece en el inicio y en la página Participá.</p>
+          {createLink}
+        </div>
+      )}
+    </CivicAdminPage>
   )
 }

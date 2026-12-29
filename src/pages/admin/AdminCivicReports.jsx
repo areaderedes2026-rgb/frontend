@@ -1,203 +1,219 @@
-import { useEffect, useMemo, useState } from 'react'
-import 'leaflet/dist/leaflet.css'
-import { MapContainer, Marker, TileLayer } from 'react-leaflet'
-import { AdminPageShell } from '../../components/admin/AdminPageShell.jsx'
-import { MAP_TILES } from '../../data/mapCatalog.js'
-import { REPORT_STATUS_STEPS, statusColor, statusLabel } from '../../data/civicStatus.js'
-import { getMapPinIcon } from '../../components/map/mapPinIcons.js'
-import {
-  downloadCivicReportsCsv,
-  fetchAdminCivicReports,
-  patchAdminCivicReport,
-} from '../../services/civicService.js'
-import { buildWhatsAppUrl, openWhatsAppUrl } from '../../utils/whatsapp.js'
+import { useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Download, Trash2 } from 'lucide-react'
+import { SearchField } from '../../components/admin/SearchField.jsx'
+import { CivicAdminPage } from '../../components/admin/civic/CivicAdminPage.jsx'
+import { CategoryIcon } from '../../components/civic/CategoryIcon.jsx'
+import { ReportStatus } from '../../components/civic/ReportStatus.jsx'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx'
+import { REPORT_STATUSES } from '../../data/civicCatalog.js'
+import { foldText } from '../../data/neighborhoodsContent.js'
+import { useLoaded } from '../../hooks/useLoaded.js'
+import { reportsAdmin } from '../../services/civicService.js'
+import { fetchNeighborhoodsContent } from '../../services/neighborhoodsService.js'
+import { shortDay } from '../../utils/civicText.js'
+import { ROUTES } from '../../utils/constants.js'
+import { formatEventTime } from '../../utils/eventTime.js'
+import { getResponsiveMediaImage } from '../../utils/imageUrl.js'
+import '../../components/civic/participa.css'
 
-const ALL_STATUSES = [...REPORT_STATUS_STEPS.map((s) => s.id), 'dismissed']
+const PAGE = 40
+
+async function load() {
+  // Sin los nombres de los barrios la bandeja sirve igual.
+  const [reports, { neighborhoods }] = await Promise.all([reportsAdmin.list(), fetchNeighborhoodsContent().catch(() => ({ neighborhoods: [] }))])
+  return { reports, neighborhoods }
+}
 
 export function AdminCivicReports() {
-  const [reports, setReports] = useState([])
-  const [filters, setFilters] = useState({ status: '', categorySlug: '', neighborhoodId: '' })
-  const [view, setView] = useState('list')
-  const [selected, setSelected] = useState(null)
-  const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
+  const { state, search } = useLocation()
+  const [params, setParams] = useSearchParams()
+  const { data, loading, error, reload, setData } = useLoaded(load)
+  const [toast, setToast] = useState(() => (state?.flash ? { variant: 'success', message: state.flash } : null))
+  const [target, setTarget] = useState(null)
+  const [busy, setBusy] = useState('')
+  const [limit, setLimit] = useState(PAGE)
 
-  async function load() {
-    try {
-      setReports(await fetchAdminCivicReports(filters))
-    } catch (e) {
-      setError(e.message || 'No se pudieron cargar los reportes.')
-    }
+  const reports = data?.reports || []
+  const hoodName = (id) => data?.neighborhoods.find((hood) => hood.id === id)?.name || ''
+  const unique = (list) => [...new Map(list).entries()].sort((a, b) => a[1].localeCompare(b[1], 'es'))
+  const types = unique(reports.map((r) => [r.categorySlug, r.categoryName || r.categorySlug]))
+  const hoods = unique(reports.filter((r) => hoodName(r.neighborhoodId)).map((r) => [r.neighborhoodId, hoodName(r.neighborhoodId)]))
+
+  const query = params.get('q') || ''
+  const status = REPORT_STATUSES.some((s) => s.id === params.get('estado')) ? params.get('estado') : ''
+  const type = params.get('tipo') || ''
+  const hood = params.get('barrio') || ''
+  const setParam = (key, value) => {
+    setLimit(PAGE)
+    // Se parte de la barra de direcciones, que ya tiene el cambio anterior aunque falte dibujarlo.
+    const next = new URLSearchParams(window.location.search)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
   }
 
-  useEffect(() => {
-    void load()
-  }, [filters.status, filters.categorySlug, filters.neighborhoodId])
+  const terms = foldText(query).split(/\s+/).filter(Boolean)
+  const matching = reports.filter((r) => {
+    if (type && r.categorySlug !== type) return false
+    if (hood && r.neighborhoodId !== hood) return false
+    const text = foldText([r.code, r.categoryName, r.address, r.description, r.contactName, r.contactPhone, r.contactEmail, hoodName(r.neighborhoodId)].join(' '))
+    return terms.every((term) => text.includes(term))
+  })
+  const shown = status ? matching.filter((r) => r.status === status) : matching
 
-  const selectedFull = selected
-
-  async function savePatch(body) {
-    if (!selectedFull) return
-    setSaving(true)
+  async function download() {
+    setBusy('csv')
     try {
-      const data = await patchAdminCivicReport(selectedFull.id, body)
-      setSelected(data.report)
-      setReports((list) => list.map((r) => (r.id === data.report.id ? data.report : r)))
+      const href = URL.createObjectURL(await reportsAdmin.csv({ status, categorySlug: type, neighborhoodId: hood }))
+      const link = Object.assign(document.createElement('a'), { href, download: 'reportes.csv' })
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(href), 1000)
     } catch (e) {
-      setError(e.message)
-    } finally {
-      setSaving(false)
+      setToast({ variant: 'error', message: e.message })
     }
+    setBusy('')
   }
 
-  const center = useMemo(() => {
-    const r = reports[0]
-    return r ? [r.lat, r.lng] : [-26.2312, -65.2818]
-  }, [reports])
+  async function confirmDelete() {
+    setBusy('delete')
+    try {
+      await reportsAdmin.remove(target.id)
+      setData((prev) => ({ reports: prev.reports.filter((r) => r.id !== target.id) }))
+      setToast({ variant: 'success', message: 'Reporte eliminado.' })
+      setTarget(null)
+    } catch (e) {
+      setToast({ variant: 'error', message: e.message })
+    }
+    setBusy('')
+  }
 
   return (
-    <AdminPageShell title="Bandeja de reportes" subtitle="Pedidos de vecinos con foto y ubicación." maxWidthClass="max-w-6xl">
-      {error ? <p className="mb-3 text-sm text-red-700">{error}</p> : null}
-      <div className="mb-4 flex flex-wrap gap-2">
-        <select className="news-select-minimal min-h-11" value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}>
-          <option value="">Todos los estados</option>
-          {ALL_STATUSES.map((s) => (
-            <option key={s} value={s}>{statusLabel(s)}</option>
-          ))}
-        </select>
-        <button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={() => setView(view === 'list' ? 'map' : 'list')}>
-          {view === 'list' ? 'Ver mapa' : 'Ver lista'}
-        </button>
-        <button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={() => void downloadCivicReportsCsv(filters)}>
-          Exportar CSV
-        </button>
-      </div>
-
-      {view === 'map' ? (
-        <div className="h-[420px] overflow-hidden rounded-2xl">
-          <MapContainer center={center} zoom={13} className="h-full w-full">
-            <TileLayer url={MAP_TILES.url} attribution={MAP_TILES.attribution} />
-            {reports.map((r) => (
-              <Marker
-                key={r.id}
-                position={[r.lat, r.lng]}
-                icon={getMapPinIcon(statusColor(r.status), 'cone')}
-                eventHandlers={{ click: () => setSelected(r) }}
-              />
+    <CivicAdminPage
+      loading={loading}
+      error={error}
+      onRetry={reload}
+      toast={toast}
+      onToastEnd={setToast}
+      action={
+        reports.length ? (
+          <button type="button" className="na-btn" disabled={busy === 'csv'} title="Se abre con Excel" onClick={download}>
+            <Download size={17} aria-hidden /> {busy === 'csv' ? 'Descargando…' : 'Descargar planilla'}
+          </button>
+        ) : null
+      }
+    >
+      <ConfirmDialog
+        open={Boolean(target)}
+        onClose={() => setTarget(null)}
+        title="¿Eliminar este reporte?"
+        description={`Se borra ${target?.code} y quien lo envió ya no lo va a poder seguir. No se puede deshacer. Si no corresponde al municipio, conviene marcarlo como «No corresponde».`}
+        confirmLabel="Eliminar"
+        loading={busy === 'delete'}
+        onConfirm={confirmDelete}
+      />
+      {reports.length ? (
+        <div className="na-stack">
+          <div className="na-chips" role="group" aria-label="Estado">
+            <button type="button" aria-pressed={!status} onClick={() => setParam('estado', '')}>
+              Todos <small>{matching.length}</small>
+            </button>
+            {REPORT_STATUSES.map((s) => (
+              <button key={s.id} type="button" aria-pressed={status === s.id} onClick={() => setParam('estado', status === s.id ? '' : s.id)}>
+                {s.label} <small>{matching.filter((r) => r.status === s.id).length}</small>
+              </button>
             ))}
-          </MapContainer>
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-2xl border bg-white">
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-slate-500">
-                <th className="px-3 py-2">Código</th>
-                <th className="px-3 py-2">Estado</th>
-                <th className="px-3 py-2">Categoría</th>
-                <th className="px-3 py-2">Barrio</th>
-                <th className="px-3 py-2">Fecha</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reports.map((r) => (
-                <tr key={r.id} className="cursor-pointer border-b hover:bg-slate-50" onClick={() => setSelected(r)}>
-                  <td className="px-3 py-2 font-semibold">{r.code}</td>
-                  <td className="px-3 py-2">{statusLabel(r.status)}</td>
-                  <td className="px-3 py-2">{r.categoryName}</td>
-                  <td className="px-3 py-2">{r.neighborhoodId || '—'}</td>
-                  <td className="px-3 py-2">{r.createdAt ? new Date(r.createdAt).toLocaleString('es-AR') : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {selectedFull ? (
-        <div className="mt-6 grid gap-4 rounded-2xl border bg-white p-4 min-[900px]:grid-cols-2">
-          <div>
-            <h3 className="text-lg font-bold">{selectedFull.code}</h3>
-            <p className="text-sm text-slate-600">{selectedFull.address}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(selectedFull.photos || []).map((u) => (
-                <img key={u} src={u} alt="" className="h-24 w-24 rounded-xl object-cover" />
-              ))}
-            </div>
-            <p className="mt-3 text-sm">{selectedFull.description}</p>
-            {(selectedFull.contactName || selectedFull.contactPhone || selectedFull.contactEmail) ? (
-              <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
-                <p className="font-semibold">Contacto (solo panel)</p>
-                <p>{selectedFull.contactName}</p>
-                <p>{selectedFull.contactPhone}</p>
-                <p>{selectedFull.contactEmail}</p>
-                {selectedFull.contactPhone ? (
-                  <button
-                    type="button"
-                    className="mt-2 min-h-11 rounded-xl bg-emerald-50 px-3 font-semibold text-emerald-900"
-                    onClick={() => {
-                      const url = buildWhatsAppUrl(
-                        selectedFull.contactPhone,
-                        `Hola ${selectedFull.contactName || ''}, te escribimos de la Municipalidad de Trancas por tu reporte ${selectedFull.code}. Estado: ${statusLabel(selectedFull.status)}.`,
-                      )
-                      openWhatsAppUrl(url)
-                    }}
-                  >
-                    Avisar por WhatsApp
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
           </div>
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault()
-              const fd = new FormData(e.currentTarget)
-              void savePatch({
-                status: fd.get('status'),
-                assignedArea: fd.get('assignedArea'),
-                publicReply: fd.get('publicReply'),
-                internalNotes: fd.get('internalNotes'),
-                dismissedReason: fd.get('dismissedReason'),
-                resolutionPhoto: fd.get('resolutionPhoto'),
-              })
-            }}
-          >
-            <label className="block text-sm font-semibold">
-              Estado
-              <select name="status" defaultValue={selectedFull.status} className="mt-1 min-h-11 w-full rounded-xl border px-2">
-                {ALL_STATUSES.map((s) => (
-                  <option key={s} value={s}>{statusLabel(s)}</option>
+          <div className="na-filters na-filters--civic">
+            <label className="na-label">
+              Buscar
+              <SearchField value={query} placeholder="Número, dirección, texto o vecino" onChange={(value) => setParam('q', value)} />
+            </label>
+            <label className="na-label">
+              Tipo
+              <select className="na-input" value={type} onChange={(event) => setParam('tipo', event.target.value)}>
+                <option value="">Todos</option>
+                {types.map(([slug, name]) => (
+                  <option key={slug} value={slug}>
+                    {name}
+                  </option>
                 ))}
               </select>
             </label>
-            <label className="block text-sm font-semibold">
-              Área asignada
-              <input name="assignedArea" defaultValue={selectedFull.assignedArea} className="mt-1 min-h-11 w-full rounded-xl border px-3" />
+            <label className="na-label">
+              Barrio
+              <select className="na-input" value={hood} onChange={(event) => setParam('barrio', event.target.value)}>
+                <option value="">Todos</option>
+                {hoods.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
             </label>
-            <label className="block text-sm font-semibold">
-              Respuesta pública
-              <textarea name="publicReply" defaultValue={selectedFull.publicReply} rows={3} className="mt-1 w-full rounded-xl border px-3 py-2" />
-            </label>
-            <label className="block text-sm font-semibold">
-              Notas internas
-              <textarea name="internalNotes" defaultValue={selectedFull.internalNotes} rows={2} className="mt-1 w-full rounded-xl border px-3 py-2" />
-            </label>
-            <label className="block text-sm font-semibold">
-              Motivo (si no corresponde)
-              <input name="dismissedReason" defaultValue={selectedFull.dismissedReason} className="mt-1 min-h-11 w-full rounded-xl border px-3" />
-            </label>
-            <label className="block text-sm font-semibold">
-              Foto de resolución (URL)
-              <input name="resolutionPhoto" defaultValue={selectedFull.resolutionPhoto} className="mt-1 min-h-11 w-full rounded-xl border px-3" />
-            </label>
-            <button type="submit" disabled={saving} className="min-h-11 rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white">
-              {saving ? 'Guardando…' : 'Guardar cambios'}
-            </button>
-          </form>
+          </div>
+          <p className="na-count" role="status">
+            {shown.length} {shown.length === 1 ? 'reporte' : 'reportes'}, del más nuevo al más viejo.
+          </p>
+          {shown.length ? (
+            <ul className="na-card na-rows">
+              {shown.slice(0, limit).map((r) => (
+                <li key={r.id}>
+                  <div className="na-row na-row--civic">
+                    {r.photos[0] ? (
+                      <img className="na-thumb" src={getResponsiveMediaImage(r.photos[0], { widths: [240], fallbackWidth: 240 }).src} alt="" loading="lazy" />
+                    ) : (
+                      <span className="na-thumb na-ico">
+                        <CategoryIcon name={r.categoryIcon} className="h-6 w-6" />
+                      </span>
+                    )}
+                    <div className="na-grow">
+                      <p className="na-row__title">
+                        <Link to={ROUTES.adminCivicReport(r.id)} state={{ search }} className="na-clamp">
+                          {[r.categoryName || 'Reporte', r.address || r.description].filter(Boolean).join(' · ')}
+                        </Link>
+                      </p>
+                      <p className="na-row__meta">
+                        <ReportStatus status={r.status} />
+                        <span>{r.code}</span>
+                        <span>
+                          {shortDay(r.createdAt)}, {formatEventTime(r.createdAt)}
+                        </span>
+                        {hoodName(r.neighborhoodId) ? <span>{hoodName(r.neighborhoodId)}</span> : null}
+                        {r.contactPhone || r.contactEmail ? <span>Dejó contacto</span> : null}
+                      </p>
+                    </div>
+                    <div className="na-row-actions">
+                      <button type="button" className="na-icon" aria-label={`Eliminar ${r.code}`} title="Eliminar" onClick={() => setTarget(r)}>
+                        <Trash2 size={18} aria-hidden />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="na-card na-empty">
+              <h2>Nada coincide con esos filtros</h2>
+              <button type="button" className="na-btn" onClick={() => setParams({}, { replace: true })}>
+                Quitar los filtros
+              </button>
+            </div>
+          )}
+          {shown.length > limit ? (
+            <div className="na-more-btn">
+              <button type="button" className="na-btn" onClick={() => setLimit(limit + PAGE)}>
+                Ver más
+              </button>
+            </div>
+          ) : null}
         </div>
-      ) : null}
-    </AdminPageShell>
+      ) : (
+        <div className="na-card na-empty">
+          <h2>Todavía no llegó ningún reporte</h2>
+          <p>Cuando un vecino envíe uno desde el sitio, aparece acá.</p>
+        </div>
+      )}
+    </CivicAdminPage>
   )
 }

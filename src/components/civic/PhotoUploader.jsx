@@ -1,80 +1,83 @@
-import { useRef, useState } from 'react'
-import { compressImageFile } from '../../utils/compressImage.js'
+import { useEffect, useRef, useState } from 'react'
 import { uploadCivicPhoto } from '../../services/civicService.js'
+import { compressImageFile } from '../../utils/compressImage.js'
+import { NewsIcon } from '../news/NewsIcon.jsx'
 
-export function PhotoUploader({ value = [], onChange, errorId, invalid }) {
-  const inputRef = useRef(null)
-  const [progress, setProgress] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [localError, setLocalError] = useState('')
+const MAX = 3
 
-  async function addFiles(files) {
-    const incoming = [...files].slice(0, 3 - value.length)
-    if (!incoming.length) return
-    setBusy(true)
-    setLocalError('')
-    try {
-      const urls = [...value]
-      for (const file of incoming) {
-        const compact = await compressImageFile(file)
-        const url = await uploadCivicPhoto(compact, setProgress)
-        urls.push(url)
-        onChange?.(urls)
-      }
-    } catch (e) {
-      setLocalError(e.message || 'No se pudo adjuntar la foto.')
-    } finally {
-      setBusy(false)
+/** `onAdd(url)` y `onRemove(url)`: mientras sube, el resto del formulario se puede seguir completando. */
+export function PhotoUploader({ photos, onAdd, onRemove, onBusy, disabled }) {
+  const input = useRef(null)
+  const [progress, setProgress] = useState(null)
+  const [error, setError] = useState('')
+  const busy = progress != null
+
+  useEffect(() => {
+    onBusy(busy)
+  }, [busy, onBusy])
+
+  async function add(files) {
+    const chosen = files.slice(0, MAX - photos.length)
+    if (!chosen.length) return
+    setError(files.length > chosen.length ? `Se pueden adjuntar hasta ${MAX} fotos.` : '')
+    for (const file of chosen) {
       setProgress(0)
-      if (inputRef.current) inputRef.current.value = ''
+      try {
+        onAdd(await uploadCivicPhoto(await compressImageFile(file), setProgress))
+      } catch (e) {
+        setError(e.message)
+      }
     }
+    setProgress(null)
   }
 
   return (
     <div>
-      <p className="text-sm font-semibold text-city-ink">Fotos (hasta 3)</p>
-      <p className="mt-1 text-[13px] text-city-muted">Desde la cámara o la galería. Se comprimen en el celular y se quita el EXIF.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {value.map((url) => (
-          <div key={url} className="relative h-20 w-20 overflow-hidden rounded-2xl bg-slate-100">
-            <img src={url} alt="" className="h-full w-full object-cover" />
-            <button
-              type="button"
-              className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-xs text-white"
-              onClick={() => onChange?.(value.filter((u) => u !== url))}
-              aria-label="Quitar foto"
-            >
-              ×
+      <p className="cv-label">
+        Fotos <small>Opcional, hasta {MAX}</small>
+      </p>
+      <div className="cv-photos">
+        {photos.map((url, i) => (
+          <div key={url} className="cv-photo">
+            <img src={url} alt={`Foto ${i + 1} adjunta`} />
+            <button type="button" aria-label={`Quitar foto ${i + 1}`} disabled={disabled} onClick={() => onRemove(url)}>
+              <span>
+                <NewsIcon name="close" size={14} />
+              </span>
             </button>
           </div>
         ))}
-        {value.length < 3 ? (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="flex h-20 min-h-11 w-20 items-center justify-center rounded-2xl border border-dashed border-city-border text-sm font-semibold text-city-muted"
-          >
-            +
+        {photos.length < MAX ? (
+          <button type="button" className="cv-photo cv-photo--add" disabled={busy || disabled} onClick={() => input.current.click()}>
+            {busy ? (
+              <span role="status">
+                Subiendo<b>{progress}%</b>
+              </span>
+            ) : (
+              <>
+                <NewsIcon name="photo" size={24} />
+                <span>Agregar foto</span>
+              </>
+            )}
           </button>
         ) : null}
       </div>
       <input
-        ref={inputRef}
+        ref={input}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/*"
-        capture="environment"
+        accept="image/jpeg,image/png,image/webp"
         multiple
-        className="sr-only"
-        aria-invalid={invalid || undefined}
-        aria-describedby={errorId}
-        onChange={(e) => void addFiles(e.target.files || [])}
+        hidden
+        onChange={(event) => {
+          add([...event.target.files])
+          event.target.value = ''
+        }}
       />
-      {busy ? (
-        <p className="mt-2 text-[13px] text-city-muted" aria-live="polite">
-          Subiendo foto… {progress}%
+      {error ? (
+        <p className="cv-error" role="alert">
+          {error}
         </p>
       ) : null}
-      {localError ? <p className="mt-2 text-sm text-red-700">{localError}</p> : null}
     </div>
   )
 }

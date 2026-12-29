@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ExternalLink, Eye, EyeOff, Trash2 } from 'lucide-react'
+import { SearchField } from '../../components/admin/SearchField.jsx'
 import { SortableList } from '../../components/admin/news/SortableList.jsx'
 import { TourismAdminPage } from '../../components/admin/tourism/TourismAdminPage.jsx'
 import { TourismMedia } from '../../components/tourism/TourismMedia.jsx'
@@ -176,7 +177,7 @@ function RecordList({ kind }) {
           <div className="na-filters na-filters--tour">
             <label className="na-label">
               Buscar
-              <input type="search" className="na-input" value={query} placeholder="Nombre, tipo o dirección" onChange={(event) => setParam('q', event.target.value)} />
+              <SearchField value={query} placeholder="Nombre, tipo o dirección" onChange={(value) => setParam('q', value)} />
             </label>
             <label className="na-label">
               Tipo

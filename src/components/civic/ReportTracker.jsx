@@ -1,81 +1,138 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useReport } from '../../hooks/useCivic.js'
 import { fetchCivicReport } from '../../services/civicService.js'
-import { statusLabel } from '../../data/civicStatus.js'
-import { StatusStepper } from './StatusStepper.jsx'
+import { forgetMyReport, listMyReports } from '../../utils/civicStorage.js'
+import { shortDay } from '../../utils/civicText.js'
+import { NewsCoverMedia } from '../news/NewsCoverMedia.jsx'
+import { NewsIcon } from '../news/NewsIcon.jsx'
+import { ReportSearch } from './ReportSearch.jsx'
+import { ReportStatus } from './ReportStatus.jsx'
 
-function formatDate(value) {
-  if (!value) return ''
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return ''
-  return new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' }).format(d)
+const MAX_MINE = 6
+
+/** Lo que contestó el municipio, de lo más nuevo a lo más viejo. */
+function answersOf(report) {
+  const told = (report.history || []).filter((step) => step.message).reverse()
+  if (told.length) return told
+  const message = report.status === 'dismissed' ? report.dismissedReason : report.publicReply
+  return message ? [{ message, at: report.updatedAt }] : []
 }
 
-export function ReportTracker({ initialCode = '', compact = false }) {
-  const [code, setCode] = useState(initialCode)
-  const [report, setReport] = useState(null)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+function Found({ report }) {
+  const answers = answersOf(report)
+  return (
+    <article className="cv-found">
+      <div className="cv-found__h">
+        <h3>{report.categoryName || 'Reporte'}</h3>
+        <ReportStatus status={report.status} />
+      </div>
+      <p className="nt-meta">
+        <span>{report.code}</span>
+        <i className="nt-dot" />
+        <span>Recibido {shortDay(report.createdAt)}</span>
+        {report.neighborhoodName ? (
+          <>
+            <i className="nt-dot" />
+            <span>{report.neighborhoodName}</span>
+          </>
+        ) : null}
+      </p>
+      {answers.length ? (
+        <ul className="cv-answers">
+          {answers.map((answer, i) => (
+            <li key={i}>
+              <p>{answer.message}</p>
+              <small>Municipalidad de Trancas · {shortDay(answer.at)}</small>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="cv-found__none">Todavía no hay novedades. Volvé a mirar en unos días.</p>
+      )}
+      {report.resolutionPhoto && report.status === 'resolved' ? (
+        <figure className="cv-found__photo">
+          <div>
+            <NewsCoverMedia imageUrl={report.resolutionPhoto} className="nt-fill" sizes="(min-width: 1024px) 560px, 92vw" />
+          </div>
+          <figcaption>Así quedó</figcaption>
+        </figure>
+      ) : null}
+    </article>
+  )
+}
 
-  async function onSearch(e) {
-    e?.preventDefault()
-    const value = String(code || '').trim().toUpperCase()
-    if (!/^R-\d{4}-\d{5}$/i.test(value)) {
-      setError('Ingresá el número con el formato R-2026-00000.')
-      setReport(null)
-      return
+/** Los reportes enviados desde este dispositivo, con su estado. */
+function MyReports({ mine, code, onSearch, onForget }) {
+  const [status, setStatus] = useState({})
+  const codes = mine.map((item) => item.code).join()
+
+  useEffect(() => {
+    let cancelled = false
+    for (const one of codes.split(',')) {
+      fetchCivicReport(one)
+        .then((report) => !cancelled && report && setStatus((prev) => ({ ...prev, [one]: report.status })))
+        .catch(() => {})
     }
-    setBusy(true)
-    setError('')
-    try {
-      const data = await fetchCivicReport(value)
-      setReport(data)
-    } catch (err) {
-      setReport(null)
-      setError(err.message || 'No encontramos ese reporte.')
-    } finally {
-      setBusy(false)
+    return () => {
+      cancelled = true
     }
+  }, [codes])
+
+  return (
+    <div className="cv-mine">
+      <h3>Mis reportes</h3>
+      <ul>
+        {mine.map((item) => (
+          <li key={item.code} data-on={item.code === code || undefined}>
+            <button type="button" className="cv-mine__go" onClick={() => onSearch(item.code)}>
+              <span>
+                <b>{item.categoryName || 'Reporte'}</b>
+                <small>{item.code}</small>
+              </span>
+              {status[item.code] ? <ReportStatus status={status[item.code]} /> : null}
+            </button>
+            <button type="button" className="cv-mine__x" aria-label={`Quitar ${item.code} de esta lista`} onClick={() => onForget(item.code)}>
+              <NewsIcon name="close" size={14} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="cv-hint">La lista se guarda solo en este dispositivo.</p>
+    </div>
+  )
+}
+
+export function ReportTracker({ code = '', onSearch }) {
+  const { status, report, retry } = useReport(code)
+  const [mine, setMine] = useState(() => listMyReports().slice(0, MAX_MINE))
+
+  function forget(gone) {
+    forgetMyReport(gone)
+    setMine(listMyReports().slice(0, MAX_MINE))
   }
 
   return (
-    <div>
-      <form onSubmit={onSearch} className={`flex gap-2 ${compact ? 'flex-col min-[480px]:flex-row' : 'flex-col min-[520px]:flex-row'}`}>
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Número de reporte</span>
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="N.º de reporte"
-            className="min-h-11 w-full rounded-full border border-city-border bg-white px-4 text-base"
-            autoComplete="off"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={busy}
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-city-ink px-5 text-sm font-semibold text-white disabled:opacity-60"
-        >
-          {busy ? 'Buscando…' : 'Seguí tu reporte'}
-        </button>
-      </form>
-      {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
-      {report ? (
-        <div className="mt-4 rounded-2xl bg-white p-4">
-          <p className="text-sm font-bold text-city-ink">
-            {report.code} · {report.categoryName || report.categorySlug}
-          </p>
-          <p className="mt-1 text-[13px] text-city-muted">
-            {statusLabel(report.status)} · Actualizado {formatDate(report.updatedAt)}
-          </p>
-          <div className="mt-3">
-            <StatusStepper status={report.status} dismissedReason={report.dismissedReason} />
+    <div className="cv-track">
+      <ReportSearch code={code} onSearch={(next) => (next === code ? retry() : onSearch(next))} />
+      <div role="status">
+        {status === 'loading' ? (
+          <div className="cv-found" aria-label="Buscando el reporte">
+            <span className="nt-sk nt-sk--line" style={{ width: '60%', height: 22 }} />
+            <span className="nt-sk nt-sk--line" style={{ width: '85%' }} />
           </div>
-          {report.publicReply ? <p className="mt-3 text-sm text-city-ink">{report.publicReply}</p> : null}
-          {report.resolutionPhoto ? (
-            <img src={report.resolutionPhoto} alt="Foto de resolución" className="mt-3 max-h-48 rounded-2xl object-cover" />
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+        {status === 'ready' ? <Found report={report} /> : null}
+        {status === 'missing' ? <p className="cv-msg">No encontramos el reporte {code}. Revisá que el número esté bien escrito.</p> : null}
+        {status === 'error' ? (
+          <div className="cv-msg">
+            <p>No pudimos buscar el reporte. Revisá tu conexión.</p>
+            <button type="button" className="nt-btn nt-btn--ink" onClick={retry}>
+              Reintentar
+            </button>
+          </div>
+        ) : null}
+      </div>
+      {mine.length ? <MyReports mine={mine} code={code} onSearch={onSearch} onForget={forget} /> : null}
     </div>
   )
 }

@@ -13,6 +13,17 @@ function Recenter({ lat, lng }) {
   return null
 }
 
+/** El recuadro puede cambiar de tamaño al abrirse una ventana: sin esto el mapa queda a medio dibujar. */
+function FitBox() {
+  const map = useMap()
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }))
+    observer.observe(map.getContainer())
+    return () => observer.disconnect()
+  }, [map])
+  return null
+}
+
 function ClickCapture({ onPick }) {
   useMapEvents({
     click(e) {
@@ -45,6 +56,7 @@ export function MiniMap({
         attributionControl
       >
         <TileLayer url={MAP_TILES.url} attribution={MAP_TILES.attribution} maxZoom={MAP_TILES.maxZoom} />
+        <FitBox />
         <Recenter lat={lat} lng={lng} />
         {onPick ? <ClickCapture onPick={onPick} /> : null}
         {marked ? (

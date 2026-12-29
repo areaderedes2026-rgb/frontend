@@ -1,0 +1,123 @@
+/* Panel de Participación: lo que suma a newsAdmin.css. */
+.na-row--civic {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+}
+.na-row--poll {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.na :is(.na-row--civic, .na-row--poll) .na-row-actions {
+  display: flex;
+}
+.na-row--civic .na-thumb {
+  width: 64px;
+  height: 64px;
+}
+.na-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-city-sun-soft);
+  color: #7a5000;
+}
+.na-thumb.na-ico {
+  border-radius: 16px;
+}
+.na-filters--civic {
+  grid-template-columns: minmax(0, 1fr) 220px 220px;
+}
+.na-count {
+  color: var(--color-city-muted);
+  font-size: 14px;
+}
+.na-facts {
+  display: grid;
+  gap: 12px;
+}
+.na-facts dt {
+  color: var(--color-city-muted);
+  font-size: 13.5px;
+}
+.na-facts dd {
+  overflow-wrap: anywhere;
+}
+.na-quote {
+  font-size: 17px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.na-shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.na-shots button {
+  width: 132px;
+  height: 100px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-city-bg);
+  cursor: zoom-in;
+}
+.na-shots img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.na-log li {
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.na-log li + li {
+  border-top: 1px solid var(--color-city-border);
+}
+.na-log b,
+.na-log small {
+  display: block;
+}
+.na-sort__item .na-input {
+  flex: 1;
+}
+.na-votes {
+  flex: none;
+  min-width: 60px;
+  text-align: right;
+}
+@media (max-width: 1100px) {
+  .na-filters--civic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .na .na-filters--civic > * {
+    grid-column: auto;
+  }
+  .na .na-filters--civic > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .na-row--civic {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .na-row--civic .na-thumb {
+    width: 56px;
+    height: 56px;
+  }
+  /* La fecha con hora no entra en media columna. */
+  .na .na-two--dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.na-btn--mail {
+  max-width: 100%;
+  overflow: hidden;
+}
+.na-btn--mail span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.na-label > .na-hint {
+  font-weight: 400;
+}

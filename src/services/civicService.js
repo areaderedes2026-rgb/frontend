@@ -1,324 +1,140 @@
-import { DEFAULT_REPORT_CATEGORIES } from '../data/reportCategories.js'
-import { getApiBase, isApiConfigured } from '../utils/apiConfig.js'
-import {
-  findFallbackReport,
-  getPollVote,
-  listFallbackReports,
-  nextFallbackCode,
-  saveFallbackReport,
-  saveMyReport,
-  setPollVote,
-} from '../utils/civicStorage.js'
-import { jsonAuthHeaders, notifyUnauthorizedIfNeeded } from '../utils/authStorage.js'
+import { getApiBase } from '../utils/apiConfig.js'
+import { getAuthHeaders, jsonAuthHeaders, notifyUnauthorizedIfNeeded } from '../utils/authStorage.js'
+import { voterId } from '../utils/civicStorage.js'
+import { errorFromApiResponse } from '../utils/concurrencyConflict.js'
 
-function api() {
-  return getApiBase()
-}
+const SEND_TIMEOUT_MS = 25_000
+const url = (path) => `${getApiBase()}/api/civic${path}`
+const list = (value) => (Array.isArray(value) ? value : [])
 
-async function readError(res) {
+/* Sitio */
+
+/** Con lo que se envía desde el sitio, un error siempre explica qué hacer. */
+async function publicRequest(path, fallback, body) {
+  let res
+  try {
+    res = await fetch(url(path), {
+      signal: AbortSignal.timeout?.(SEND_TIMEOUT_MS),
+      ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+    })
+  } catch {
+    throw Object.assign(new Error(`${fallback} Revisá tu conexión y volvé a intentar.`), { status: 0 })
+  }
   const data = await res.json().catch(() => ({}))
-  return typeof data.error === 'string' ? data.error : 'No se pudo completar la solicitud.'
+  if (res.ok) return data
+  const message = res.status < 500 && typeof data.error === 'string' ? data.error : `${fallback} Volvé a intentar en un momento.`
+  throw Object.assign(new Error(message), { status: res.status, data })
 }
 
 export async function fetchCivicHome() {
-  if (!isApiConfigured()) {
-    return {
-      categories: DEFAULT_REPORT_CATEGORIES.slice(0, 4),
-      allCategories: DEFAULT_REPORT_CATEGORIES,
-      poll: null,
-      stats: null,
-      mailConfigured: false,
-      turnstileSiteKey: '',
-    }
-  }
-  try {
-    const res = await fetch(`${api()}/api/civic/home`)
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(data.error || 'error')
-    return {
-      categories: Array.isArray(data.categories) ? data.categories : DEFAULT_REPORT_CATEGORIES.slice(0, 4),
-      allCategories: Array.isArray(data.allCategories) ? data.allCategories : DEFAULT_REPORT_CATEGORIES,
-      poll: data.poll || null,
-      stats: data.stats || null,
-      mailConfigured: Boolean(data.mailConfigured),
-      turnstileSiteKey: data.turnstileSiteKey || '',
-    }
-  } catch {
-    return {
-      categories: DEFAULT_REPORT_CATEGORIES.slice(0, 4),
-      allCategories: DEFAULT_REPORT_CATEGORIES,
-      poll: null,
-      stats: null,
-      mailConfigured: false,
-      turnstileSiteKey: '',
-    }
+  const data = await publicRequest(`/home?voter=${voterId()}`, 'No pudimos cargar los reportes.')
+  return {
+    categories: list(data.allCategories),
+    poll: data.poll || null,
+    stats: data.stats || null,
+    mailConfigured: Boolean(data.mailConfigured),
   }
 }
 
 export async function fetchCivicPolls() {
-  if (!isApiConfigured()) return { live: [], closed: [] }
-  try {
-    const res = await fetch(`${api()}/api/civic/polls`)
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error()
-    return {
-      live: Array.isArray(data.live) ? data.live : [],
-      closed: Array.isArray(data.closed) ? data.closed : [],
-    }
-  } catch {
-    return { live: [], closed: [] }
-  }
+  const data = await publicRequest(`/polls?voter=${voterId()}`, 'No pudimos cargar las encuestas.')
+  return { live: list(data.live), closed: list(data.closed) }
 }
 
+/** `null` si ese número no existe. */
 export async function fetchCivicReport(code) {
-  const local = findFallbackReport(code)
-  if (!isApiConfigured()) {
-    if (local) return local
-    throw new Error('No encontramos ese número de reporte.')
-  }
   try {
-    const ac = new AbortController()
-    const timer = window.setTimeout(() => ac.abort(), 6000)
-    const res = await fetch(`${api()}/api/civic/reports/${encodeURIComponent(String(code).trim().toUpperCase())}`, {
-      signal: ac.signal,
-    })
-    window.clearTimeout(timer)
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      if (local) return local
-      throw new Error(typeof data.error === 'string' ? data.error : 'No encontramos ese número de reporte.')
-    }
-    return data.report
-  } catch (err) {
-    if (local) return local
-    throw err instanceof Error ? err : new Error('No encontramos ese número de reporte.')
+    return (await publicRequest(`/reports/${encodeURIComponent(code)}`, 'No pudimos buscar el reporte.')).report || null
+  } catch (error) {
+    if (error.status === 404 || error.status === 422) return null
+    throw error
   }
 }
 
-export async function uploadCivicPhoto(file, onProgress) {
-  if (!isApiConfigured()) {
-    onProgress?.(100)
-    return URL.createObjectURL(file)
+/** Si se repite el mismo `clientToken`, el servidor devuelve el reporte que ya creó. */
+export const submitCivicReport = async (report) => (await publicRequest('/reports', 'No pudimos enviar el reporte.', report)).code
+
+/** Devuelve la encuesta con el voto contado, también si ya se había votado. */
+export async function voteCivicPoll(pollId, optionId) {
+  try {
+    return (await publicRequest(`/polls/${pollId}/vote`, 'No pudimos registrar tu voto.', { optionId, voter: voterId() })).poll
+  } catch (error) {
+    if (error.status === 409 && error.data?.poll) return error.data.poll
+    throw error
   }
+}
+
+export function uploadCivicPhoto(file, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', `${api()}/api/civic/photos`)
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100))
+    xhr.open('POST', url('/photos'))
+    xhr.timeout = 90_000
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
     }
     xhr.onload = () => {
+      let data = {}
       try {
-        const data = JSON.parse(xhr.responseText || '{}')
-        if (xhr.status >= 200 && xhr.status < 300 && data.url) {
-          resolve(data.url)
-          return
-        }
-        reject(new Error(data.error || 'No se pudo subir la foto.'))
+        data = JSON.parse(xhr.responseText)
       } catch {
-        reject(new Error('No se pudo subir la foto.'))
+        // Sin respuesta legible: vale el mensaje general.
       }
+      if (xhr.status < 300 && data.url) resolve(data.url)
+      else reject(new Error((xhr.status < 500 && data.error) || 'No pudimos subir la foto. Volvé a intentar.'))
     }
-    xhr.onerror = () => reject(new Error('Sin conexión. Revisá tu red e intentá de nuevo.'))
+    xhr.onerror = () => reject(new Error('No pudimos subir la foto. Revisá tu conexión.'))
+    xhr.ontimeout = xhr.onerror
     const form = new FormData()
     form.append('file', file)
     xhr.send(form)
   })
 }
 
-export async function submitCivicReport(payload) {
-  const persistLocal = (code) => {
-    saveMyReport({ code, categoryName: payload.categoryName })
-    saveFallbackReport({
-      code,
-      categorySlug: payload.categorySlug,
-      categoryName: payload.categoryName,
-      status: 'received',
-      address: payload.address,
-      neighborhoodId: payload.neighborhoodId,
-      publicReply: '',
-      resolutionPhoto: '',
-      dismissedReason: '',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    })
-  }
+/* Panel */
 
-  if (!isApiConfigured() || !navigator.onLine) {
-    const code = nextFallbackCode()
-    persistLocal(code)
-    return { code, offline: !navigator.onLine }
-  }
-
-  try {
-    const ac = new AbortController()
-    const timer = window.setTimeout(() => ac.abort(), 8000)
-    let res
-    try {
-      res = await fetch(`${api()}/api/civic/reports`, {
-      method: 'POST',
-      signal: ac.signal,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        categorySlug: payload.categorySlug,
-        lat: payload.lat,
-        lng: payload.lng,
-        address: payload.address,
-        neighborhoodId: payload.neighborhoodId,
-        description: payload.description,
-        photos: payload.photos,
-        contactName: payload.contactName,
-        contactPhone: payload.contactPhone,
-        contactEmail: payload.contactEmail,
-        consent: true,
-        companyWebsite: payload.companyWebsite || '',
-        turnstileToken: payload.turnstileToken || '',
-      }),
-    })
-    } finally {
-      window.clearTimeout(timer)
-    }
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      if (res.status >= 500 || !navigator.onLine) {
-        const code = nextFallbackCode()
-        persistLocal(code)
-        return { code, offline: true }
-      }
-      throw new Error(data.error || 'No se pudo enviar el reporte.')
-    }
-    persistLocal(data.code)
-    return { code: data.code }
-  } catch (err) {
-    if (err?.name === 'AbortError' || err instanceof TypeError || !navigator.onLine) {
-      const code = nextFallbackCode()
-      persistLocal(code)
-      return { code, offline: true }
-    }
-    throw err
-  }
-}
-
-export async function voteCivicPoll(pollId, optionId) {
-  setPollVote(pollId, optionId)
-  if (!isApiConfigured()) {
-    return { votedLocal: true }
-  }
-  const res = await fetch(`${api()}/api/civic/polls/${encodeURIComponent(pollId)}/vote`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ optionId, companyWebsite: '' }),
-  })
-  const data = await res.json().catch(() => ({}))
-  if (res.status === 409) {
-    return { poll: data.poll, already: true }
-  }
-  if (!res.ok) throw new Error(data.error || 'No se pudo registrar el voto.')
-  return { poll: data.poll }
-}
-
-export { getPollVote }
-
-export async function fetchAdminCivicReports(params = {}) {
-  const qs = new URLSearchParams()
-  Object.entries(params).forEach(([k, v]) => {
-    if (v) qs.set(k, v)
-  })
-  const res = await fetch(`${api()}/api/civic/admin/reports?${qs}`, { headers: jsonAuthHeaders() })
-  notifyUnauthorizedIfNeeded(res)
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : 'No se pudieron cargar los reportes.')
-  return Array.isArray(data.reports) ? data.reports : []
-}
-
-export async function downloadCivicReportsCsv(params = {}) {
-  const qs = new URLSearchParams({ format: 'csv', ...params })
-  const res = await fetch(`${api()}/api/civic/admin/reports?${qs}`, { headers: jsonAuthHeaders() })
-  notifyUnauthorizedIfNeeded(res)
-  if (!res.ok) throw new Error('No se pudo exportar.')
-  const blob = await res.blob()
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'reportes-ciudadanos.csv'
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-export async function patchAdminCivicReport(id, body) {
-  const res = await fetch(`${api()}/api/civic/admin/reports/${id}`, {
-    method: 'PATCH',
-    headers: jsonAuthHeaders(),
-    body: JSON.stringify(body),
+async function adminRequest(path, fallback, { method = 'GET', body } = {}) {
+  const res = await fetch(url(`/admin${path}`), {
+    method,
+    headers: body ? jsonAuthHeaders() : getAuthHeaders(),
+    ...(body ? { body: JSON.stringify(body) } : {}),
   })
   notifyUnauthorizedIfNeeded(res)
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || 'No se pudo actualizar.')
-  return data
+  if (!res.ok) throw await errorFromApiResponse(res, fallback)
+  return res
 }
 
-export async function fetchAdminCivicCategories() {
-  const res = await fetch(`${api()}/api/civic/admin/categories`, { headers: jsonAuthHeaders() })
-  notifyUnauthorizedIfNeeded(res)
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || 'error')
-  return data.categories || []
+const adminJson = async (...args) => (await adminRequest(...args)).json()
+const SAVE_ERROR = 'No se pudo guardar.'
+const LOAD_ERROR = 'No se pudo cargar la lista.'
+const DELETE_ERROR = 'No se pudo eliminar.'
+
+export const reportsAdmin = {
+  list: async () => list((await adminJson('/reports', LOAD_ERROR)).reports),
+  get: async (id) => (await adminJson(`/reports/${id}`, 'No se pudo cargar el reporte.')).report,
+  /** Devuelve `{ report, mail }`: 'sent', 'failed' o 'none'. */
+  update: (id, body) => adminJson(`/reports/${id}`, SAVE_ERROR, { method: 'PATCH', body }),
+  remove: (id) => adminJson(`/reports/${id}`, DELETE_ERROR, { method: 'DELETE' }),
+  csv: async (filters) => {
+    const params = new URLSearchParams(Object.entries({ ...filters, format: 'csv' }).filter(([, value]) => value))
+    return (await adminRequest(`/reports?${params}`, 'No se pudo descargar.')).blob()
+  },
+  newCount: async () => {
+    const data = await adminJson('/new-count', LOAD_ERROR)
+    return { count: Number(data.count) || 0, mailConfigured: Boolean(data.mailConfigured) }
+  },
 }
 
-export async function saveAdminCivicCategory(body) {
-  const res = await fetch(`${api()}/api/civic/admin/categories`, {
-    method: 'PUT',
-    headers: jsonAuthHeaders(),
-    body: JSON.stringify(body),
-  })
-  notifyUnauthorizedIfNeeded(res)
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || 'error')
-  return data.category
+export const categoriesAdmin = {
+  list: async () => list((await adminJson('/categories', LOAD_ERROR)).categories),
+  create: async (body) => (await adminJson('/categories', SAVE_ERROR, { method: 'POST', body })).category,
+  update: async (slug, body) => (await adminJson(`/categories/${encodeURIComponent(slug)}`, SAVE_ERROR, { method: 'PUT', body })).category,
+  sort: async (ids) => list((await adminJson('/categories/order', SAVE_ERROR, { method: 'PUT', body: { ids } })).categories),
+  remove: (slug) => adminJson(`/categories/${encodeURIComponent(slug)}`, DELETE_ERROR, { method: 'DELETE' }),
 }
 
-export async function fetchAdminCivicPolls() {
-  const res = await fetch(`${api()}/api/civic/admin/polls`, { headers: jsonAuthHeaders() })
-  notifyUnauthorizedIfNeeded(res)
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || 'error')
-  return data.polls || []
-}
-
-export async function createAdminCivicPoll(body) {
-  const res = await fetch(`${api()}/api/civic/admin/polls`, {
-    method: 'POST',
-    headers: jsonAuthHeaders(),
-    body: JSON.stringify(body),
-  })
-  notifyUnauthorizedIfNeeded(res)
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || 'error')
-  return data.poll
-}
-
-export async function updateAdminCivicPoll(id, body) {
-  const res = await fetch(`${api()}/api/civic/admin/polls/${id}`, {
-    method: 'PUT',
-    headers: jsonAuthHeaders(),
-    body: JSON.stringify(body),
-  })
-  notifyUnauthorizedIfNeeded(res)
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || 'error')
-  return data.poll
-}
-
-export async function fetchCivicNewCount() {
-  if (!isApiConfigured()) return 0
-  try {
-    const res = await fetch(`${api()}/api/civic/admin/new-count`, { headers: jsonAuthHeaders() })
-    const data = await res.json().catch(() => ({}))
-    return Number(data.count) || 0
-  } catch {
-    return 0
-  }
-}
-
-export function listLocalFallbackReports() {
-  return listFallbackReports()
+export const pollsAdmin = {
+  list: async () => list((await adminJson('/polls', LOAD_ERROR)).polls),
+  create: async (body) => (await adminJson('/polls', SAVE_ERROR, { method: 'POST', body })).poll,
+  update: async (id, body) => (await adminJson(`/polls/${id}`, SAVE_ERROR, { method: 'PUT', body })).poll,
+  remove: (id) => adminJson(`/polls/${id}`, DELETE_ERROR, { method: 'DELETE' }),
 }

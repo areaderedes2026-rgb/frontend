@@ -1,274 +1,299 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { useFocusTrap } from '../../hooks/useFocusTrap.js'
-import { useNeighborhood } from '../../context/NeighborhoodContext.jsx'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useModalDialog } from '../../hooks/useModalDialog.js'
 import { submitCivicReport } from '../../services/civicService.js'
-import { CategoryPicker } from './CategoryPicker.jsx'
-import { LocationPicker } from './LocationPicker.jsx'
+import { randomToken, readDraft, saveMyReport, writeDraft } from '../../utils/civicStorage.js'
+import { NewsIcon } from '../news/NewsIcon.jsx'
 import { PhotoUploader } from './PhotoUploader.jsx'
+import { ReportPlace } from './ReportPlace.jsx'
+import { ReportTypes } from './ReportTypes.jsx'
 
-const STEPS = ['Qué', 'Dónde', 'Detalle']
-const CENTER = { lat: -26.2312, lng: -65.2818 }
+const STEPS = ['¿Qué pasa?', '¿Dónde es?', 'Contanos más']
+const LAST = STEPS.length - 1
 
-export function ReportWizard({
-  open,
-  onClose,
-  categories = [],
-  initialCategory = '',
-  onTrack,
-}) {
-  const titleId = useId()
-  const panelRef = useRef(null)
-  useFocusTrap(open, panelRef)
-  const { neighborhoods, selected } = useNeighborhood()
-  const [step, setStep] = useState(0)
-  const [dir, setDir] = useState(1)
-  const [form, setForm] = useState({
-    categorySlug: initialCategory,
-    lat: CENTER.lat,
-    lng: CENTER.lng,
-    address: '',
-    neighborhoodId: '',
-    photos: [],
-    description: '',
-    contactName: '',
-    contactPhone: '',
-    contactEmail: '',
-    consent: false,
-    companyWebsite: '',
+const newForm = () => ({
+  // Si se corta la conexión y se reintenta, el servidor sabe que es el mismo reporte.
+  clientToken: randomToken(),
+  categorySlug: '',
+  lat: null,
+  lng: null,
+  address: '',
+  neighborhoodId: '',
+  photos: [],
+  description: '',
+  contactName: '',
+  contactPhone: '',
+  contactEmail: '',
+  consent: false,
+  companyWebsite: '',
+})
+
+const isEmail = (value) => /^\S+@\S+\.\S+$/.test(value.trim())
+const isPhone = (value) => !/[^\d\s()+\-./]/.test(value) && value.replace(/\D/g, '').length >= 6
+
+/** Lo que falta en cada paso, por campo. */
+function problems(step, form) {
+  if (step === 0) return form.categorySlug ? {} : { type: 'Elegí qué querés reportar.' }
+  if (step === 1) return form.lat == null ? { place: 'Falta marcar el lugar en el mapa.' } : {}
+  return {
+    ...(form.contactPhone.trim() && !isPhone(form.contactPhone) ? { phone: 'Escribí solo el número.' } : {}),
+    ...(form.contactEmail.trim() && !isEmail(form.contactEmail) ? { email: 'Revisá el correo.' } : {}),
+    ...(form.consent ? {} : { consent: 'Para enviarlo necesitamos tu permiso.' }),
+  }
+}
+
+function FieldError({ id, children }) {
+  return children ? (
+    <span id={id} className="cv-error" role="alert">
+      {children}
+    </span>
+  ) : null
+}
+
+function Details({ form, patch, errors, sending, mailConfigured, onBusy }) {
+  const id = useId()
+  const addPhoto = (url) => patch((prev) => ({ photos: [...prev.photos, url] }))
+  const removePhoto = (url) => patch((prev) => ({ photos: prev.photos.filter((photo) => photo !== url) }))
+  const field = (key, error) => ({
+    value: form[key],
+    disabled: sending,
+    'aria-invalid': Boolean(error) || undefined,
+    'aria-describedby': error ? `${id}-${key}` : undefined,
+    onChange: (event) => patch({ [key]: event.target.value }),
   })
-  const [errors, setErrors] = useState({})
-  const [busy, setBusy] = useState(false)
-  const [progress, setProgress] = useState('')
-  const [done, setDone] = useState(null)
-  const [offlineNote, setOfflineNote] = useState('')
-
-  useEffect(() => {
-    if (!open) return
-    setStep(0)
-    setDone(null)
-    setErrors({})
-    setForm((f) => ({ ...f, categorySlug: initialCategory || f.categorySlug }))
-  }, [open, initialCategory])
-
-  useEffect(() => {
-    if (!open) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    function onKey(e) {
-      if (e.key === 'Escape') onClose?.()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = prev
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, onClose])
-
-  const cat = useMemo(
-    () => categories.find((c) => c.slug === form.categorySlug),
-    [categories, form.categorySlug],
+  return (
+    <div className="cv-fields">
+      <PhotoUploader photos={form.photos} onAdd={addPhoto} onRemove={removePhoto} onBusy={onBusy} disabled={sending} />
+      <label className="cv-label">
+        ¿Qué está pasando? <small>Opcional</small>
+        <textarea rows={3} maxLength={800} placeholder="Desde cuándo está así, qué riesgo hay…" {...field('description')} />
+      </label>
+      <label className="cv-label">
+        Tu nombre <small>Opcional</small>
+        <input maxLength={120} autoComplete="name" {...field('contactName')} />
+      </label>
+      <div className="cv-two">
+        <label className="cv-label">
+          WhatsApp <small>Opcional</small>
+          <input type="tel" inputMode="tel" maxLength={40} autoComplete="tel" {...field('contactPhone', errors.phone)} />
+          <FieldError id={`${id}-contactPhone`}>{errors.phone}</FieldError>
+        </label>
+        <label className="cv-label">
+          Correo <small>Opcional</small>
+          <input type="email" inputMode="email" maxLength={180} autoComplete="email" {...field('contactEmail', errors.email)} />
+          <FieldError id={`${id}-contactEmail`}>{errors.email}</FieldError>
+        </label>
+      </div>
+      {mailConfigured ? <p className="cv-hint">Si dejás tu correo, te avisamos cuando haya novedades.</p> : null}
+      <div>
+        <label className="cv-check">
+          <input
+            type="checkbox"
+            checked={form.consent}
+            disabled={sending}
+            aria-invalid={Boolean(errors.consent) || undefined}
+            aria-describedby={errors.consent ? `${id}-consent` : undefined}
+            onChange={(event) => patch({ consent: event.target.checked })}
+          />
+          <span>
+            Acepto que la Municipalidad use estos datos para resolver el reporte.{' '}
+            <a href="/privacidad" target="_blank" rel="noreferrer">
+              Privacidad
+            </a>
+          </span>
+        </label>
+        <FieldError id={`${id}-consent`}>{errors.consent}</FieldError>
+      </div>
+      <input className="cv-trap" tabIndex={-1} autoComplete="off" name="companyWebsite" aria-hidden="true" value={form.companyWebsite} onChange={(event) => patch({ companyWebsite: event.target.value })} />
+    </div>
   )
+}
 
-  function patch(next) {
-    setForm((f) => ({ ...f, ...next }))
-  }
+function Sent({ code, onTrack }) {
+  const [copied, setCopied] = useState('')
+  const title = useRef(null)
+  useEffect(() => title.current.focus(), [])
 
-  // Hasta que se marque un punto, el mapa arranca en el barrio elegido en «Tu barrio».
-  const place =
-    selected && !form.placed ? { lat: selected.lat, lng: selected.lng, neighborhoodId: selected.id } : null
-
-  function validateStep(i) {
-    const next = {}
-    if (i === 0 && !form.categorySlug) next.categorySlug = 'Elegí una categoría.'
-    if (i === 1) {
-      if (!form.lat || !form.lng) next.location = 'Marcá el lugar en el mapa.'
-    }
-    if (i === 2 && !form.consent) next.consent = 'Tenés que aceptar el uso de los datos.'
-    setErrors(next)
-    if (Object.keys(next).length) {
-      window.setTimeout(() => {
-        panelRef.current?.querySelector('[aria-invalid="true"], [aria-describedby]')?.focus?.()
-      }, 0)
-      return false
-    }
-    return true
-  }
-
-  function go(next) {
-    if (next > step && !validateStep(step)) return
-    setDir(next > step ? 1 : -1)
-    setStep(next)
-  }
-
-  async function submit() {
-    if (!validateStep(2)) return
-    setBusy(true)
-    setProgress('Enviando reporte…')
-    setOfflineNote('')
+  async function copy() {
     try {
-      const res = await submitCivicReport({
-        ...form,
-        ...place,
-        categoryName: cat?.name || '',
-      })
-      setDone(res.code)
-      if (res.offline) setOfflineNote('Sin conexión: guardamos el reporte en este dispositivo. Enviarlo de nuevo cuando vuelvas a tener red.')
-    } catch (e) {
-      setErrors({ submit: e.message || 'No se pudo enviar. Reintentá.' })
-    } finally {
-      setBusy(false)
-      setProgress('')
+      await navigator.clipboard.writeText(code)
+      setCopied('Copiado')
+    } catch {
+      setCopied('Anotalo o sacale una captura')
     }
   }
 
-  if (!open) return null
-
-  const body = (
-    <div className="fixed inset-0 z-[130] flex items-end justify-center min-[768px]:items-center min-[768px]:p-6">
-      <button type="button" className="absolute inset-0 bg-black/45 civic-sheet-fade" aria-label="Cerrar" onClick={onClose} />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="civic-sheet relative flex max-h-[100dvh] w-full flex-col rounded-t-[28px] bg-white pb-[max(1rem,env(safe-area-inset-bottom))] min-[768px]:max-h-[min(92dvh,760px)] min-[768px]:max-w-[560px] min-[768px]:rounded-[28px]"
-      >
-        <div className="flex items-center justify-between gap-3 px-5 pt-4">
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-city-muted" aria-live="polite">
-            Paso {step + 1} de 3 · {STEPS[step]}
-          </p>
-          <button type="button" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full text-xl" aria-label="Cerrar">
-            ×
-          </button>
-        </div>
-        <div className="px-5 pt-2">
-          <div className="flex gap-1" aria-hidden>
-            {STEPS.map((_, i) => (
-              <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-city-blue' : 'bg-slate-200'}`} />
-            ))}
-          </div>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <h2 id={titleId} className="font-display text-[26px] font-bold text-city-ink">
-            {done ? 'Reporte enviado' : 'Hacer un reporte'}
-          </h2>
-
-          {done ? (
-            <div className="mt-6 text-center">
-              <svg viewBox="0 0 72 72" className="civic-check mx-auto h-16 w-16 text-[#2F9B6A]" fill="none" aria-hidden>
-                <circle cx="36" cy="36" r="32" stroke="currentColor" strokeWidth="4" />
-                <path d="M22 37l9 9 19-20" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <p className="mt-4 text-sm text-city-muted">Tu número de reporte</p>
-              <p className="mt-1 font-display text-[28px] font-bold text-city-ink">{done}</p>
-              <div className="mt-4 flex flex-col gap-2 min-[480px]:flex-row min-[480px]:justify-center">
-                <button
-                  type="button"
-                  className="min-h-11 rounded-full border border-city-border px-5 text-sm font-semibold"
-                  onClick={() => navigator.clipboard?.writeText(done)}
-                >
-                  Copiar
-                </button>
-                <button
-                  type="button"
-                  className="min-h-11 rounded-full bg-city-ink px-5 text-sm font-semibold text-white"
-                  onClick={() => onTrack?.(done)}
-                >
-                  Seguir mi reporte
-                </button>
-              </div>
-              {offlineNote ? <p className="mt-3 text-sm text-amber-800">{offlineNote}</p> : null}
-            </div>
-          ) : (
-            <div key={step} className="civic-step" style={{ '--civic-dir': dir }}>
-              {step === 0 ? (
-                <div className="mt-4">
-                  <CategoryPicker categories={categories} value={form.categorySlug} onChange={(slug) => patch({ categorySlug: slug })} />
-                  {errors.categorySlug ? <p className="mt-2 text-sm text-red-700">{errors.categorySlug}</p> : null}
-                </div>
-              ) : null}
-              {step === 1 ? (
-                <div className="mt-4">
-                  <LocationPicker
-                    lat={form.lat}
-                    lng={form.lng}
-                    address={form.address}
-                    neighborhoodId={form.neighborhoodId}
-                    {...place}
-                    neighborhoods={neighborhoods}
-                    errors={errors}
-                    onChange={(next) =>
-                      patch('neighborhoodId' in next ? { ...place, ...next, placed: true } : next)
-                    }
-                  />
-                </div>
-              ) : null}
-              {step === 2 ? (
-                <div className="mt-4 space-y-4">
-                  <PhotoUploader value={form.photos} onChange={(photos) => patch({ photos })} />
-                  <label className="block">
-                    <span className="text-sm font-semibold text-city-ink">Descripción (opcional)</span>
-                    <textarea
-                      value={form.description}
-                      onChange={(e) => patch({ description: e.target.value })}
-                      rows={3}
-                      className="mt-1 w-full rounded-2xl border border-city-border px-3 py-2 text-base"
-                      maxLength={800}
-                    />
-                  </label>
-                  <div className="grid gap-3 min-[520px]:grid-cols-2">
-                    <label>
-                      <span className="text-sm font-semibold text-city-ink">Nombre (opcional)</span>
-                      <input value={form.contactName} onChange={(e) => patch({ contactName: e.target.value })} className="mt-1 min-h-11 w-full rounded-2xl border border-city-border px-3 text-base" />
-                    </label>
-                    <label>
-                      <span className="text-sm font-semibold text-city-ink">WhatsApp o email</span>
-                      <input value={form.contactPhone || form.contactEmail} onChange={(e) => {
-                        const v = e.target.value
-                        if (v.includes('@')) patch({ contactEmail: v, contactPhone: '' })
-                        else patch({ contactPhone: v, contactEmail: form.contactEmail.includes('@') ? '' : form.contactEmail })
-                      }} className="mt-1 min-h-11 w-full rounded-2xl border border-city-border px-3 text-base" />
-                    </label>
-                  </div>
-                  <label className="flex items-start gap-2 text-sm text-city-ink">
-                    <input type="checkbox" className="mt-1 h-5 w-5" checked={form.consent} onChange={(e) => patch({ consent: e.target.checked })} aria-invalid={Boolean(errors.consent) || undefined} aria-describedby="err-consent" />
-                    Acepto el uso de estos datos para gestionar el reporte, según la{' '}
-                    <a className="underline" href="/atencion-ciudadano">política de privacidad</a>.
-                  </label>
-                  {errors.consent ? <p id="err-consent" className="text-sm text-red-700">{errors.consent}</p> : null}
-                  <p className="rounded-2xl bg-amber-50 px-3 py-2 text-[13px] text-amber-950">
-                    Esto no es para emergencias. Para urgencias llamá al 107 / 911 / 103.
-                  </p>
-                  <input tabIndex={-1} autoComplete="off" className="absolute left-[-9999px] h-0 w-0 opacity-0" name="companyWebsite" value={form.companyWebsite} onChange={(e) => patch({ companyWebsite: e.target.value })} aria-hidden />
-                  {errors.submit ? <p className="text-sm text-red-700">{errors.submit}</p> : null}
-                  {progress ? <p className="text-sm text-city-muted">{progress}</p> : null}
-                </div>
-              ) : null}
-            </div>
-          )}
-        </div>
-
-        {!done ? (
-          <div className="sticky bottom-0 flex gap-2 border-t border-city-border bg-white px-5 py-3">
-            <button type="button" className="min-h-11 flex-1 rounded-full border border-city-border text-sm font-semibold" onClick={() => (step === 0 ? onClose() : go(step - 1))} disabled={busy}>
-              {step === 0 ? 'Cerrar' : 'Atrás'}
-            </button>
-            {step < 2 ? (
-              <button type="button" className="min-h-11 flex-1 rounded-full bg-city-ink text-sm font-semibold text-white" onClick={() => go(step + 1)}>
-                Siguiente
-              </button>
-            ) : (
-              <button type="button" className="min-h-11 flex-1 rounded-full bg-[#F5C451] text-sm font-bold text-city-ink disabled:opacity-60" onClick={() => void submit()} disabled={busy}>
-                {busy ? 'Enviando…' : 'Enviar reporte'}
-              </button>
-            )}
-          </div>
-        ) : null}
+  return (
+    <div className="cv-sent">
+      <svg viewBox="0 0 72 72" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="36" cy="36" r="32" />
+        <path d="M22 37l9 9 19-20" />
+      </svg>
+      <h3 ref={title} tabIndex={-1}>
+        ¡Gracias! Recibimos tu reporte
+      </h3>
+      <p>Con este número podés ver cómo sigue:</p>
+      <p className="cv-sent__code">{code}</p>
+      <div className="cv-sent__b">
+        <button type="button" className="nt-btn cv-btn--line" onClick={copy}>
+          <span role="status">{copied || 'Copiar número'}</span>
+        </button>
+        <button type="button" className="nt-btn nt-btn--ink" onClick={() => onTrack(code)}>
+          Seguir mi reporte
+        </button>
       </div>
     </div>
   )
+}
 
-  return createPortal(body, document.body)
+/** Ventana en computadora, hoja en celular. Cerrarla no borra lo cargado. */
+export function ReportWizard({ civic, category, onClose, onTrack }) {
+  const dialog = useRef(null)
+  const body = useRef(null)
+  const titleId = useId()
+  const [form, setForm] = useState(() => {
+    const draft = { ...newForm(), ...readDraft() }
+    return category ? { ...draft, categorySlug: category } : draft
+  })
+  const [step, setStep] = useState(category ? 1 : 0)
+  const [errors, setErrors] = useState({})
+  const [uploading, setUploading] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [code, setCode] = useState('')
+  useModalDialog(dialog, true)
+
+  const types = civic.data?.categories || []
+  const type = types.find((item) => item.slug === form.categorySlug)
+  // Un enlace viejo o un tipo que se dejó de usar.
+  if (civic.data && form.categorySlug && !type) {
+    setForm({ ...form, categorySlug: '' })
+    setStep(0)
+  }
+
+  useEffect(() => {
+    if (!code) writeDraft(form)
+  }, [code, form])
+
+  const patch = useCallback((change) => {
+    setForm((prev) => ({ ...prev, ...(typeof change === 'function' ? change(prev) : change) }))
+    setErrors({})
+  }, [])
+
+  function go(next) {
+    setErrors({})
+    setStep(next)
+    body.current.scrollTop = 0
+    dialog.current.querySelector('h2').focus()
+  }
+
+  function check() {
+    const found = problems(step, form)
+    setErrors(found)
+    if (!Object.keys(found).length) return true
+    requestAnimationFrame(() => {
+      const target = body.current?.querySelector('[aria-invalid="true"], .cv-error')
+      target?.scrollIntoView({ block: 'center' })
+      target?.focus?.({ preventScroll: true })
+    })
+    return false
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (sending || uploading || !check()) return
+    if (step < LAST) {
+      go(step + 1)
+      return
+    }
+    setSending(true)
+    try {
+      const sent = await submitCivicReport(form)
+      saveMyReport({ code: sent, categoryName: type?.name || '' })
+      writeDraft(null)
+      setCode(sent)
+    } catch (e) {
+      setErrors({ send: `${e.message}${e.status && e.status < 500 ? '' : ' Lo que cargaste sigue acá.'}` })
+    }
+    setSending(false)
+  }
+
+  const close = () => {
+    if (!sending) onClose()
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className="nt nt-dlg cv-dlg"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+      onClick={(event) => {
+        if (event.target === dialog.current) close()
+      }}
+    >
+      <form className="nt-dlg__in" onSubmit={submit} noValidate>
+        <div className="nt-dlg__head">
+          <div>
+            {code ? null : (
+              <p className="cv-kicker">
+                Paso {step + 1} de {STEPS.length}
+                {step && type ? ` · ${type.name}` : ''}
+              </p>
+            )}
+            <h2 id={titleId} tabIndex={-1}>
+              {code ? 'Reporte enviado' : STEPS[step]}
+            </h2>
+          </div>
+          <button type="button" className="nt-dlg__close" aria-label="Cerrar" disabled={sending} onClick={close}>
+            <NewsIcon name="close" size={18} />
+          </button>
+        </div>
+        {code ? null : (
+          <div className="cv-progress" aria-hidden="true">
+            {STEPS.map((name, i) => (
+              <i key={name} data-on={i <= step || undefined} />
+            ))}
+          </div>
+        )}
+        <div ref={body} className="nt-dlg__body">
+          {code ? <Sent code={code} onTrack={onTrack} /> : null}
+          {!code && step === 0 ? (
+            <>
+              <ReportTypes
+                civic={civic}
+                value={form.categorySlug}
+                onChoose={(slug) => {
+                  patch({ categorySlug: slug })
+                  go(1)
+                }}
+              />
+              <FieldError>{errors.type}</FieldError>
+              <p className="cv-sos">
+                Si es una emergencia no esperes: <a href="tel:107">107</a> ambulancia, <a href="tel:911">911</a> policía, <a href="tel:103">103</a> Defensa Civil.
+              </p>
+            </>
+          ) : null}
+          {!code && step === 1 ? <ReportPlace form={form} patch={patch} error={errors.place} /> : null}
+          {!code && step === LAST ? (
+            <Details form={form} patch={patch} errors={errors} sending={sending} mailConfigured={civic.data?.mailConfigured} onBusy={setUploading} />
+          ) : null}
+        </div>
+        {code ? null : (
+          <div className="cv-foot">
+            <FieldError>{errors.send}</FieldError>
+            <div>
+              <button type="button" className="nt-btn cv-btn--line" disabled={sending} onClick={() => (step ? go(step - 1) : close())}>
+                {step ? 'Atrás' : 'Cerrar'}
+              </button>
+              <button type="submit" className="nt-btn nt-btn--ink" disabled={sending || uploading}>
+                {step < LAST ? 'Siguiente' : sending ? 'Enviando…' : uploading ? 'Subiendo la foto…' : errors.send ? 'Volver a enviar' : 'Enviar reporte'}
+              </button>
+            </div>
+          </div>
+        )}
+      </form>
+    </dialog>
+  )
 }

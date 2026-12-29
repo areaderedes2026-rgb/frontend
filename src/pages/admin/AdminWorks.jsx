@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ExternalLink, Eye, EyeOff, Star, Trash2, TrendingUp } from 'lucide-react'
+import { SearchField } from '../../components/admin/SearchField.jsx'
 import { Notice } from '../../components/admin/news/Notice.jsx'
 import { ProgressDialog } from '../../components/admin/works/ProgressDialog.jsx'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx'
@@ -209,7 +210,7 @@ export function AdminWorks() {
         <div className="na-stack">
           <label className="na-label">
             Buscar
-            <input type="search" className="na-input" value={query} placeholder="Nombre, lugar, barrio o tipo" onChange={(event) => setParam('q', event.target.value)} />
+            <SearchField value={query} placeholder="Nombre, lugar, barrio o tipo" onChange={(value) => setParam('q', value)} />
           </label>
           <div className="na-chips" role="group" aria-label="Qué obras mostrar">
             {tabs.map((tab) => (

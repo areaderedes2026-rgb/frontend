@@ -21,8 +21,10 @@ const AdminHistory = lazy(adminRouteLoaders.history)
 const AdminCitizenAttention = lazy(adminRouteLoaders.citizenAttention)
 const AdminCitizenInquiries = lazy(adminRouteLoaders.citizenInquiries)
 const AdminCivicReports = lazy(adminRouteLoaders.civicReports)
-const AdminCivicCategories = lazy(adminRouteLoaders.civicCategories)
+const AdminCivicReport = lazy(adminRouteLoaders.civicReport)
+const AdminCivicTypes = lazy(adminRouteLoaders.civicTypes)
 const AdminCivicPolls = lazy(adminRouteLoaders.civicPolls)
+const AdminCivicPollEditor = lazy(adminRouteLoaders.civicPollEditor)
 const AdminServices = lazy(adminRouteLoaders.services)
 const AdminTourismList = lazy(adminRouteLoaders.tourism)
 const AdminTourismEditor = lazy(adminRouteLoaders.tourismEditor)
@@ -116,9 +118,15 @@ export default function AdminApp() {
               <Route path="history" element={Page(AdminHistory)} />
               <Route path="citizen-attention" element={Page(AdminCitizenAttention)} />
               <Route path="citizen-inquiries" element={Page(AdminCitizenInquiries)} />
-              <Route path="civic-reports" element={Page(AdminCivicReports)} />
-              <Route path="civic-categories" element={Page(AdminCivicCategories)} />
-              <Route path="civic-polls" element={Page(AdminCivicPolls)} />
+              <Route path="participacion" element={Page(AdminCivicReports)} />
+              <Route path="participacion/reportes/:id" element={Page(AdminCivicReport)} />
+              <Route path="participacion/encuestas" element={Page(AdminCivicPolls)} />
+              <Route path="participacion/encuestas/nueva" element={Page(AdminCivicPollEditor)} />
+              <Route path="participacion/encuestas/editar/:id" element={Page(AdminCivicPollEditor)} />
+              <Route path="participacion/tipos" element={Page(AdminCivicTypes)} />
+              <Route path="civic-reports" element={<Navigate to="/admin/participacion" replace />} />
+              <Route path="civic-categories" element={<Navigate to="/admin/participacion/tipos" replace />} />
+              <Route path="civic-polls" element={<Navigate to="/admin/participacion/encuestas" replace />} />
               <Route path="services" element={Page(AdminServices)} />
               <Route path="turismo" element={Page(AdminTourismList)} />
               <Route path="turismo/guia" element={Page(AdminTourismGuide)} />

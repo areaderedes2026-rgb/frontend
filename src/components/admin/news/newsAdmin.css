@@ -855,6 +855,7 @@ textarea.na-input {
 /* Páginas del panel */
 .na-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -1366,6 +1367,7 @@ textarea.na-input {
 /* Barrios */
 .na-head__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 .na-row--hood {

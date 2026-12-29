@@ -27,9 +27,12 @@ export const ROUTES = {
   /** Atención al ciudadano (consultas y contacto). */
   atencionCiudadano: '/atencion-ciudadano',
   participa: '/participa',
-  adminCivicReports: '/admin/civic-reports',
-  adminCivicCategories: '/admin/civic-categories',
-  adminCivicPolls: '/admin/civic-polls',
+  adminCivic: '/admin/participacion',
+  adminCivicReport: (id) => `/admin/participacion/reportes/${id}`,
+  adminCivicTypes: '/admin/participacion/tipos',
+  adminCivicPolls: '/admin/participacion/encuestas',
+  adminCivicPollCreate: '/admin/participacion/encuestas/nueva',
+  adminCivicPollEdit: (id) => `/admin/participacion/encuestas/editar/${id}`,
   /** Redirige a `atencionCiudadano` en el router. */
   contact: '/contact',
   news: '/noticias',

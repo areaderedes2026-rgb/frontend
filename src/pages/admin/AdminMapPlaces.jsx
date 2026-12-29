@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Trash2 } from 'lucide-react'
+import { SearchField } from '../../components/admin/SearchField.jsx'
 import { MapAdminPage } from '../../components/admin/map/MapAdminPage.jsx'
 import { MapCanvas } from '../../components/map/MapCanvas.jsx'
 import { MapGlyph } from '../../components/map/MapGlyph.jsx'
@@ -166,7 +167,7 @@ export function AdminMapPlaces() {
         <div className="na-filters na-filters--map">
           <label className="na-label">
             Buscar
-            <input type="search" className="na-input" value={query} placeholder="Nombre o dirección" onChange={(event) => setParam('q', event.target.value)} />
+            <SearchField value={query} placeholder="Nombre o dirección" onChange={(value) => setParam('q', value)} />
           </label>
           <label className="na-label">
             Capa

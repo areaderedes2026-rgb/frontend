@@ -1092,87 +1092,6 @@ html.city-text-lg {
   }
 }
 
-.civic-cat {
-  transition: transform 220ms var(--ease-city), box-shadow 220ms var(--ease-city);
-}
-.civic-cat:hover {
-  transform: translateY(-3px);
-}
-.civic-cat:hover .civic-cat-icon {
-  animation: civic-icon-bounce 420ms var(--ease-city);
-}
-.civic-cat-in {
-  animation: civic-stagger 480ms var(--ease-city) both;
-}
-.civic-sheet {
-  animation: civic-sheet-in 420ms var(--ease-city) both;
-}
-.civic-sheet-fade {
-  animation: civic-fade 280ms ease both;
-}
-.civic-step {
-  animation: civic-step-in 380ms var(--ease-city) both;
-}
-.civic-check circle,
-.civic-check path {
-  stroke-dasharray: 160;
-  stroke-dashoffset: 160;
-  animation: civic-stroke 700ms var(--ease-city) forwards;
-}
-.civic-check path {
-  animation-delay: 180ms;
-}
-.civic-poll-bar {
-  transition: width 900ms var(--ease-city);
-}
-.civic-phone-pin {
-  animation: civic-phone-loop 5.6s var(--ease-city) infinite;
-}
-.civic-phone-field {
-  animation: civic-phone-type 5.6s var(--ease-city) infinite;
-}
-.civic-phone-check {
-  opacity: 0;
-  animation: civic-phone-tick 5.6s var(--ease-city) infinite;
-}
-
-@keyframes civic-icon-bounce {
-  0% { transform: translateY(0); }
-  40% { transform: translateY(-4px); }
-  100% { transform: translateY(0); }
-}
-@keyframes civic-stagger {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes civic-sheet-in {
-  from { opacity: 0; transform: translateY(24px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes civic-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes civic-step-in {
-  from { opacity: 0; transform: translateX(calc(var(--civic-dir, 1) * 28px)); }
-  to { opacity: 1; transform: translateX(0); }
-}
-@keyframes civic-stroke {
-  to { stroke-dashoffset: 0; }
-}
-@keyframes civic-phone-loop {
-  0%, 12% { opacity: 0; transform: translate(-50%, -40%) scale(0.6); }
-  22%, 100% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
-}
-@keyframes civic-phone-type {
-  0%, 28% { opacity: 0.35; }
-  40%, 100% { opacity: 1; }
-}
-@keyframes civic-phone-tick {
-  0%, 55% { opacity: 0; }
-  68%, 100% { opacity: 1; }
-}
-
 @keyframes emergency-ring {
   0% { box-shadow: 0 0 0 0 rgba(224, 70, 70, 0.55); opacity: 1; }
   100% { box-shadow: 0 0 0 12px rgba(224, 70, 70, 0); opacity: 0; }
@@ -1219,24 +1138,9 @@ html.city-text-lg {
   .city-search-in,
   .city-card-lift:hover,
   .group:hover .city-img-zoom,
-  .map-user-pulse,
-  .civic-cat:hover,
-  .civic-cat-in,
-  .civic-sheet,
-  .civic-step,
-  .civic-phone-pin,
-  .civic-phone-field,
-  .civic-phone-check,
-  .civic-check circle,
-  .civic-check path {
+  .map-user-pulse {
     animation: none !important;
     transform: none !important;
-  }
-  .civic-sheet,
-  .civic-sheet-fade,
-  .civic-step,
-  .civic-cat-in {
-    animation: civic-fade 180ms ease both !important;
   }
 }
 

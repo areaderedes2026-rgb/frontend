@@ -1,39 +1,60 @@
 const REPORTS_KEY = 'trancas-mis-reportes'
-const FALLBACK_KEY = 'trancas-civic-fallback-reports'
 const POLL_PREFIX = 'trancas-poll-vote-'
+const VOTER_KEY = 'trancas-equipo'
+const DRAFT_KEY = 'trancas-reporte-borrador'
+/** La versión anterior guardaba acá números inventados cuando fallaba el envío. */
+const OLD_KEY = 'trancas-civic-fallback-reports'
+const MAX_REPORTS = 40
 
-function readJson(key, fallback) {
+function read(storage, key) {
   try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return fallback
-    return JSON.parse(raw)
+    return JSON.parse(window[storage].getItem(key))
   } catch {
-    return fallback
+    return null
   }
 }
 
-function writeJson(key, value) {
+function write(storage, key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value))
+    if (value == null) window[storage].removeItem(key)
+    else window[storage].setItem(key, JSON.stringify(value))
+    return true
   } catch {
-    /* quota */
+    return false
   }
+}
+
+/** Código al azar de 32 letras y números. */
+export function randomToken() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 export function listMyReports() {
-  const list = readJson(REPORTS_KEY, [])
-  return Array.isArray(list) ? list : []
+  const list = read('localStorage', REPORTS_KEY)
+  return Array.isArray(list) ? list.filter((item) => item?.code) : []
 }
 
-export function saveMyReport(entry) {
-  const list = listMyReports().filter((r) => r.code !== entry.code)
-  list.unshift({ code: entry.code, categoryName: entry.categoryName || '', savedAt: new Date().toISOString() })
-  writeJson(REPORTS_KEY, list.slice(0, 40))
+export function saveMyReport({ code, categoryName }) {
+  const rest = listMyReports().filter((item) => item.code !== code)
+  write('localStorage', REPORTS_KEY, [{ code, categoryName, savedAt: new Date().toISOString() }, ...rest].slice(0, MAX_REPORTS))
+  write('localStorage', OLD_KEY, null)
+}
+
+export function forgetMyReport(code) {
+  write('localStorage', REPORTS_KEY, listMyReports().filter((item) => item.code !== code))
+}
+
+/** Identifica a este dispositivo para que vote una sola vez. No dice nada de la persona. */
+export function voterId() {
+  const saved = read('localStorage', VOTER_KEY)
+  if (typeof saved === 'string' && saved) return saved
+  const id = randomToken()
+  return write('localStorage', VOTER_KEY, id) ? id : ''
 }
 
 export function getPollVote(pollId) {
   try {
-    return localStorage.getItem(`${POLL_PREFIX}${pollId}`) || ''
+    return window.localStorage.getItem(`${POLL_PREFIX}${pollId}`) || ''
   } catch {
     return ''
   }
@@ -41,31 +62,12 @@ export function getPollVote(pollId) {
 
 export function setPollVote(pollId, optionId) {
   try {
-    localStorage.setItem(`${POLL_PREFIX}${pollId}`, String(optionId))
+    window.localStorage.setItem(`${POLL_PREFIX}${pollId}`, String(optionId))
   } catch {
-    /* ignore */
+    // Navegación privada: el servidor igual recuerda el voto.
   }
 }
 
-export function listFallbackReports() {
-  const list = readJson(FALLBACK_KEY, [])
-  return Array.isArray(list) ? list : []
-}
-
-export function saveFallbackReport(report) {
-  const list = listFallbackReports().filter((r) => r.code !== report.code)
-  list.unshift(report)
-  writeJson(FALLBACK_KEY, list.slice(0, 80))
-}
-
-export function findFallbackReport(code) {
-  const needle = String(code || '').trim().toUpperCase()
-  return listFallbackReports().find((r) => String(r.code).toUpperCase() === needle) || null
-}
-
-export function nextFallbackCode() {
-  const year = new Date().getFullYear()
-  const list = listFallbackReports().filter((r) => String(r.code).startsWith(`R-${year}-`))
-  const max = list.reduce((n, r) => Math.max(n, Number(String(r.code).split('-')[2] || 0)), 0)
-  return `R-${year}-${String(max + 1).padStart(5, '0')}`
-}
+/** Lo que se venía cargando: sigue ahí si se cierra la ventana o el celular recarga la página al usar la cámara. */
+export const readDraft = () => read('sessionStorage', DRAFT_KEY)
+export const writeDraft = (draft) => write('sessionStorage', DRAFT_KEY, draft)
