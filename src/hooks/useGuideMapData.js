@@ -1,34 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchGastronomicCatalogContent } from '../services/gastronomicCatalogService.js'
-import { fetchLodgingCatalogContent } from '../services/lodgingCatalogService.js'
 import { fetchMapPlaces } from '../services/mapPlacesService.js'
-import { fetchTourismPlacesPublic } from '../services/tourismPlacesService.js'
-import { getActiveGastronomyVenues } from '../data/gastronomicCatalogContent.js'
-import { getActiveLodgingVenues } from '../data/lodgingCatalogContent.js'
 import { mergeGuideMap } from '../utils/tourismMapLayers.js'
+import { loadTourism } from './useTourism.js'
 
-const EMPTY = { places: [], categories: [], attractions: [], gastronomy: [], lodging: [], loading: true, failed: false }
+const EMPTY = { places: [], categories: [], loading: true, failed: false }
 
 async function loadGuide() {
   let failed = false
-  const [map, attractions, gastro, stays] = await Promise.all([
+  const [map, attractions, gastronomy, lodging] = await Promise.all([
     fetchMapPlaces().catch(() => {
       failed = true
       return {}
     }),
     // Sin alguna de estas, el mapa muestra igual lo demás.
-    fetchTourismPlacesPublic().catch(() => []),
-    fetchGastronomicCatalogContent().catch(() => ({})),
-    fetchLodgingCatalogContent().catch(() => ({})),
+    loadTourism('atractivos').catch(() => []),
+    loadTourism('gastronomia').catch(() => []),
+    loadTourism('hospedajes').catch(() => []),
   ])
-  const guide = {
-    attractions: Array.isArray(attractions) ? attractions : [],
-    gastronomy: getActiveGastronomyVenues(gastro),
-    lodging: getActiveLodgingVenues(stays),
-  }
   return {
-    ...guide,
-    ...mergeGuideMap({ basePlaces: map.places || [], baseCategories: map.categories || [], ...guide }),
+    ...mergeGuideMap({ basePlaces: map.places || [], baseCategories: map.categories || [], attractions, gastronomy, lodging }),
     loading: false,
     failed,
   }

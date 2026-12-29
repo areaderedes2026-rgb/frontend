@@ -30,14 +30,9 @@ export const adminRouteLoaders = {
   ),
   civicPolls: namedLazy(() => import('../pages/admin/AdminCivicPolls.jsx'), 'AdminCivicPolls'),
   services: namedLazy(() => import('../pages/admin/AdminServices.jsx'), 'AdminServices'),
-  tourismPlaces: namedLazy(
-    () => import('../pages/admin/AdminTourismPlaces.jsx'),
-    'AdminTourismPlaces',
-  ),
-  tourismHome: namedLazy(
-    () => import('../pages/admin/AdminTourismHome.jsx'),
-    'AdminTourismHome',
-  ),
+  tourism: namedLazy(() => import('../pages/admin/AdminTourismList.jsx'), 'AdminTourismList'),
+  tourismEditor: namedLazy(() => import('../pages/admin/AdminTourismEditor.jsx'), 'AdminTourismEditor'),
+  tourismGuide: namedLazy(() => import('../pages/admin/AdminTourismGuide.jsx'), 'AdminTourismGuide'),
   newsEditor: namedLazy(() => import('../pages/admin/AdminNewsEditor.jsx'), 'AdminNewsEditor'),
   newsStories: namedLazy(() => import('../pages/admin/AdminNewsStories.jsx'), 'AdminNewsStories'),
   newsCategories: namedLazy(
@@ -88,14 +83,6 @@ export const adminRouteLoaders = {
   ofertaAcademica: namedLazy(
     () => import('../pages/admin/AdminOfertaAcademica.jsx'),
     'AdminOfertaAcademica',
-  ),
-  gastronomicCatalog: namedLazy(
-    () => import('../pages/admin/AdminGastronomicCatalog.jsx'),
-    'AdminGastronomicCatalog',
-  ),
-  lodgingCatalog: namedLazy(
-    () => import('../pages/admin/AdminLodgingCatalog.jsx'),
-    'AdminLodgingCatalog',
   ),
   fdc: namedLazy(() => import('../pages/admin/AdminFdc.jsx'), 'AdminFdc'),
   fdcSolicitudes: namedLazy(

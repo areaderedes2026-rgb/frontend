@@ -24,8 +24,9 @@ const AdminCivicReports = lazy(adminRouteLoaders.civicReports)
 const AdminCivicCategories = lazy(adminRouteLoaders.civicCategories)
 const AdminCivicPolls = lazy(adminRouteLoaders.civicPolls)
 const AdminServices = lazy(adminRouteLoaders.services)
-const AdminTourismPlaces = lazy(adminRouteLoaders.tourismPlaces)
-const AdminTourismHome = lazy(adminRouteLoaders.tourismHome)
+const AdminTourismList = lazy(adminRouteLoaders.tourism)
+const AdminTourismEditor = lazy(adminRouteLoaders.tourismEditor)
+const AdminTourismGuide = lazy(adminRouteLoaders.tourismGuide)
 const AdminNewsEditor = lazy(adminRouteLoaders.newsEditor)
 const AdminNewsStories = lazy(adminRouteLoaders.newsStories)
 const AdminNewsCategories = lazy(adminRouteLoaders.newsCategories)
@@ -43,8 +44,6 @@ const AdminIntendencia = lazy(adminRouteLoaders.settingsIntendencia)
 const AdminLegisladorEste = lazy(adminRouteLoaders.settingsLegisladorEste)
 const AdminConcejoDeliberante = lazy(adminRouteLoaders.settingsConcejoDeliberante)
 const AdminOfertaAcademica = lazy(adminRouteLoaders.ofertaAcademica)
-const AdminGastronomicCatalog = lazy(adminRouteLoaders.gastronomicCatalog)
-const AdminLodgingCatalog = lazy(adminRouteLoaders.lodgingCatalog)
 const AdminFdc = lazy(adminRouteLoaders.fdc)
 const AdminFdcStallApplications = lazy(adminRouteLoaders.fdcSolicitudes)
 const AdminFdcFaqInquiries = lazy(adminRouteLoaders.fdcConsultas)
@@ -121,11 +120,17 @@ export default function AdminApp() {
               <Route path="civic-categories" element={Page(AdminCivicCategories)} />
               <Route path="civic-polls" element={Page(AdminCivicPolls)} />
               <Route path="services" element={Page(AdminServices)} />
-              <Route path="tourism-places" element={Page(AdminTourismPlaces)} />
-              <Route path="turismo/inicio" element={Page(AdminTourismHome)} />
+              <Route path="turismo" element={Page(AdminTourismList)} />
+              <Route path="turismo/guia" element={Page(AdminTourismGuide)} />
+              <Route path="turismo/:kind" element={Page(AdminTourismList)} />
+              <Route path="turismo/:kind/nuevo" element={Page(AdminTourismEditor)} />
+              <Route path="turismo/:kind/editar/:id" element={Page(AdminTourismEditor)} />
+              {/* Antes eran cuatro secciones sueltas. */}
+              <Route path="turismo/inicio" element={<Navigate to="/admin/turismo/guia" replace />} />
+              <Route path="tourism-places" element={<Navigate to="/admin/turismo" replace />} />
               <Route path="oferta-academica" element={Page(AdminOfertaAcademica)} />
-              <Route path="catalogo-gastronomico" element={Page(AdminGastronomicCatalog)} />
-              <Route path="catalogo-hospedajes" element={Page(AdminLodgingCatalog)} />
+              <Route path="catalogo-gastronomico" element={<Navigate to="/admin/turismo/gastronomia" replace />} />
+              <Route path="catalogo-hospedajes" element={<Navigate to="/admin/turismo/hospedajes" replace />} />
               <Route path="fdc" element={Page(AdminFdc)} />
               <Route path="intendencia" element={Page(AdminIntendencia)} />
               <Route path="legislador-este" element={Page(AdminLegisladorEste)} />
@@ -162,11 +167,11 @@ export default function AdminApp() {
                 <Route path="oferta-academica" element={<Navigate to="/admin/oferta-academica" replace />} />
                 <Route
                   path="catalogo-gastronomico"
-                  element={<Navigate to="/admin/catalogo-gastronomico" replace />}
+                  element={<Navigate to="/admin/turismo/gastronomia" replace />}
                 />
                 <Route
                   path="catalogo-hospedajes"
-                  element={<Navigate to="/admin/catalogo-hospedajes" replace />}
+                  element={<Navigate to="/admin/turismo/hospedajes" replace />}
                 />
                 <Route path="history" element={<Navigate to="/admin/history" replace />} />
                 <Route element={<RequireAdminOutlet />}>

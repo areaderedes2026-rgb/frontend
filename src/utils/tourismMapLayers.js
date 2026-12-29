@@ -1,66 +1,53 @@
-import { gastronomyVenuesToMapPoints } from '../data/gastronomicCatalogContent.js'
-import { lodgingVenuesToMapPoints } from '../data/lodgingCatalogContent.js'
+import { VENUE_KINDS, hasSpot } from '../data/tourismCatalog.js'
+import { ROUTES } from './constants.js'
 import { uniquePlaces } from './nearbyPlaces.js'
 
 export const GUIDE_MAP_CATEGORIES = [
   { slug: 'turismo', name: 'Turismo', icon: 'star', color: '#F2B33D' },
-  { slug: 'gastronomia', name: 'Gastronomía', icon: 'food', color: '#E07A2F' },
-  { slug: 'hospedajes', name: 'Hospedajes', icon: 'bed', color: '#0E8A8A' },
+  ...Object.values(VENUE_KINDS).map((kind) => ({ slug: kind.id, name: kind.title, icon: kind.mapIcon, color: kind.color })),
 ]
 
-/** Sin ubicación cargada llega null, que como número es 0: caería en el océano. */
-const hasSpot = (p) => Boolean(p && Number(p.lat) && Number(p.lng))
+const attractionPlace = (item) => ({
+  slug: item.slug,
+  name: item.name,
+  categorySlug: 'turismo',
+  description: item.shortDescription,
+  address: item.address,
+  lat: Number(item.lat),
+  lng: Number(item.lng),
+  imageUrl: item.imageUrl,
+  internalPath: ROUTES.tourismPlaceDetail(encodeURIComponent(item.slug)),
+  phone: item.contactPhone,
+  whatsapp: item.contactWhatsapp,
+})
 
-export function attractionsToMapPlaces(places = []) {
-  return places
-    .filter(hasSpot)
-    .map((p) => ({
-      slug: p.slug,
-      name: p.name,
-      categorySlug: 'turismo',
-      description: p.shortDescription,
-      address: p.address,
-      lat: Number(p.lat),
-      lng: Number(p.lng),
-      imageUrl: p.imageUrl,
-      internalPath: `/turismo/atractivos/${encodeURIComponent(p.slug)}`,
-      phone: p.contactPhone,
-      whatsapp: p.contactWhatsapp,
-    }))
-}
+export const venuePlace = (kind) => (venue) => ({
+  slug: `${VENUE_KINDS[kind].slugPrefix}-${venue.id}`,
+  name: venue.name,
+  categorySlug: kind,
+  description: venue.category,
+  address: venue.location,
+  lat: Number(venue.lat),
+  lng: Number(venue.lng),
+  imageUrl: venue.imageUrl,
+  internalPath: `${VENUE_KINDS[kind].path}#local-${encodeURIComponent(venue.id)}`,
+  phone: venue.phone,
+  whatsapp: venue.whatsapp,
+})
 
 export function mergeGuideMap({ basePlaces = [], baseCategories = [], attractions = [], gastronomy = [], lodging = [] }) {
-  const gastro = gastronomyVenuesToMapPoints(gastronomy, { icon: 'star' }).map((p) => ({
-    slug: `gastro-${p.id}`,
-    name: p.title,
-    categorySlug: 'gastronomia',
-    description: p.subtitle,
-    address: p.address,
-    lat: p.lat,
-    lng: p.lng,
-    internalPath: `/turismo/gastronomia#local-${encodeURIComponent(p.id)}`,
-  }))
-  const stays = lodgingVenuesToMapPoints(lodging, { icon: 'home' }).map((p) => ({
-    slug: `stay-${p.id}`,
-    name: p.title,
-    categorySlug: 'hospedajes',
-    description: p.subtitle,
-    address: p.address,
-    lat: p.lat,
-    lng: p.lng,
-    internalPath: `/turismo/hospedajes#local-${encodeURIComponent(p.id)}`,
-  }))
-  const extraCats = GUIDE_MAP_CATEGORIES.filter(
-    (c) => !baseCategories.some((b) => b.slug === c.slug),
-  )
-  const seen = new Set((basePlaces || []).map((p) => p.slug).filter(Boolean))
-  const extra = [...attractionsToMapPlaces(attractions), ...gastro, ...stays].filter((p) => {
-    if (!p.slug || seen.has(p.slug)) return false
-    seen.add(p.slug)
+  const seen = new Set(basePlaces.map((place) => place.slug).filter(Boolean))
+  const extra = [
+    ...attractions.filter(hasSpot).map(attractionPlace),
+    ...gastronomy.filter(hasSpot).map(venuePlace('gastronomia')),
+    ...lodging.filter(hasSpot).map(venuePlace('hospedajes')),
+  ].filter((place) => {
+    if (!place.slug || seen.has(place.slug)) return false
+    seen.add(place.slug)
     return true
   })
   return {
-    categories: [...baseCategories, ...extraCats],
+    categories: [...baseCategories, ...GUIDE_MAP_CATEGORIES.filter((c) => !baseCategories.some((b) => b.slug === c.slug))],
     places: uniquePlaces([...basePlaces, ...extra].filter(hasSpot)),
   }
 }

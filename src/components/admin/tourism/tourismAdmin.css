@@ -1,0 +1,69 @@
+/* Panel de Turismo: lo que suma a newsAdmin.css. */
+.na-row--tour {
+  flex: 1;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  min-width: 0;
+}
+.na-row--tour[data-hidden] :is(.na-thumb, .na-row__title) {
+  opacity: 0.55;
+}
+.na .na-row--tour .na-row-actions {
+  display: flex;
+}
+.na-sort__item .na-row--tour {
+  padding: 4px 0;
+  border: 0;
+}
+.na-thumb--icon {
+  position: relative;
+  overflow: hidden;
+}
+.na-thumb--icon .tu-nophoto span {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.na-thumb--icon .tu-nophoto svg {
+  width: 20px;
+  height: 20px;
+}
+.na-filters--tour {
+  grid-template-columns: minmax(0, 1fr) 220px 220px;
+}
+.na-tourview .nt-card {
+  box-shadow: none;
+}
+.na-tourview .nt-card :is(.tu-venue, .nt-card__link) {
+  flex-direction: column;
+}
+.na-route {
+  display: grid;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 4px;
+}
+.na-sort__item:has(.na-route) {
+  align-items: flex-start;
+}
+@media (max-width: 1100px) {
+  .na-filters--tour {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .na .na-filters--tour > * {
+    grid-column: auto;
+  }
+  .na .na-filters--tour > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .na-row--tour {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .na-row--tour > .na-row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}

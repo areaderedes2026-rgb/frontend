@@ -15,7 +15,7 @@ import {
   fetchHistoryContent,
   updateHistoryContent,
 } from '../../services/historyService.js'
-import { fetchTourismPlacesAdmin } from '../../services/tourismPlacesService.js'
+import { placesAdmin } from '../../services/tourismService.js'
 import { isApiConfigured } from '../../utils/apiConfig.js'
 
 function mapStorySectionsToForm(content) {
@@ -212,7 +212,7 @@ export function AdminHistory() {
     let cancelled = false
     async function loadPlaces() {
       try {
-        const list = await fetchTourismPlacesAdmin()
+        const { items: list } = await placesAdmin.list()
         if (!cancelled) setPlaces(Array.isArray(list) ? list : [])
       } catch {
         if (!cancelled) setPlaces([])

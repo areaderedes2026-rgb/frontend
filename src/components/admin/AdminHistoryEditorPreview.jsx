@@ -910,10 +910,10 @@ export function AdminHistoryEditorPreview({
             <SectionCard
               id="turismo-historia"
               title="Turismo histórico"
-              description="Los lugares se administran en una sección dedicada con tarjetas y modales propios."
+              description="Los lugares se cargan en Turismo."
               rightSlot={
                 <Link
-                  to={ROUTES.adminTourismPlaces}
+                  to={ROUTES.adminTourism}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 shadow-sm transition hover:border-sky-300 hover:bg-sky-100"
                 >
                   Administrar lugares
@@ -925,7 +925,7 @@ export function AdminHistoryEditorPreview({
                 <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-5 py-8 text-center text-sm text-slate-600">
                   Todavía no hay lugares cargados.{' '}
                   <Link
-                    to={ROUTES.adminTourismPlaces}
+                    to={ROUTES.adminTourism}
                     className="font-semibold text-sky-800 hover:text-sky-900"
                   >
                     Cargar el primero

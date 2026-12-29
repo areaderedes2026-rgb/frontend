@@ -143,11 +143,7 @@ export function AdminLayout() {
     pathname === ROUTES.adminEvents || pathname.startsWith(`${ROUTES.adminEvents}/`)
   const historyActive =
     pathname === ROUTES.adminHistory || pathname.startsWith(`${ROUTES.adminHistory}/`)
-  const tourismActive =
-    pathname === ROUTES.adminTourismPlaces ||
-    pathname.startsWith(`${ROUTES.adminTourismPlaces}/`) ||
-    pathname === ROUTES.adminTourismHome ||
-    pathname.startsWith(`${ROUTES.adminTourismHome}/`)
+  const tourismActive = pathname === ROUTES.adminTourism || pathname.startsWith(`${ROUTES.adminTourism}/`)
   const citizenAttentionActive =
     pathname === ROUTES.adminCitizenAttention ||
     pathname.startsWith(`${ROUTES.adminCitizenAttention}/`)
@@ -167,12 +163,6 @@ export function AdminLayout() {
   const ofertaAcademicaActive =
     pathname === ROUTES.adminOfertaAcademica ||
     pathname.startsWith(`${ROUTES.adminOfertaAcademica}/`)
-  const gastronomicCatalogActive =
-    pathname === ROUTES.adminCatalogoGastronomico ||
-    pathname.startsWith(`${ROUTES.adminCatalogoGastronomico}/`)
-  const lodgingCatalogActive =
-    pathname === ROUTES.adminCatalogoHospedajes ||
-    pathname.startsWith(`${ROUTES.adminCatalogoHospedajes}/`)
   const fdcActive =
     pathname === ROUTES.adminFdc ||
     pathname.startsWith(`${ROUTES.adminFdc}/`) ||
@@ -183,8 +173,6 @@ export function AdminLayout() {
   const nuestraCiudadActive =
     eventsActive ||
     ofertaAcademicaActive ||
-    gastronomicCatalogActive ||
-    lodgingCatalogActive ||
     tourismActive ||
     historyActive
 
@@ -444,46 +432,13 @@ export function AdminLayout() {
                 Oferta académica
               </NavLink>
               <NavLink
-                to={ROUTES.adminCatalogoGastronomico}
-                onMouseEnter={() => preloadAdminRoute('gastronomicCatalog')}
-                onFocus={() => preloadAdminRoute('gastronomicCatalog')}
+                to={ROUTES.adminTourism}
+                onMouseEnter={() => preloadAdminRoute('tourism')}
+                onFocus={() => preloadAdminRoute('tourism')}
                 onClick={closeMobile}
-                className={({ isActive }) =>
-                  subNavClass({ isActive: isActive || gastronomicCatalogActive })
-                }
+                className={({ isActive }) => subNavClass({ isActive: isActive || tourismActive })}
               >
-                Catálogo gastronómico
-              </NavLink>
-              <NavLink
-                to={ROUTES.adminCatalogoHospedajes}
-                onMouseEnter={() => preloadAdminRoute('lodgingCatalog')}
-                onFocus={() => preloadAdminRoute('lodgingCatalog')}
-                onClick={closeMobile}
-                className={({ isActive }) =>
-                  subNavClass({ isActive: isActive || lodgingCatalogActive })
-                }
-              >
-                Catálogo de hospedajes
-              </NavLink>
-              <NavLink
-                to={ROUTES.adminTourismHome}
-                onMouseEnter={() => preloadAdminRoute('tourismHome')}
-                onFocus={() => preloadAdminRoute('tourismHome')}
-                onClick={closeMobile}
-                className={({ isActive }) => subNavClass({ isActive })}
-              >
-                Turismo · Inicio
-              </NavLink>
-              <NavLink
-                to={ROUTES.adminTourismPlaces}
-                onMouseEnter={() => preloadAdminRoute('tourismPlaces')}
-                onFocus={() => preloadAdminRoute('tourismPlaces')}
-                onClick={closeMobile}
-                className={({ isActive }) =>
-                  subNavClass({ isActive: isActive || pathname.startsWith(ROUTES.adminTourismPlaces) })
-                }
-              >
-                Turismo · Atractivos
+                Turismo
               </NavLink>
               <NavLink
                 to={ROUTES.adminHistory}

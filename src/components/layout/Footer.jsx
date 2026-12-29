@@ -151,7 +151,7 @@ export function Footer() {
                 <FooterLink to={ROUTES.turismo}>Turismo</FooterLink>
               </li>
               <li>
-                <FooterLink to={ROUTES.turismoGastronomia}>Gastronomía y hospedajes</FooterLink>
+                <FooterLink to={ROUTES.catalogoGastronomico}>Gastronomía y hospedajes</FooterLink>
               </li>
             </ul>
           </div>

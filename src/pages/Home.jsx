@@ -8,7 +8,7 @@ import { SectionHeader } from '../components/city/SectionHeader.jsx'
 import { HomeMapSection } from '../components/map/HomeMapSection.jsx'
 import { HomeEventsAgenda } from '../components/home/HomeEventsAgenda.jsx'
 import { HomeParticipation } from '../components/civic/HomeParticipation.jsx'
-import { HomeDiscoverTrancas } from '../components/discover/HomeDiscoverTrancas.jsx'
+import { HomeTourismSection } from '../components/tourism/HomeTourismSection.jsx'
 import { HomeEmergencyWhatsApp } from '../components/emergency/HomeEmergencyWhatsApp.jsx'
 import { AreasCarousel } from '../components/home/AreasCarousel.jsx'
 import { RevealOnScroll } from '../components/home/RevealOnScroll.jsx'
@@ -127,7 +127,7 @@ export function Home() {
         onRetry={retryEvents}
       />
 
-      <HomeDiscoverTrancas />
+      <HomeTourismSection />
       <HomeMapSection />
 
       <HomeWorksSection />
