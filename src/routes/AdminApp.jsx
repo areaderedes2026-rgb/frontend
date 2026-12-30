@@ -143,9 +143,14 @@ export default function AdminApp() {
               <Route path="catalogo-gastronomico" element={<Navigate to="/admin/turismo/gastronomia" replace />} />
               <Route path="catalogo-hospedajes" element={<Navigate to="/admin/turismo/hospedajes" replace />} />
               <Route path="fdc" element={Page(AdminFdc)} />
-              <Route path="intendencia" element={Page(AdminIntendencia)} />
-              <Route path="legislador-este" element={Page(AdminLegisladorEste)} />
-              <Route path="concejo-deliberante" element={Page(AdminConcejoDeliberante)} />
+              <Route path="gobierno" element={<Navigate to="/admin/gobierno/intendencia" replace />} />
+              <Route path="gobierno/intendencia" element={Page(AdminIntendencia)} />
+              <Route path="gobierno/concejo" element={Page(AdminConcejoDeliberante)} />
+              <Route path="gobierno/legislador" element={Page(AdminLegisladorEste)} />
+              {/* Antes eran tres secciones sueltas. */}
+              <Route path="intendencia" element={<Navigate to="/admin/gobierno/intendencia" replace />} />
+              <Route path="concejo-deliberante" element={<Navigate to="/admin/gobierno/concejo" replace />} />
+              <Route path="legislador-este" element={<Navigate to="/admin/gobierno/legislador" replace />} />
               <Route path="fdc-solicitudes" element={Page(AdminFdcStallApplications)} />
               <Route path="fdc-consultas" element={Page(AdminFdcFaqInquiries)} />
               <Route path="news/create" element={Page(AdminNewsEditor)} />
@@ -169,11 +174,11 @@ export default function AdminApp() {
                 <Route path="home-emergency" element={Page(AdminSettingsHomeEmergency)} />
                 <Route path="home-live" element={Page(AdminSettingsHomeLive)} />
                 <Route path="home-neighborhoods" element={<Navigate to="/admin/barrios" replace />} />
-                <Route path="intendencia" element={<Navigate to="/admin/intendencia" replace />} />
-                <Route path="legislador-este" element={<Navigate to="/admin/legislador-este" replace />} />
+                <Route path="intendencia" element={<Navigate to="/admin/gobierno/intendencia" replace />} />
+                <Route path="legislador-este" element={<Navigate to="/admin/gobierno/legislador" replace />} />
                 <Route
                   path="concejo-deliberante"
-                  element={<Navigate to="/admin/concejo-deliberante" replace />}
+                  element={<Navigate to="/admin/gobierno/concejo" replace />}
                 />
                 <Route path="oferta-academica" element={<Navigate to="/admin/oferta-academica" replace />} />
                 <Route

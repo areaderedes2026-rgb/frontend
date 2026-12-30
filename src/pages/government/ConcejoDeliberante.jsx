@@ -1,279 +1,219 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Container } from '../../components/ui/Container.jsx'
-import { RevealOnScroll } from '../../components/home/RevealOnScroll.jsx'
-import { ConcejoPageNav } from '../../components/concejo/ConcejoPageNav.jsx'
-import { buildConcejoNavSections } from '../../components/concejo/concejoPageSections.js'
-import {
-  DEFAULT_CONCEJO_DELIBERANTE_CONTENT,
-  getInitialsFromName,
-  mergeConcejoDeliberanteContent,
-  sortConcejoMembers,
-} from '../../data/concejoDeliberanteContent.js'
-import { fetchConcejoDeliberanteContent } from '../../services/concejoDeliberanteService.js'
-import { isApiConfigured } from '../../utils/apiConfig.js'
-import { ROUTES } from '../../utils/constants.js'
-import { ConcejoMainFunctionsSection } from '../../components/concejo/ConcejoMainFunctionsSection.jsx'
-import { ConcejoCommissionsSection } from '../../components/concejo/ConcejoCommissionsSection.jsx'
-import { ConcejoContactInfoSection } from '../../components/concejo/ConcejoContactInfoSection.jsx'
-import { ConcejoIntroSection } from '../../components/concejo/ConcejoIntroSection.jsx'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { ChevronDown } from 'lucide-react'
+import { ContactWays } from '../../components/areas/AreaPageParts.jsx'
+import { Face, GovernmentPage, GovSection } from '../../components/government/GovernmentParts.jsx'
+import { PersonDialog } from '../../components/government/PersonDialog.jsx'
+import { NewsIcon } from '../../components/news/NewsIcon.jsx'
 
-const MEMBER_AVATAR_COLOR = '#0369a1'
+/** `**así**` se marca en negrita. */
+function Rich({ children }) {
+  return children.split(/\*\*([^*]+)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))
+}
 
-function MemberAvatar({ name, photoUrl }) {
-  const initials = getInitialsFromName(name)
-  if (photoUrl) {
-    return (
-      <img
-        src={photoUrl}
-        alt={name}
-        loading="lazy"
-        className="h-full w-full object-cover object-center"
-      />
-    )
-  }
+function PersonCard({ person, onOpen }) {
+  const { length } = person.commissions
+  // Sin nada más para contar, la tarjeta no se abre.
+  const more = Boolean(person.bio || person.contacts.length || length)
   return (
-    <div
-      className="flex h-full w-full items-center justify-center text-2xl font-bold tracking-wide text-white sm:text-3xl"
-      style={{
-        backgroundImage: `linear-gradient(135deg, ${MEMBER_AVATAR_COLOR} 0%, rgba(15, 23, 42, 0.9) 100%)`,
-      }}
-      aria-hidden
-    >
-      {initials}
-    </div>
+    <li className="nt-c go-person">
+      <div className="go-person__im">
+        <Face name={person.name} photoUrl={person.photoUrl} sizes="(min-width: 1024px) 420px, 50vw" />
+      </div>
+      <div className="go-person__b">
+        <h3>
+          {more ? (
+            <button type="button" onClick={() => onOpen(person.id)}>
+              {person.name}
+            </button>
+          ) : (
+            person.name
+          )}
+        </h3>
+        {person.role ? <p className="go-role">{person.role}</p> : null}
+        {length ? <p className="go-period">{length === 1 ? 'Integra 1 comisión' : `Integra ${length} comisiones`}</p> : null}
+      </div>
+    </li>
   )
 }
 
-function MemberCard({ member }) {
+function Seat({ seat, person, onOpen }) {
+  const body = (
+    <>
+      <span className="go-face">
+        <Face small name={person?.name || seat.name} photoUrl={person?.photoUrl} />
+      </span>
+      <span>
+        <b>{seat.name}</b>
+        {seat.label ? <small>{seat.label}</small> : null}
+      </span>
+    </>
+  )
+  return person ? (
+    <button type="button" className="go-seat" onClick={() => onOpen(person.id)}>
+      {body}
+    </button>
+  ) : (
+    <div className="go-seat">{body}</div>
+  )
+}
+
+function Commission({ item, personOf, onOpen }) {
+  const people = item.coordinating && !item.seats.length ? item.heads : item.seats
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="relative aspect-4/5 w-full overflow-hidden bg-slate-100">
-        <MemberAvatar name={member.name} photoUrl={member.photoUrl} />
+    <li id={`comision-${item.id}`} className={`nt-c go-com ${item.coordinating ? 'go-com--wide' : ''}`}>
+      <h3>
+        <span aria-hidden="true">{item.number}</span>
+        {item.name}
+      </h3>
+      {item.coordinating && !item.seats.length && people.length ? <p className="tu-sum tu-sum--all">La forman quienes presiden las demás comisiones.</p> : null}
+      <div className="go-seats">
+        {people.map((seat) => (
+          <Seat key={seat.label + seat.name} seat={seat} person={personOf(seat.personId)} onOpen={onOpen} />
+        ))}
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div>
-          <h3 className="text-lg font-bold tracking-tight text-slate-900">{member.name}</h3>
-          {member.role ? (
-            <p className="text-sm font-semibold text-sky-700">{member.role}</p>
-          ) : null}
-          {member.period ? (
-            <p className="mt-0.5 text-xs font-medium text-slate-500">
-              Período {member.period}
-            </p>
-          ) : null}
-        </div>
-        {member.bio ? (
-          <p className="text-sm leading-relaxed text-slate-700">{member.bio}</p>
+    </li>
+  )
+}
+
+function FunctionStep({ item, open }) {
+  return (
+    <details id={`funcion-${item.id}`} className="nt-c ar-step" open={open}>
+      <summary>
+        {item.title}
+        <ChevronDown size={22} aria-hidden="true" />
+      </summary>
+      <div className="go-fn">
+        {(item.paragraphs || []).map((text, i) => (
+          <p key={i}>
+            <Rich>{text}</Rich>
+          </p>
+        ))}
+        {item.subsections.length ? (
+          <div className="go-fn__parts" data-count={item.subsections.length}>
+            {item.subsections.map((part) => (
+              <section key={part.id}>
+                {part.title ? <h3>{part.title}</h3> : null}
+                {(part.paragraphs || []).map((text, i) => (
+                  <p key={i}>
+                    <Rich>{text}</Rich>
+                  </p>
+                ))}
+                {part.listGroups.map((group) => (
+                  <div key={group.id}>
+                    {group.title ? <h4>{group.title}</h4> : null}
+                    <ul>
+                      {(group.items || []).map((text, i) => (
+                        <li key={i}>
+                          <Rich>{text}</Rich>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {part.examples?.items?.length ? (
+                  <div className="go-fn__eg">
+                    <h4>{part.examples.title || 'Ejemplos'}</h4>
+                    <ul>
+                      {part.examples.items.map((text, i) => (
+                        <li key={i}>
+                          <Rich>{text}</Rich>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </section>
+            ))}
+          </div>
         ) : null}
-        {(member.email || member.phone) && (
-          <ul className="mt-auto space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
-            {member.email ? (
-              <li className="truncate">
-                <span className="font-semibold text-slate-700">Correo:</span>{' '}
-                <a
-                  className="text-sky-700 transition-colors hover:text-sky-900"
-                  href={`mailto:${member.email}`}
-                >
-                  {member.email}
-                </a>
-              </li>
-            ) : null}
-            {member.phone ? (
-              <li>
-                <span className="font-semibold text-slate-700">Teléfono:</span>{' '}
-                {member.phone}
-              </li>
-            ) : null}
-          </ul>
-        )}
       </div>
-    </article>
+    </details>
   )
 }
 
-function MemberCardSkeleton() {
+function Concejo({ data }) {
+  const { about, people, commissions, functions, info } = data
+  const { hash } = useLocation()
+  const [openId, setOpenId] = useState('')
+  const personOf = (id) => people.find((person) => person.id === id)
+  const jumps = [
+    people.length ? ['concejales', 'Concejales'] : null,
+    commissions.items.length ? ['comisiones-trabajo', 'Comisiones'] : null,
+    functions.items.length ? ['funciones-principales', 'Funciones'] : null,
+  ].filter(Boolean)
+
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'start' })
+  }, [hash])
+
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      <div className="aspect-4/5 w-full animate-pulse bg-slate-200/80" />
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="h-4 w-3/4 animate-pulse rounded bg-slate-200" />
-        <div className="h-3 w-1/2 animate-pulse rounded bg-slate-200" />
-        <div className="space-y-2 pt-2">
-          <div className="h-3 w-full animate-pulse rounded bg-slate-200/80" />
-          <div className="h-3 w-5/6 animate-pulse rounded bg-slate-200/80" />
+    <>
+      <PersonDialog person={personOf(openId)} onClose={() => setOpenId('')} />
+      {jumps.length ? (
+        <nav className="tu-jumps go-jumps" aria-label="En esta página">
+          {jumps.map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="nt-chip">
+              {label} <NewsIcon name="down" size={14} />
+            </a>
+          ))}
+        </nav>
+      ) : null}
+      <div className="ob-detail ar-detail--text">
+        {info.ways.length || info.note ? (
+          <aside id="contacto-concejo" className="ob-side" aria-label="Sesiones y contacto">
+            <section className="nt-c ob-info">
+              <h2>{info.title}</h2>
+              {info.intro ? <p className="go-note">{info.intro}</p> : null}
+              <ContactWays items={info.ways} />
+              {info.note ? <p className="go-note">{info.note}</p> : null}
+            </section>
+          </aside>
+        ) : null}
+        <div className="ob-body">
+          {about.paragraphs.length ? (
+            <section id="intro-concejo" aria-labelledby="go-que">
+              <h2 id="go-que">{about.title}</h2>
+              {about.paragraphs.map((text, i) => (
+                <p key={i} className="ob-text go-par">
+                  <Rich>{text}</Rich>
+                </p>
+              ))}
+            </section>
+          ) : null}
         </div>
       </div>
-    </div>
+      {people.length ? (
+        <GovSection id="concejales" title="Quiénes lo integran">
+          <ul className="go-people">
+            {people.map((person) => (
+              <PersonCard key={person.id} person={person} onOpen={setOpenId} />
+            ))}
+          </ul>
+        </GovSection>
+      ) : null}
+      {commissions.items.length ? (
+        <GovSection id="comisiones-trabajo" title={commissions.title} intro={commissions.intro}>
+          <ul className="go-coms">
+            {commissions.items.map((item) => (
+              <Commission key={item.id} item={item} personOf={personOf} onOpen={setOpenId} />
+            ))}
+          </ul>
+        </GovSection>
+      ) : null}
+      {functions.items.length ? (
+        <GovSection id="funciones-principales" title={functions.title}>
+          <div className="ar-steps">
+            {functions.items.map((item, i) => (
+              <FunctionStep key={item.id} item={item} open={i === 0} />
+            ))}
+          </div>
+        </GovSection>
+      ) : null}
+    </>
   )
 }
 
 export function ConcejoDeliberante() {
-  const apiEnabled = isApiConfigured()
-  const [content, setContent] = useState(() =>
-    apiEnabled
-      ? {
-          ...DEFAULT_CONCEJO_DELIBERANTE_CONTENT,
-          heroImageUrl: '',
-          introLogoUrl: '',
-          presidentPhotoUrl: '',
-          presidentName: '',
-          presidentRole: '',
-          presidentBio: '',
-          contactEmail: '',
-          contactPhone: '',
-          contactAddress: '',
-          contactHours: '',
-          members: [],
-          mainFunctions: { enabled: true, title: '', sections: [] },
-          commissions: { enabled: true, title: '', subtitle: '', items: [] },
-        }
-      : DEFAULT_CONCEJO_DELIBERANTE_CONTENT,
-  )
-  const [loading, setLoading] = useState(apiEnabled)
-
-  useEffect(() => {
-    let cancelled = false
-    async function loadContent() {
-      if (!apiEnabled) return
-      try {
-        const remote = await fetchConcejoDeliberanteContent()
-        if (!remote || cancelled) return
-        setContent(
-          mergeConcejoDeliberanteContent(DEFAULT_CONCEJO_DELIBERANTE_CONTENT, remote),
-        )
-      } catch {
-        // si falla la API, se conserva el contenido por defecto
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    loadContent()
-    return () => {
-      cancelled = true
-    }
-  }, [apiEnabled])
-
-  const membersList = useMemo(
-    () => sortConcejoMembers(content.members || []),
-    [content.members],
-  )
-  const totalMembers = membersList.length
-
-  const pageTitle = content.heroTitle?.trim() || 'Concejo Deliberante'
-  const hasPresidencia = Boolean(
-    content.presidentName || content.presidentRole || content.presidentBio,
-  )
-  const navSections = useMemo(
-    () => buildConcejoNavSections({ hasPresidencia }),
-    [hasPresidencia],
-  )
-
-  return (
-    <section className="relative -mt-[calc(var(--navbar-h,5rem)+1.25rem)] bg-[#f7f7f5] pb-10 pt-[calc(var(--navbar-h,5rem)+0.35rem)] sm:-mt-[calc(var(--navbar-h,5rem)+1.5rem)] sm:pb-14 sm:pt-[calc(var(--navbar-h,5rem)+0.5rem)]">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(56,189,248,0.06),transparent_55%)]"
-        aria-hidden
-      />
-
-      <Container className="relative max-w-[min(100%,96rem)]!">
-        <ConcejoPageNav title={pageTitle} sections={navSections} />
-
-        <RevealOnScroll variant="slow">
-          <section
-            id="intro-concejo"
-            className="scroll-mt-[calc(var(--navbar-h,5rem)+var(--concejo-subnav-h,3.25rem)+1rem)] rounded-2xl border border-[#e8e4dc] bg-[#fcfcfa] p-6 shadow-[0_1px_0_rgba(255,255,255,0.85)_inset,0_12px_40px_-28px_rgba(15,23,42,0.08)] sm:p-8 lg:p-10"
-          >
-            <ConcejoIntroSection
-              introTitle={content.introTitle}
-              introLogoUrl={content.introLogoUrl}
-              introParagraphs={content.introParagraphs}
-            />
-          </section>
-        </RevealOnScroll>
-
-        <RevealOnScroll variant="newsCardSlow" delayMs={60}>
-          <ConcejoMainFunctionsSection mainFunctions={content.mainFunctions} />
-        </RevealOnScroll>
-
-        {content.presidentName || content.presidentRole || content.presidentBio ? (
-          <RevealOnScroll variant="newsCardSlow" delayMs={80}>
-            <section
-              id="presidencia"
-              className="scroll-mt-[calc(var(--navbar-h,5rem)+var(--concejo-subnav-h,3.25rem)+1rem)] mt-8 overflow-hidden rounded-2xl border border-[#ddd7ca] bg-[#fcfcfa] shadow-sm"
-            >
-              <div className="grid gap-0 sm:grid-cols-12">
-                <div className="relative aspect-square w-full overflow-hidden bg-[#ece8df] sm:col-span-4 sm:aspect-auto sm:min-h-[220px]">
-                  <MemberAvatar name={content.presidentName} photoUrl={content.presidentPhotoUrl} />
-                </div>
-                <div className="flex flex-col justify-center gap-3 p-5 sm:col-span-8 sm:p-7 lg:p-8">
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
-                    Presidencia del Concejo
-                  </p>
-                  <h2 className="text-2xl font-bold tracking-tight text-[#171b22] sm:text-3xl">
-                    {content.presidentName}
-                  </h2>
-                  {content.presidentRole ? (
-                    <p className="-mt-1 text-sm font-semibold text-[#5c6169]">{content.presidentRole}</p>
-                  ) : null}
-                  {content.presidentBio ? (
-                    <p className="text-sm leading-relaxed text-[#4b505a] sm:text-base">
-                      {content.presidentBio}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            </section>
-          </RevealOnScroll>
-        ) : null}
-
-        <RevealOnScroll variant="newsCardSlow" delayMs={100}>
-          <section
-            id="concejales"
-            className="scroll-mt-[calc(var(--navbar-h,5rem)+var(--concejo-subnav-h,3.25rem)+1rem)] mt-8 rounded-2xl border border-[#ddd7ca] bg-[#fcfcfa] p-5 shadow-sm sm:p-6 lg:p-8"
-          >
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sky-800">
-                  Representación
-                </p>
-                <h2 className="mt-2 font-serif text-2xl font-bold tracking-tight text-[#171b22] sm:text-3xl">
-                  Cuerpo de Concejales
-                </h2>
-                <p className="mt-2 max-w-2xl text-sm text-[#5c6169]">
-                  Integrantes del cuerpo legislativo que representan a la ciudadanía.
-                </p>
-              </div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#6b7280]">
-                {totalMembers} {totalMembers === 1 ? 'integrante' : 'integrantes'}
-              </p>
-            </div>
-
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {loading
-                ? Array.from({ length: 6 }).map((_, i) => (
-                    <MemberCardSkeleton key={`sk-${i}`} />
-                  ))
-                : membersList.length === 0
-                  ? (
-                      <div className="col-span-full rounded-2xl border border-dashed border-[#ddd7ca] bg-[#faf9f6] px-4 py-10 text-center text-sm text-[#5c6169]">
-                        No hay concejales cargados por ahora.
-                      </div>
-                    )
-                  : membersList.map((m) => (
-                      <MemberCard key={m.id} member={m} />
-                    ))}
-            </div>
-          </section>
-        </RevealOnScroll>
-
-        <RevealOnScroll variant="newsCardSlow" delayMs={120}>
-          <ConcejoCommissionsSection commissions={content.commissions} />
-        </RevealOnScroll>
-
-        <RevealOnScroll variant="newsCardSlow" delayMs={140}>
-          <ConcejoContactInfoSection content={content} />
-        </RevealOnScroll>
-      </Container>
-    </section>
-  )
+  return <GovernmentPage page="concejo">{(data) => <Concejo data={data} />}</GovernmentPage>
 }

@@ -85,15 +85,7 @@ export const ROUTES = {
   adminSettingsHomeBanners: '/admin/settings/home-banners',
   adminSettingsHomeEmergency: '/admin/settings/home-emergency',
   adminSettingsHomeLive: '/admin/settings/home-live',
-  adminIntendencia: '/admin/intendencia',
-  adminLegisladorEste: '/admin/legislador-este',
-  adminConcejoDeliberante: '/admin/concejo-deliberante',
-  /** @deprecated Usar adminIntendencia — se mantiene por compatibilidad. */
-  adminSettingsIntendencia: '/admin/intendencia',
-  /** @deprecated Usar adminLegisladorEste */
-  adminSettingsLegisladorEste: '/admin/legislador-este',
-  /** @deprecated Usar adminConcejoDeliberante */
-  adminSettingsConcejoDeliberante: '/admin/concejo-deliberante',
+  adminGovernment: (page = 'intendencia') => `/admin/gobierno/${page}`,
   adminMyAreaServices: '/admin/my-area-services',
   adminAreaServiceEditor: (areaSlug, serviceId) =>
     `/admin/area-services/${areaSlug}/${serviceId}`,

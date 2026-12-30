@@ -169,6 +169,7 @@ export function AppRouter() {
           path="/agenda/:slug"
           element={<PreloadedPage name="eventDetail" page={EventDetail} fallback={<EventDetailSkeleton />} />}
         />
+        <Route path="/gobierno" element={<Navigate to="/gobierno/intendencia" replace />} />
         <Route
           path="/gobierno/intendencia"
           element={

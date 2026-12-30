@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog.jsx'
 import { SortableList } from '../news/SortableList.jsx'
 
 /**
- * Lista ↔ ficha dentro de la misma pantalla. No guarda: todo queda en el formulario del área.
+ * Lista ↔ ficha dentro de la misma pantalla. No guarda: todo queda en el formulario.
  * `words`: { one, add, none, hint }. `onChange` recibe una función sobre la lista.
  */
 export function Collection({ items, words, max, make, nameOf, metaOf, thumbOf, focusId, openId, onOpen, onChange, sortable = true, intro, children }) {
@@ -56,7 +56,7 @@ export function Collection({ items, words, max, make, nameOf, metaOf, thumbOf, f
         open={Boolean(target)}
         onClose={() => setTarget(null)}
         title={`¿Eliminar ${words.one}?`}
-        description={`Se quita «${(target && nameOf(target)) || 'sin nombre'}». El cambio se aplica en el sitio cuando guardes el área.`}
+        description={`Se quita «${(target && nameOf(target)) || 'sin nombre'}». El cambio se aplica en el sitio cuando guardes.`}
         confirmLabel="Eliminar"
         onConfirm={() => {
           onChange((prev) => prev.filter((item) => item.id !== target.id))

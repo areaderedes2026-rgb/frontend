@@ -1,192 +1,140 @@
-import { useCallback, useEffect, useState } from 'react'
-import { AdminLegisladorEsteEditorPreview } from '../../components/admin/AdminLegisladorEsteEditorPreview.jsx'
-import { AdminPageShell } from '../../components/admin/AdminPageShell.jsx'
-import { Toast } from '../../components/ui/Toast.jsx'
+import { Collection } from '../../components/admin/areas/Collection.jsx'
+import { Sublist } from '../../components/admin/areas/Sublist.jsx'
+import { GovernmentEditor } from '../../components/admin/government/GovernmentEditor.jsx'
+import { Field, HeadCard, LeaderCards, OfficeContactCard, PdfField, SectionCard } from '../../components/admin/government/GovernmentFields.jsx'
 import {
-  DEFAULT_LEGISLADOR_ESTE_CONTENT,
-  mergeLegisladorEsteContent,
-} from '../../data/legisladorEsteContent.js'
-import { useContentEditorConcurrencyConflict } from '../../hooks/useContentEditorConcurrencyConflict.jsx'
-import {
-  fetchLegisladorEsteContent,
-  updateLegisladorEsteContent,
-} from '../../services/legisladorEsteService.js'
-import { isApiConfigured } from '../../utils/apiConfig.js'
+  LIMITS,
+  legisladorProblem,
+  legisladorToForm,
+  legisladorToPayload,
+  newLaw,
+  newLegislatorCommission,
+  newYear,
+  repeatedLaws,
+  sameTextLaws,
+} from '../../utils/governmentEditorState.js'
 
-function cloneContent(c) {
-  return JSON.parse(JSON.stringify(c))
+const STATE = { toForm: legisladorToForm, toPayload: legisladorToPayload, problemOf: legisladorProblem }
+const KEYS = ['legislatorName', 'legislatorRole', 'legislatorBio', 'legislatorPhotoUrl']
+const partsOf = (form) => [
+  ['datos', 'Datos'],
+  ['proyectos', 'Proyectos'],
+  ['comisiones', 'Comisiones', form.commissions.items.length],
+  ['leyes', 'Leyes', form.laws.items.length],
+]
+
+function LawWarnings({ items }) {
+  const repeated = repeatedLaws(items)
+  const same = sameTextLaws(items)
+  if (!repeated.length && !same.length) return null
+  return (
+    <div className="na-warn na-warn--flat">
+      {repeated.length ? <p>Cargada más de una vez: ley {repeated.join(', ')}.</p> : null}
+      {same.length ? <p>Con el mismo texto que otra: {same.map((item) => item.number).join(', ')}. En el sitio salen juntas; si es un error, corregí el texto.</p> : null}
+    </div>
+  )
 }
 
 export function AdminLegisladorEste() {
-  const [form, setForm] = useState(() => cloneContent(DEFAULT_LEGISLADOR_ESTE_CONTENT))
-  const [contentUpdatedAt, setContentUpdatedAt] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-  const [toast, setToast] = useState(null)
-  const dismissToast = useCallback(() => setToast(null), [])
-
-  const apiAvailable = isApiConfigured()
-
-  const loadFromServer = useCallback(async () => {
-    const remote = await fetchLegisladorEsteContent()
-    const merged = mergeLegisladorEsteContent(
-      DEFAULT_LEGISLADOR_ESTE_CONTENT,
-      remote || {},
-    )
-    setForm(cloneContent(merged))
-    setContentUpdatedAt(remote?.updatedAt || null)
-    setError('')
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    async function loadContent() {
-      setError('')
-      setLoading(true)
-      if (!apiAvailable) {
-        if (!cancelled) setLoading(false)
-        return
-      }
-      try {
-        await loadFromServer()
-      } catch (e) {
-        if (!cancelled) setError(e.message || 'No se pudo cargar Legislador por el Este.')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    loadContent()
-    return () => {
-      cancelled = true
-    }
-  }, [apiAvailable, loadFromServer])
-
-  const buildPayload = useCallback(
-    (forceOverwrite = false) => ({
-      expectedUpdatedAt: contentUpdatedAt,
-      forceOverwrite,
-      heroEyebrow: String(form.heroEyebrow || '').trim(),
-      heroTitle: String(form.heroTitle || '').trim(),
-      heroSubtitle: String(form.heroSubtitle || ''),
-      heroImageUrl: String(form.heroImageUrl || '').trim(),
-      legislatorName: String(form.legislatorName || '').trim(),
-      legislatorRole: String(form.legislatorRole || '').trim(),
-      legislatorBio: String(form.legislatorBio || ''),
-      legislatorPhotoUrl: String(form.legislatorPhotoUrl || '').trim(),
-      contactEmail: String(form.contactEmail || '').trim(),
-      contactPhone: String(form.contactPhone || '').trim(),
-      officeHours: String(form.officeHours || '').trim(),
-      showLegislatorPhoto: Boolean(form.showLegislatorPhoto),
-      showLegislatorRole: Boolean(form.showLegislatorRole),
-      showLegislatorBio: Boolean(form.showLegislatorBio),
-      showContactPanel: Boolean(form.showContactPanel),
-      showContactEmail: Boolean(form.showContactEmail),
-      showContactPhone: Boolean(form.showContactPhone),
-      showOfficeHours: Boolean(form.showOfficeHours),
-      showContactNote: Boolean(form.showContactNote),
-      presentedProjects: form.presentedProjects || {},
-      commissions: form.commissions || {},
-      laws: form.laws || {},
-      showPresentedProjects: Boolean(form.showPresentedProjects),
-      showCommissions: Boolean(form.showCommissions),
-      showLaws: Boolean(form.showLaws),
-      projectsPdfUrl: String(form.projectsPdfUrl || '').trim(),
-      showProjectsPdfButton: Boolean(form.showProjectsPdfButton),
-    }),
-    [contentUpdatedAt, form],
-  )
-
-  const persistContent = useCallback(
-    async ({ forceOverwrite = false } = {}) => {
-      const saved = await updateLegisladorEsteContent(buildPayload(forceOverwrite))
-      const merged = mergeLegisladorEsteContent(
-        DEFAULT_LEGISLADOR_ESTE_CONTENT,
-        saved || {},
-      )
-      setForm(cloneContent(merged))
-      setContentUpdatedAt(saved?.updatedAt || null)
-      setError('')
-      setToast({
-        variant: 'success',
-        message: 'Se guardaron los cambios de Legislador por el Este.',
-      })
-    },
-    [buildPayload],
-  )
-
-  const { conflictDialog, handleConflict } = useContentEditorConcurrencyConflict({
-    reloadFromServer: loadFromServer,
-    persistContent,
-    entityLabel: 'Legislador por el Este',
-    onReloadSuccess: () =>
-      setToast({
-        variant: 'success',
-        message: 'Se cargó la última versión del servidor.',
-      }),
-    onReloadError: (e) =>
-      setToast({
-        variant: 'error',
-        message: e.message || 'No se pudo recargar el contenido.',
-      }),
-    onForceSaveError: (e) => {
-      const msg = e.message || 'No se pudo guardar Legislador por el Este.'
-      setError(msg)
-      setToast({ variant: 'error', message: msg })
-    },
-  })
-
-  async function handleSubmit(event) {
-    event?.preventDefault?.()
-    setError('')
-    if (!apiAvailable) {
-      setToast({
-        variant: 'error',
-        message: 'No hay conexión disponible con el backend.',
-      })
-      return
-    }
-    setSaving(true)
-    try {
-      await persistContent()
-    } catch (e) {
-      if (handleConflict(e)) return
-      setError(e.message || 'No se pudo guardar Legislador por el Este.')
-      setToast({
-        variant: 'error',
-        message: e.message || 'No se pudo guardar Legislador por el Este.',
-      })
-    } finally {
-      setSaving(false)
-    }
-  }
-
   return (
-    <>
-      {conflictDialog}
-      {toast ? <Toast variant={toast.variant} message={toast.message} onDismiss={dismissToast} /> : null}
-      <AdminPageShell showBackLink={false} maxWidthClass="max-w-7xl" variant="plain">
-        <h1 className="sr-only">Administrar Legislador por el Este</h1>
-        {!apiAvailable ? (
-          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-            Esta sección requiere conexión activa con el backend para guardar cambios.
+    <GovernmentEditor page="legislador" state={STATE} partsOf={partsOf}>
+      {({ form, on, patch, part, list, upload, changeItems, patchPart }) => {
+        const { presentedProjects: projects, commissions, laws } = form
+        if (part === 'proyectos') {
+          return (
+            <div className="na-one na-stack">
+              <section className="na-card">
+                <h2>Proyectos por año</h2>
+                <Sublist
+                  items={projects.items}
+                  max={LIMITS.years}
+                  noun="año"
+                  add="Agregar año"
+                  make={newYear}
+                  nameOf={(item) => item.year}
+                  focusId={(item) => `go-count-${item.id}`}
+                  onChange={changeItems('presentedProjects')}
+                >
+                  {(item, set) => (
+                    <div className="na-two">
+                      <Field label="Año" id={`go-year-${item.id}`} inputMode="numeric" maxLength={4} value={item.year} onChange={(event) => set({ year: event.target.value })} />
+                      <Field label="Cantidad" id={`go-count-${item.id}`} inputMode="numeric" maxLength={5} value={item.count} onChange={(event) => set({ count: event.target.value })} />
+                    </div>
+                  )}
+                </Sublist>
+              </section>
+              <section className="na-card">
+                <h2>PDF con todos los proyectos</h2>
+                <PdfField id="go-pdf" value={form.projectsPdfUrl} onChange={(projectsPdfUrl) => patch({ projectsPdfUrl })} upload={upload} />
+              </section>
+              <SectionCard section={projects} patch={patchPart('presentedProjects')} titleHint="Proyectos presentados" />
+            </div>
+          )
+        }
+        if (part === 'comisiones') {
+          return (
+            <Collection
+              {...list}
+              items={commissions.items}
+              max={LIMITS.legislatorCommissions}
+              words={{ one: 'esta comisión', add: 'Agregar comisión', none: 'Todavía no hay comisiones', hint: 'Cargá las comisiones de la Legislatura que integra.' }}
+              make={newLegislatorCommission}
+              nameOf={(item) => item.name}
+              metaOf={(item) => item.roleLabel}
+              thumbOf={(item) => <span className="na-thumb go-thumb">{commissions.items.indexOf(item) + 1}</span>}
+              focusId="go-com-name"
+              onChange={changeItems('commissions')}
+              intro={<SectionCard section={commissions} patch={patchPart('commissions')} titleHint="Comisiones que integra" />}
+            >
+              {(item, set) => (
+                <section className="na-card">
+                  <Field label="Nombre de la comisión" id="go-com-name" maxLength={240} value={item.name} placeholder="Comisión de Cultura" onChange={(event) => set({ name: event.target.value })} />
+                  <Field label="Qué cargo tiene" maxLength={80} value={item.roleLabel} placeholder="Presidente" onChange={(event) => set({ roleLabel: event.target.value })} />
+                  <Field label="De qué se ocupa (opcional)" rows={5} maxLength={2500} value={item.competencies} onChange={(event) => set({ competencies: event.target.value })} />
+                </section>
+              )}
+            </Collection>
+          )
+        }
+        if (part === 'leyes') {
+          return (
+            <div className="na-one na-stack">
+              {list.openId ? null : <LawWarnings items={laws.items} />}
+              <Collection
+                {...list}
+                items={laws.items}
+                max={LIMITS.laws}
+                words={{ one: 'esta ley', add: 'Agregar ley', none: 'Todavía no hay leyes', hint: 'Cargá el número y de qué trata cada una.' }}
+                make={newLaw}
+                nameOf={(item) => (item.number ? `Ley ${item.number}` : '')}
+                metaOf={(item) => item.body}
+                thumbOf={(item) => <span className="na-thumb go-thumb">{laws.items.indexOf(item) + 1}</span>}
+                focusId="go-law-number"
+                onChange={changeItems('laws')}
+                intro={<SectionCard section={laws} patch={patchPart('laws')} titleHint="Leyes" />}
+              >
+                {(item, set) => (
+                  <section className="na-card">
+                    <Field label="Número de ley" id="go-law-number" maxLength={40} value={item.number} placeholder="9840" onChange={(event) => set({ number: event.target.value })} />
+                    <Field label="De qué trata" rows={6} maxLength={4000} value={item.body} onChange={(event) => set({ body: event.target.value })} />
+                  </section>
+                )}
+              </Collection>
+            </div>
+          )
+        }
+        return (
+          <div className="na-editor">
+            <div className="na-main">
+              <LeaderCards form={form} on={on} patch={patch} upload={upload} keys={KEYS} heading="Quién es" roleHint="Legislador Provincial" />
+            </div>
+            <aside className="na-aside" aria-label="Contacto y encabezado">
+              <OfficeContactCard form={form} on={on} patch={patch} />
+              <HeadCard form={form} on={on} />
+            </aside>
           </div>
-        ) : null}
-
-        {loading ? (
-          <div className="h-64 animate-pulse rounded-3xl bg-slate-100" />
-        ) : (
-          <AdminLegisladorEsteEditorPreview
-            form={form}
-            setForm={setForm}
-            loading={loading}
-            saving={saving}
-            error={error}
-            onSubmit={handleSubmit}
-            apiAvailable={apiAvailable}
-          />
-        )}
-      </AdminPageShell>
-    </>
+        )
+      }}
+    </GovernmentEditor>
   )
 }

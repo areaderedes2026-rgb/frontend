@@ -146,7 +146,7 @@ export function PdfFitViewer({ url, fallbackHref, title = 'Documento PDF' }) {
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-100/90">
           <p className="inline-flex items-center gap-2 text-sm font-medium text-slate-600">
             <Spinner />
-            Cargando folleto…
+            Cargando documento…
           </p>
         </div>
       ) : null}

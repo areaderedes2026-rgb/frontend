@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
-import { Globe, Info, Mail, MapPin, Phone } from 'lucide-react'
+import { CalendarDays, Clock, Globe, Info, Mail, MapPin, Phone } from 'lucide-react'
 import { areaIcon, modeOf, toneOf } from '../../data/areaCatalog.js'
 import { ROUTES } from '../../utils/constants.js'
 import { formatPhoneDisplay, toTelHref } from '../../utils/telHref.js'
@@ -75,6 +75,9 @@ const WAYS = {
   email: [Mail, (value) => `mailto:${value}`, (value) => value],
   link: [Globe, (value) => value, (value) => value.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')],
   text: [Info, () => '', (value) => value],
+  date: [CalendarDays, () => '', (value) => value],
+  hours: [Clock, () => '', (value) => value],
+  place: [MapPin, () => '', (value) => value],
 }
 
 /** Teléfono, correo o enlace: se toca y llama, escribe o abre. */

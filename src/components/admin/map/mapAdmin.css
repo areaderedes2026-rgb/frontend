@@ -73,9 +73,6 @@
   }
 }
 @media (max-width: 640px) {
-  .na .na-two--stack {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .na-row--place {
     grid-template-columns: 40px minmax(0, 1fr) auto;
     gap: 10px;

@@ -1442,3 +1442,9 @@ textarea.na-input {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Dos campos de texto largo, uno debajo del otro en celular. */
+@media (max-width: 767px) {
+  .na .na-two--stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -113,26 +113,10 @@ export function AdminLayout() {
   const mobileNavId = `${navId}-mobile`
   const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [gobiernoOpen, setGobiernoOpen] = useState(false)
   const [nuestraCiudadOpen, setNuestraCiudadOpen] = useState(false)
   const [civicNew, setCivicNew] = useState(0)
 
-  const intendenciaActive =
-    pathname === ROUTES.adminIntendencia ||
-    pathname.startsWith(`${ROUTES.adminIntendencia}/`)
-  const concejoActive =
-    pathname === ROUTES.adminConcejoDeliberante ||
-    pathname.startsWith(`${ROUTES.adminConcejoDeliberante}/`)
-  const legisladorActive =
-    pathname === ROUTES.adminLegisladorEste ||
-    pathname.startsWith(`${ROUTES.adminLegisladorEste}/`)
-  const gobiernoActive = intendenciaActive || concejoActive || legisladorActive
-
-  const settingsActive =
-    pathname.startsWith(`${ROUTES.adminSettings}/`) &&
-    !pathname.startsWith('/admin/settings/intendencia') &&
-    !pathname.startsWith('/admin/settings/legislador-este') &&
-    !pathname.startsWith('/admin/settings/concejo-deliberante')
+  const settingsActive = pathname.startsWith(`${ROUTES.adminSettings}/`)
   const fillViewport = pathname === ROUTES.adminSettings
   const newsActive =
     pathname === ROUTES.adminNews || pathname.startsWith(`${ROUTES.adminNews}/`)
@@ -176,11 +160,6 @@ export function AdminLayout() {
       /* ignore */
     }
   }, [])
-
-  // Abrir submenú Gobierno al estar en una de sus secciones
-  useEffect(() => {
-    if (gobiernoActive) setGobiernoOpen(true)
-  }, [gobiernoActive])
 
   useEffect(() => {
     if (nuestraCiudadActive) setNuestraCiudadOpen(true)
@@ -312,59 +291,15 @@ export function AdminLayout() {
           Obras
         </NavLink>
 
-        <div className="space-y-1">
-          <button
-            type="button"
-            className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-all duration-200 ${
-              gobiernoActive
-                ? 'bg-sky-50 text-sky-800 ring-1 ring-sky-200/80'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-            aria-expanded={gobiernoOpen}
-            onClick={() => setGobiernoOpen((v) => !v)}
-          >
-            <span>Gobierno</span>
-            <ChevronDownIcon open={gobiernoOpen} />
-          </button>
-          {gobiernoOpen ? (
-            <div className="ml-2 space-y-0.5 border-l border-slate-200 pl-2">
-              <NavLink
-                to={ROUTES.adminIntendencia}
-                onMouseEnter={() => preloadAdminRoute('settingsIntendencia')}
-                onFocus={() => preloadAdminRoute('settingsIntendencia')}
-                onClick={closeMobile}
-                className={({ isActive }) =>
-                  subNavClass({ isActive: isActive || intendenciaActive })
-                }
-              >
-                Intendencia
-              </NavLink>
-              <NavLink
-                to={ROUTES.adminConcejoDeliberante}
-                onMouseEnter={() => preloadAdminRoute('settingsConcejoDeliberante')}
-                onFocus={() => preloadAdminRoute('settingsConcejoDeliberante')}
-                onClick={closeMobile}
-                className={({ isActive }) =>
-                  subNavClass({ isActive: isActive || concejoActive })
-                }
-              >
-                Concejo deliberante
-              </NavLink>
-              <NavLink
-                to={ROUTES.adminLegisladorEste}
-                onMouseEnter={() => preloadAdminRoute('settingsLegisladorEste')}
-                onFocus={() => preloadAdminRoute('settingsLegisladorEste')}
-                onClick={closeMobile}
-                className={({ isActive }) =>
-                  subNavClass({ isActive: isActive || legisladorActive })
-                }
-              >
-                Legislador por el Este
-              </NavLink>
-            </div>
-          ) : null}
-        </div>
-
+        <NavLink
+          to={ROUTES.adminGovernment()}
+          onMouseEnter={() => preloadAdminRoute('settingsIntendencia')}
+          onFocus={() => preloadAdminRoute('settingsIntendencia')}
+          onClick={closeMobile}
+          className={navClass({ isActive: pathname.startsWith('/admin/gobierno') })}
+        >
+          Gobierno
+        </NavLink>
         <NavLink
           to={ROUTES.adminAreas}
           onMouseEnter={() => preloadAdminRoute('areas')}

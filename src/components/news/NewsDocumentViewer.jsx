@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react'
+import { downloadPdf } from '../../utils/downloadPdf.js'
 import { resolveMediaUrl } from '../../utils/imageUrl.js'
 import { PdfFitViewer } from './PdfFitViewer.jsx'
 
@@ -91,7 +92,7 @@ function ExternalGlyph() {
   )
 }
 
-function DocumentPreviewDialog({ file, onClose }) {
+export function DocumentPreviewDialog({ file, onClose }) {
   const titleId = useId()
   const label = String(file?.label || '').trim() || 'Folleto'
   const href = openUrlFor(file?.url)
@@ -136,11 +137,23 @@ function DocumentPreviewDialog({ file, onClose }) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(event) => {
+              // Los subidos al panel no tienen extensión: abiertos directo, bajan un archivo que no se puede abrir.
+              if (drive || /\.pdf($|\?)/i.test(href)) return
+              event.preventDefault()
+              downloadPdf(href, label).catch(() => window.open(href, '_blank', 'noopener'))
+            }}
             className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-900 sm:text-sm"
           >
             <ExternalGlyph />
-            <span className="hidden sm:inline">Abrir en pestaña nueva</span>
-            <span className="sm:hidden">Abrir</span>
+            {drive || /\.pdf($|\?)/i.test(href) ? (
+              <>
+                <span className="hidden sm:inline">Abrir en pestaña nueva</span>
+                <span className="sm:hidden">Abrir</span>
+              </>
+            ) : (
+              'Descargar'
+            )}
           </a>
           <button
             type="button"

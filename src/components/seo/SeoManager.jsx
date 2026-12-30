@@ -120,7 +120,7 @@ function routeSeo(pathname, { fdcPublic = false } = {}) {
     return {
       title: 'Intendencia | Municipalidad de Trancas',
       description:
-        'Informacion institucional de la Intendencia de Trancas: gestion, contacto y articulacion con las areas.',
+        'Quién está a cargo de la Intendencia de Trancas, sus ejes de gestión y cómo contactarla.',
     }
   }
   if (pathname === '/fiesta-del-caballo') {
@@ -244,7 +244,7 @@ function routeSeo(pathname, { fdcPublic = false } = {}) {
   if (pathname === '/gobierno/concejo-deliberante') {
     return {
       title: 'Concejo Deliberante | Municipalidad de Trancas',
-      description: 'Concejo Deliberante de Trancas: información institucional.',
+      description: 'Quiénes integran el Concejo Deliberante de Trancas, sus comisiones, cuándo sesiona y cómo contactarlo.',
     }
   }
   return { title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION }
