@@ -1,0 +1,76 @@
+/* Panel de Áreas: lo que suma a newsAdmin.css. */
+.na-tabs button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-bottom: 3px solid transparent;
+  color: var(--color-city-muted);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.na-tabs button:hover {
+  color: var(--color-city-ink);
+}
+.na-tabs button[aria-current] {
+  border-color: var(--color-city-ink);
+  color: var(--color-city-ink);
+}
+.na-tabs small {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e4e7de;
+  font-size: 12px;
+  text-align: center;
+}
+.na-one {
+  max-width: 860px;
+  min-width: 0;
+  margin-bottom: 24px;
+}
+.na-thumb.ar-tile {
+  height: 64px;
+  border-radius: 16px;
+  background: var(--tone-soft);
+}
+.na-row__title button {
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.na-row__title button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+.na-part__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.na-part__head h2 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.na-iconpick button {
+  color: var(--tone-ink);
+}
+.na-iconpick button[aria-pressed='true'] {
+  background: var(--tone);
+}
+.na-iconpick button[data-tone='sun'][aria-pressed='true'] {
+  color: var(--color-city-ink);
+}
+.na-areaview .nt-card {
+  box-shadow: none;
+}
+.na-areaview .ar-card .nt-card__b {
+  display: block;
+}

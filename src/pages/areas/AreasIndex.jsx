@@ -1,337 +1,132 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AreasHeroHeader } from '../../components/areas/AreasHeroHeader.jsx'
-import { RevealOnScroll } from '../../components/home/RevealOnScroll.jsx'
-import { Container } from '../../components/ui/Container.jsx'
-import { useAreas } from '../../hooks/useAreas.js'
-import { fetchAreasPageContent } from '../../services/areasPageService.js'
-import {
-  DEFAULT_AREAS_PAGE_HERO,
-  mergePageHeroCover,
-  pageHeroToHeaderProps,
-} from '../../data/pageHeroCoverContent.js'
-import { isApiConfigured } from '../../utils/apiConfig.js'
+import { useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { AreaCard, AreasSkeleton } from '../../components/areas/AreaCard.jsx'
+import { NewsSearch } from '../../components/news/NewsSearch.jsx'
+import { foldText } from '../../data/neighborhoodsContent.js'
+import { useAreaTopics, useAreas } from '../../hooks/useAreas.js'
+import { usePageSeo } from '../../hooks/usePageSeo.js'
+import { useScrollMemory } from '../../hooks/useScrollMemory.js'
+import { ROUTES } from '../../utils/constants.js'
+import '../../components/news/noticias.css'
+import '../../components/tourism/turismo.css'
+import '../../components/areas/areas.css'
 
-const DEFAULT_AREAS_HERO_IMAGE =
-  'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=80'
+const MAX_FOUND = 3
 
-function normalizeSearch(text) {
-  return String(text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-}
+/** Todo lo que se nombra dentro de un área, con su enlace. */
+const insideOf = (slug, topics) =>
+  topics
+    ? [
+        ...topics.services.map(({ id, name }) => ({ name, to: ROUTES.areaServiceDetail(slug, encodeURIComponent(id)) })),
+        ...topics.procedures.map(({ id, name }) => ({ name, to: `${ROUTES.area(slug)}#tramite-${encodeURIComponent(id)}` })),
+        ...topics.offices.map(({ id, name }) => ({ name, to: ROUTES.areaOffice(slug, id) })),
+        ...topics.schools.map(({ name }) => ({ name, to: `${ROUTES.area(slug)}#escuelas-area` })),
+      ]
+    : []
 
-function sortAreasCopy(list, mode) {
-  const copy = [...list]
-  if (mode === 'alpha') {
-    copy.sort((a, b) =>
-      String(a.title || '').localeCompare(String(b.title || ''), 'es', {
-        sensitivity: 'base',
-      }),
-    )
-    return copy
+function search(areas, topics, query) {
+  const words = foldText(query).split(/\s+/).filter(Boolean)
+  const has = (text) => words.every((word) => foldText(text).includes(word))
+  const results = []
+  for (const area of areas) {
+    const found = words.length ? insideOf(area.slug, topics[area.slug]).filter((item) => has(item.name)).slice(0, MAX_FOUND) : []
+    const byTitle = has(area.title)
+    if (byTitle || found.length || has(`${area.title} ${area.description}`)) results.push({ area, found, rank: byTitle ? 0 : found.length ? 1 : 2 })
   }
-  copy.sort((a, b) => {
-    const pa = Number(a.sortOrder) || 0
-    const pb = Number(b.sortOrder) || 0
-    if (pa !== pb) return pa - pb
-    return String(a.title || '').localeCompare(String(b.title || ''), 'es', {
-      sensitivity: 'base',
-    })
-  })
-  return copy
-}
-
-function AreasDirectoryToolbar({
-  directoryQuery,
-  directorySort,
-  onSortChange,
-  areasCount,
-  resultsCount,
-}) {
-  const isFiltering = Boolean(directoryQuery.trim())
-
-  return (
-    <RevealOnScroll variant="slow">
-      <div
-        className="mt-8 flex flex-col gap-4 rounded-2xl border border-[#e8e4dc] bg-[#fcfcfa]/95 p-4 shadow-[0_1px_0_rgba(255,255,255,0.85)_inset,0_12px_40px_-28px_rgba(15,23,42,0.18)] backdrop-blur-[2px] sm:flex-row sm:items-center sm:justify-between sm:p-5"
-        aria-label="Orden del directorio de áreas"
-      >
-        <p className="text-xs text-[#6b7280] sm:text-sm">
-          {isFiltering ? (
-            <>
-              <span className="font-semibold tabular-nums text-[#374151]">{resultsCount}</span>
-              {resultsCount === 1 ? ' resultado' : ' resultados'}
-              {directorySort === 'priority' ? ' · orden por defecto' : ' · orden alfabético'}
-            </>
-          ) : (
-            <>
-              Mostrando las{' '}
-              <span className="font-semibold text-[#374151]">{areasCount}</span> áreas
-              {directorySort === 'priority'
-                ? ' en orden por defecto.'
-                : ' en orden alfabético.'}
-            </>
-          )}
-        </p>
-        <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row sm:items-center">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#6b7280] sm:mr-1">
-            Orden
-          </span>
-          <div className="inline-flex rounded-xl border border-[#ddd7ca] bg-[#f4f1eb] p-0.5 shadow-sm">
-            <button
-              type="button"
-              onClick={() => onSortChange('priority')}
-              className={`rounded-[10px] px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
-                directorySort === 'priority'
-                  ? 'bg-white text-[#0f172a] shadow-sm ring-1 ring-[#e5e2da]'
-                  : 'text-[#5c6169] hover:text-[#171b22]'
-              }`}
-              aria-pressed={directorySort === 'priority'}
-            >
-              Por defecto
-            </button>
-            <button
-              type="button"
-              onClick={() => onSortChange('alpha')}
-              className={`rounded-[10px] px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
-                directorySort === 'alpha'
-                  ? 'bg-white text-[#0f172a] shadow-sm ring-1 ring-[#e5e2da]'
-                  : 'text-[#5c6169] hover:text-[#171b22]'
-              }`}
-              aria-pressed={directorySort === 'alpha'}
-            >
-              A–Z
-            </button>
-          </div>
-        </div>
-      </div>
-    </RevealOnScroll>
-  )
-}
-
-function AreasGridSkeleton() {
-  return (
-    <ul className="mt-10 grid gap-5 sm:mt-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {Array.from({ length: 8 }, (_, idx) => (
-        <li key={`area-skeleton-${idx}`} className="animate-pulse overflow-hidden rounded-2xl border border-[#ddd7ca] bg-[#fcfcfa]">
-          <div className="aspect-16/10 bg-slate-200" />
-          <div className="space-y-3 p-5">
-            <div className="h-6 w-3/4 rounded bg-slate-200" />
-            <div className="h-4 w-full rounded bg-slate-100" />
-            <div className="h-4 w-5/6 rounded bg-slate-100" />
-          </div>
-        </li>
-      ))}
-    </ul>
-  )
+  return words.length ? results.sort((a, b) => a.rank - b.rank) : results
 }
 
 export function AreasIndex() {
-  const apiEnabled = isApiConfigured()
-  const { areas, loading, error } = useAreas()
-  const [pageContent, setPageContent] = useState(DEFAULT_AREAS_PAGE_HERO)
-  const [pageContentHydrated, setPageContentHydrated] = useState(!apiEnabled)
-  const [directoryQuery, setDirectoryQuery] = useState('')
-  const [directorySort, setDirectorySort] = useState('priority')
-  const featured = areas[0] ?? null
-  const heroImage = useMemo(() => {
-    const url = pageContent.heroImageUrl?.trim()
-    return url || DEFAULT_AREAS_HERO_IMAGE
-  }, [pageContent.heroImageUrl])
+  const { areas, loading, failed, retry } = useAreas()
+  const topics = useAreaTopics()
+  const [params, setParams] = useSearchParams()
+  useScrollMemory(!loading)
 
-  const directoryAreas = useMemo(() => {
-    const q = normalizeSearch(directoryQuery.trim())
-    const filtered = q
-      ? areas.filter((area) =>
-          normalizeSearch(
-            `${area.title || ''} ${area.slug || ''} ${area.description || ''}`,
-          ).includes(q),
-        )
-      : areas
-    return sortAreasCopy(filtered, directorySort)
-  }, [areas, directoryQuery, directorySort])
+  usePageSeo(
+    useMemo(
+      () => ({
+        title: 'Áreas municipales | Municipalidad de Trancas',
+        description: 'Todas las áreas de la Municipalidad de Trancas: qué hace cada una, sus servicios y trámites, quién está a cargo y cómo contactarla.',
+      }),
+      [],
+    ),
+  )
 
-  useEffect(() => {
-    let cancelled = false
-    if (!apiEnabled) return () => {}
-    fetchAreasPageContent()
-      .then((content) => {
-        if (!cancelled) {
-          setPageContent(mergePageHeroCover(DEFAULT_AREAS_PAGE_HERO, content))
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setPageContent(DEFAULT_AREAS_PAGE_HERO)
-      })
-      .finally(() => {
-        if (!cancelled) setPageContentHydrated(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [apiEnabled])
+  const q = (params.get('q') || '').slice(0, 120).trim()
+  const sorted = params.get('orden') === 'az'
+  const results = search(areas, topics, q)
+  if (sorted) results.sort((a, b) => a.area.title.localeCompare(b.area.title, 'es'))
 
-  function scrollToDirectory() {
-    document.getElementById('areas-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  const primaryHrefOverride =
-    pageContent.primaryHref === '#areas-grid' && featured?.slug
-      ? `/areas/${featured.slug}`
-      : undefined
-
-  const heroProps = {
-    ...(pageContentHydrated
-      ? pageHeroToHeaderProps(pageContent, DEFAULT_AREAS_PAGE_HERO, { primaryHrefOverride })
-      : {}),
-    imageUrl: pageContentHydrated ? heroImage : '',
-    contentReady: pageContentHydrated,
-    searchQuery: directoryQuery,
-    onSearchChange: setDirectoryQuery,
-    onSearchSubmit: scrollToDirectory,
-    searchDisabled: loading,
-  }
-
-  if (loading) {
-    return (
-      <section className="relative -mt-[calc(var(--navbar-h,5rem)+1.5rem)] overflow-hidden bg-linear-to-b from-[#f1eee8] via-[#f7f7f5] to-[#fcfcfa] pb-8 sm:-mt-[calc(var(--navbar-h,5rem)+2rem)] sm:pb-12">
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_85%_45%_at_20%_-10%,rgba(56,189,248,0.12),transparent_60%)]"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_100%_10%,rgba(15,23,42,0.12),transparent_70%)]"
-          aria-hidden
-        />
-        <AreasHeroHeader {...heroProps} searchDisabled />
-        <Container className="relative" id="contenido-areas">
-          <AreasGridSkeleton />
-        </Container>
-      </section>
-    )
-  }
-
-  if (error) {
-    return (
-      <section className="relative -mt-[calc(var(--navbar-h,5rem)+1.5rem)] overflow-hidden bg-linear-to-b from-[#f1eee8] via-[#f7f7f5] to-[#fcfcfa] pb-8 sm:-mt-[calc(var(--navbar-h,5rem)+2rem)] sm:pb-12">
-        <AreasHeroHeader {...heroProps} searchDisabled />
-        <Container className="relative">
-          <div className="mt-8 rounded-3xl border border-red-200 bg-red-50 px-6 py-10 text-center shadow-sm">
-            <h2 className="text-2xl font-bold text-red-900">No pudimos cargar las áreas</h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-red-800 sm:text-base">
-              {error}
-            </p>
-          </div>
-        </Container>
-      </section>
-    )
-  }
+  const change = (patch) =>
+    setParams((prev) => Object.fromEntries(Object.entries({ ...Object.fromEntries(prev), ...patch }).filter(([, value]) => value)), {
+      replace: true,
+      preventScrollReset: true,
+    })
 
   return (
-    <section className="relative -mt-[calc(var(--navbar-h,5rem)+1.5rem)] overflow-hidden bg-linear-to-b from-[#f1eee8] via-[#f7f7f5] to-[#fcfcfa] pb-8 sm:-mt-[calc(var(--navbar-h,5rem)+2rem)] sm:pb-12">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_85%_45%_at_20%_-10%,rgba(56,189,248,0.12),transparent_60%)]"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_100%_10%,rgba(15,23,42,0.12),transparent_70%)]"
-        aria-hidden
-      />
+    <div className="nt">
+      <div className="nt-w tu-page">
+        <header className="nt-head">
+          <div>
+            <nav aria-label="Migas de pan" className="nt-crumb">
+              <Link to="/">Inicio</Link>
+              <span aria-hidden="true">/</span>
+              <b aria-current="page">Áreas</b>
+            </nav>
+            <h1>
+              Áreas <span>municipales.</span>
+            </h1>
+            <p>Encontrá quién se ocupa de lo que necesitás y cómo contactarlo.</p>
+          </div>
+          <NewsSearch value={q} onSearch={(value) => change({ q: value })} label="Buscar un área o servicio" placeholder="Buscar un área, servicio o trámite…" />
+        </header>
 
-      <AreasHeroHeader {...heroProps} />
-
-      <Container className="relative" id="contenido-areas">
-        <AreasDirectoryToolbar
-          directoryQuery={directoryQuery}
-          directorySort={directorySort}
-          onSortChange={setDirectorySort}
-          areasCount={areas.length}
-          resultsCount={directoryAreas.length}
-        />
-
-        <div id="areas-grid" className="mt-10 scroll-mt-[calc(var(--navbar-h,5rem)+1.25rem)] sm:mt-12">
-          <RevealOnScroll variant="slow">
-            <div className="mb-5 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sky-800">
-                  Directorio municipal
-                </p>
-                <h2 className="mt-2 font-serif text-2xl font-bold tracking-tight text-[#171b22] sm:text-3xl">
-                  Áreas disponibles
-                </h2>
-              </div>
-              <p className="max-w-xl text-sm text-[#4b505a] sm:text-right">
-                Ingresá a cada área para conocer su función y próximos recursos de atención
-                digital.
+        {loading ? (
+          <AreasSkeleton />
+        ) : failed ? (
+          <div className="nt-c nt-empty" role="alert">
+            <h2>No pudimos cargar las áreas</h2>
+            <p>Revisá tu conexión y volvé a intentar.</p>
+            <button type="button" className="nt-btn nt-btn--ink" onClick={retry}>
+              Reintentar
+            </button>
+          </div>
+        ) : results.length ? (
+          <>
+            <div className="ar-bar">
+              <p className="nt-found" role="status">
+                {results.length} {results.length === 1 ? 'área' : 'áreas'}
+                {q ? ` · “${q}”` : ''}
               </p>
-            </div>
-          </RevealOnScroll>
-          {directoryAreas.length === 0 ? (
-            <RevealOnScroll variant="slow">
-              <div className="rounded-2xl border border-dashed border-[#d6d0c4] bg-[#faf9f6] px-6 py-14 text-center">
-                <p className="font-serif text-lg font-semibold text-[#171b22]">No hay áreas que coincidan</p>
-                <p className="mx-auto mt-2 max-w-md text-sm text-[#5c6169]">
-                  Probá otra palabra o borrá el texto del buscador para ver el listado completo.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDirectoryQuery('')
-                    setDirectorySort('priority')
-                  }}
-                  className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border border-[#ddd7ca] bg-white px-5 text-sm font-semibold text-[#171b22] shadow-sm transition hover:border-sky-200 hover:bg-sky-50/50"
-                >
-                  Restablecer búsqueda
+              <div className="nt-chips" role="group" aria-label="Orden">
+                <button type="button" className="nt-chip" aria-pressed={!sorted} onClick={() => change({ orden: '' })}>
+                  Principales primero
+                </button>
+                <button type="button" className="nt-chip" aria-pressed={sorted} onClick={() => change({ orden: 'az' })}>
+                  De la A a la Z
                 </button>
               </div>
-            </RevealOnScroll>
-          ) : (
-          <ul className="grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {directoryAreas.map((area, idx) => (
-              <li key={area.slug} className="flex min-h-0 h-full">
-                <RevealOnScroll
-                  variant="newsCardSlow"
-                  delayMs={idx * 80}
-                  className="h-full min-h-0 w-full"
-                >
-                  <Link
-                    to={`/areas/${area.slug}`}
-                    className="group flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-[#ddd7ca] bg-[#fcfcfa] shadow-sm ring-1 ring-[#1a1d24]/5 transition-all duration-300 hover:-translate-y-1 hover:border-sky-200/80 hover:shadow-xl hover:shadow-sky-500/10"
-                  >
-                    <div className="relative shrink-0">
-                      <img
-                        src={area.coverImage}
-                        alt=""
-                        className="aspect-16/10 w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <div className="absolute inset-0 bg-linear-to-t from-slate-900/70 via-slate-900/0 to-slate-900/0" />
-                    </div>
-                    <div className="flex min-h-0 flex-1 flex-col p-5">
-                      <h3 className="line-clamp-2 shrink-0 font-serif text-xl font-bold leading-snug tracking-tight text-[#171b22] transition-colors group-hover:text-[#0f1319]">
-                        {area.title}
-                      </h3>
-                      <div className="mt-2 min-h-0 flex-1">
-                        <p className="line-clamp-4 text-sm leading-relaxed text-[#4b505a]">
-                          {area.description}
-                        </p>
-                      </div>
-                      <span className="mt-auto inline-flex shrink-0 items-center gap-1.5 pt-4 text-sm font-semibold text-sky-700 transition-all group-hover:gap-2">
-                        Explorar área
-                        <span aria-hidden>→</span>
-                      </span>
-                    </div>
-                  </Link>
-                </RevealOnScroll>
-              </li>
-            ))}
-          </ul>
-          )}
-        </div>
-      </Container>
-    </section>
+            </div>
+            <div key={`${q}|${sorted}`} className="ar-grid nt-fade">
+              {results.map(({ area, found }) => (
+                <AreaCard key={area.slug} area={area} topics={topics[area.slug]} found={found} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="nt-c nt-empty">
+            <h2>{q ? 'No encontramos nada con esa búsqueda' : 'Todavía no hay áreas publicadas'}</h2>
+            {q ? (
+              <>
+                <p>Probá con otra palabra o escribinos y te decimos a dónde ir.</p>
+                <button type="button" className="nt-btn nt-btn--ink" onClick={() => change({ q: '' })}>
+                  Ver todas las áreas
+                </button>
+              </>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

@@ -166,16 +166,6 @@
   }
 }
 
-/* Carrusel de áreas: desplazamiento continuo (se pausa con animation-play-state) */
-@keyframes areas-marquee {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
 /* Servicios: entrada suave al abrir una categoría (navegación SPA) */
 @keyframes services-category-enter {
   from {
@@ -509,10 +499,6 @@
 }
 
 @layer utilities {
-  .animate-areas-marquee {
-    animation: areas-marquee 85s linear infinite;
-  }
-
   .hero-enter-eyebrow {
     opacity: 0;
     animation: hero-soft-rise 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;

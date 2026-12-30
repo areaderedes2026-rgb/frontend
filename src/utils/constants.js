@@ -22,6 +22,7 @@ export const ROUTES = {
   fiestaDelCaballoPreinscripcion: '/fiesta-del-caballo#solicitud-puestos',
   areas: '/areas',
   area: (slug) => `/areas/${slug}`,
+  areaOffice: (areaSlug, officeSlug) => `/areas/${areaSlug}/oficinas/${officeSlug}`,
   areaServiceDetail: (areaSlug, serviceId) =>
     `/areas/${areaSlug}/servicios/${serviceId}`,
   /** Atención al ciudadano (consultas y contacto). */
@@ -54,6 +55,8 @@ export const ROUTES = {
   adminNewsCategories: '/admin/news/categories',
   adminNewsSettings: '/admin/news/settings',
   adminAreas: '/admin/areas',
+  adminAreaCreate: '/admin/areas/nueva',
+  adminAreaEdit: (id) => `/admin/areas/editar/${id}`,
   adminHistory: '/admin/history',
   adminCitizenAttention: '/admin/citizen-attention',
   adminCitizenInquiries: '/admin/citizen-inquiries',

@@ -13,7 +13,8 @@ export const adminRouteLoaders = {
     () => import('../pages/admin/AdminNewsStats.jsx'),
     'AdminNewsStats',
   ),
-  areas: namedLazy(() => import('../pages/admin/AdminAreaProfiles.jsx'), 'AdminAreaProfiles'),
+  areas: namedLazy(() => import('../pages/admin/AdminAreaList.jsx'), 'AdminAreaList'),
+  areaEditor: namedLazy(() => import('../pages/admin/AdminAreaEditor.jsx'), 'AdminAreaEditor'),
   history: namedLazy(() => import('../pages/admin/AdminHistory.jsx'), 'AdminHistory'),
   citizenAttention: namedLazy(
     () => import('../pages/admin/AdminCitizenAttention.jsx'),

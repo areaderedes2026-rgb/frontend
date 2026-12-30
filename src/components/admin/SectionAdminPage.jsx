@@ -4,13 +4,13 @@ import { ExternalLink } from 'lucide-react'
 import { Notice } from './news/Notice.jsx'
 import './news/newsAdmin.css'
 
-/** Marco común de un módulo con pestañas. `tabs`: [ruta, nombre]. */
-export function SectionAdminPage({ title, tabs, siteHref, loading, error, onRetry, toast, onToastEnd, action, children }) {
+/** Marco común de un módulo. `tabs`: [ruta, nombre]; sin pestañas, no se dibujan. */
+export function SectionAdminPage({ title, tabs = [], siteHref, loading, error, onRetry, toast, onToastEnd, action, children }) {
   const { pathname } = useLocation()
   const nav = useRef(null)
   // En celular las pestañas se deslizan: la actual tiene que quedar a la vista.
   useEffect(() => {
-    const tab = nav.current.querySelector('[aria-current]')
+    const tab = nav.current?.querySelector('[aria-current]')
     if (tab) nav.current.scrollLeft = tab.offsetLeft - (nav.current.clientWidth - tab.offsetWidth) / 2
   }, [pathname])
   const dismiss = useCallback(() => onToastEnd(null), [onToastEnd])
@@ -20,19 +20,23 @@ export function SectionAdminPage({ title, tabs, siteHref, loading, error, onRetr
       <header className="na-head">
         <h1>{title}</h1>
         <div className="na-head__actions">
-          <a href={siteHref} target="_blank" rel="noreferrer" className="na-btn na-only-d">
-            <ExternalLink size={17} aria-hidden /> Ver en el sitio
-          </a>
+          {siteHref ? (
+            <a href={siteHref} target="_blank" rel="noreferrer" className="na-btn na-only-d">
+              <ExternalLink size={17} aria-hidden /> Ver en el sitio
+            </a>
+          ) : null}
           {action}
         </div>
       </header>
-      <nav ref={nav} className="na-tabs" aria-label={`Secciones de ${title}`}>
-        {tabs.map(([to, label]) => (
-          <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined}>
-            {label}
-          </Link>
-        ))}
-      </nav>
+      {tabs.length ? (
+        <nav ref={nav} className="na-tabs" aria-label={`Secciones de ${title}`}>
+          {tabs.map(([to, label]) => (
+            <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
       {error ? (
         <div className="na-card na-empty" role="alert">
           <h2>No se pudo cargar</h2>

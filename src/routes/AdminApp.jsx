@@ -16,7 +16,8 @@ const AdminWorkEditor = lazy(adminRouteLoaders.workEditor)
 const AdminEvents = lazy(adminRouteLoaders.events)
 const AdminEventEditor = lazy(adminRouteLoaders.eventEditor)
 const AdminNewsStats = lazy(adminRouteLoaders.newsStats)
-const AdminAreaProfiles = lazy(adminRouteLoaders.areas)
+const AdminAreaList = lazy(adminRouteLoaders.areas)
+const AdminAreaEditor = lazy(adminRouteLoaders.areaEditor)
 const AdminHistory = lazy(adminRouteLoaders.history)
 const AdminCitizenAttention = lazy(adminRouteLoaders.citizenAttention)
 const AdminCitizenInquiries = lazy(adminRouteLoaders.citizenInquiries)
@@ -114,7 +115,9 @@ export default function AdminApp() {
               <Route path="events/create" element={Page(AdminEventEditor)} />
               <Route path="events/edit/:id" element={Page(AdminEventEditor)} />
               <Route path="news/stats" element={Page(AdminNewsStats)} />
-              <Route path="areas" element={Page(AdminAreaProfiles)} />
+              <Route path="areas" element={Page(AdminAreaList)} />
+              <Route path="areas/nueva" element={Page(AdminAreaEditor)} />
+              <Route path="areas/editar/:id" element={Page(AdminAreaEditor)} />
               <Route path="history" element={Page(AdminHistory)} />
               <Route path="citizen-attention" element={Page(AdminCitizenAttention)} />
               <Route path="citizen-inquiries" element={Page(AdminCitizenInquiries)} />

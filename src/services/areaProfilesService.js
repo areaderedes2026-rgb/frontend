@@ -4,6 +4,7 @@ import {
   jsonAuthHeaders,
   notifyUnauthorizedIfNeeded,
 } from '../utils/authStorage.js'
+import { errorFromApiResponse } from '../utils/concurrencyConflict.js'
 
 async function apiErrorMessage(res) {
   const data = await res.json().catch(() => ({}))
@@ -35,7 +36,7 @@ export async function updateAreaProfile(slug, payload) {
   })
   notifyUnauthorizedIfNeeded(res)
   if (!res.ok) {
-    throw new Error((await apiErrorMessage(res)) || 'No se pudo guardar el perfil del área.')
+    throw await errorFromApiResponse(res, 'No se pudo guardar el perfil del área.')
   }
   const data = await res.json().catch(() => ({}))
   return data.profile || null
@@ -78,7 +79,7 @@ export async function updateAreaProfileService(slug, serviceId, payload) {
   })
   notifyUnauthorizedIfNeeded(res)
   if (!res.ok) {
-    throw new Error((await apiErrorMessage(res)) || 'No se pudo guardar el servicio.')
+    throw await errorFromApiResponse(res, 'No se pudo guardar el servicio.')
   }
   return res.json()
 }

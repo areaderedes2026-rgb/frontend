@@ -11,6 +11,7 @@ function mapArea(area) {
     title: String(area.title || ''),
     description: String(area.description || ''),
     coverImage: String(area.coverImage || ''),
+    iconKey: String(area.iconKey || ''),
     sortOrder: Number(area.sortOrder) || 0,
     isActive: area.isActive !== false,
     updatedAt: area.updatedAt || area.updated_at || null,
@@ -59,6 +60,24 @@ export async function fetchAreaPublicBySlug(slug) {
   }
   const data = await res.json().catch(() => ({}))
   return mapArea(data.area)
+}
+
+export async function fetchAreaTopics() {
+  if (!isApiConfigured()) return []
+  const res = await fetch(`${getApiBase()}/api/areas/topics`)
+  if (!res.ok) throw new Error('No se pudieron cargar los servicios de las áreas.')
+  const data = await res.json()
+  return data.items
+}
+
+export async function sortAreas(ids) {
+  const res = await fetch(`${getApiBase()}/api/areas/order`, {
+    method: 'PUT',
+    headers: jsonAuthHeaders(),
+    body: JSON.stringify({ ids }),
+  })
+  notifyUnauthorizedIfNeeded(res)
+  if (!res.ok) throw new Error((await apiErrorMessage(res)) || 'No se pudo guardar el orden.')
 }
 
 export async function fetchAreasAdmin() {

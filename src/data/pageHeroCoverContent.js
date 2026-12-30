@@ -1,23 +1,3 @@
-export const DEFAULT_AREAS_PAGE_HERO = {
-  heroImageUrl: '',
-  overlayOpacity: 65,
-  heroBadge: 'Municipalidad de Trancas',
-  heroTitle: 'Todas las áreas en un solo lugar',
-  heroSubtitle:
-    'Explorá programas, equipos y acciones de cada área municipal para encontrar más rápido la gestión que necesitás.',
-  heroSearchPlaceholder: 'Buscar por nombre, slug o descripción…',
-  showHeroBadge: true,
-  showHeroTitle: true,
-  showHeroSubtitle: true,
-  showSearch: true,
-  showPrimaryButton: true,
-  primaryLabel: 'Empezar recorrido',
-  primaryHref: '#areas-grid',
-  showSecondaryButton: true,
-  secondaryLabel: 'Ver directorio',
-  secondaryHref: '#areas-grid',
-}
-
 export const EVENTS_LIST_DEFAULT_HERO_IMAGE =
   'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1900&q=80'
 

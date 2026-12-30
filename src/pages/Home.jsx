@@ -4,15 +4,12 @@ import { CityHero } from '../components/city/CityHero.jsx'
 import { HomeNewsSection } from '../components/city/HomeNewsSection.jsx'
 import { HomeWorksSection } from '../components/works/HomeWorksSection.jsx'
 import { NeighborhoodSection } from '../components/city/NeighborhoodSection.jsx'
-import { SectionHeader } from '../components/city/SectionHeader.jsx'
 import { HomeMapSection } from '../components/map/HomeMapSection.jsx'
 import { HomeEventsAgenda } from '../components/home/HomeEventsAgenda.jsx'
 import { HomeParticipation } from '../components/civic/HomeParticipation.jsx'
 import { HomeTourismSection } from '../components/tourism/HomeTourismSection.jsx'
 import { HomeEmergencyWhatsApp } from '../components/emergency/HomeEmergencyWhatsApp.jsx'
-import { AreasCarousel } from '../components/home/AreasCarousel.jsx'
-import { RevealOnScroll } from '../components/home/RevealOnScroll.jsx'
-import { Container } from '../components/ui/Container.jsx'
+import { HomeAreas } from '../components/areas/HomeAreas.jsx'
 import { DEFAULT_HOME_HERO_CONTENT, mergeHomeHeroContent } from '../data/homeHeroContent.js'
 import { DEFAULT_HOME_LIVE_CONTENT, mergeHomeLiveContent } from '../data/homeLiveContent.js'
 import {
@@ -133,19 +130,7 @@ export function Home() {
       <HomeWorksSection />
       <HomeParticipation />
 
-      <section id="areas" className="city-section" aria-labelledby="titulo-areas-inicio">
-        <Container>
-          <SectionHeader
-            titleId="titulo-areas-inicio"
-            title="Áreas"
-            highlight="municipales."
-            description="Conocé las dependencias, sus funciones y la información principal de cada área."
-          />
-          <RevealOnScroll variant="slow" className="mt-8">
-            <AreasCarousel showHeader={false} tone="light" />
-          </RevealOnScroll>
-        </Container>
-      </section>
+      <HomeAreas />
 
       <HomeEmergencyWhatsApp content={homeEmergencyContent} loading={homeEmergencyLoading} />
     </>

@@ -8,8 +8,11 @@ import { SortableList } from '../news/SortableList.jsx'
 const HEAVY = 2 * 1024 * 1024
 const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
-/** Varias fotos: se eligen o se arrastran, y se ordenan. `onChange` recibe una función sobre la lista. */
-export function PhotoListField({ id, photos, max, disabled, onChange, onBusy, notify }) {
+/**
+ * Varias fotos: se eligen o se arrastran, y se ordenan. `onChange` recibe una función sobre la lista.
+ * Con `captions` ({ url: texto }) y `onCaption(url, texto)`, cada una lleva su epígrafe.
+ */
+export function PhotoListField({ id, photos, max, disabled, onChange, onBusy, notify, captions, onCaption }) {
   const input = useRef(null)
   const [over, setOver] = useState(false)
   const [progress, setProgress] = useState(null)
@@ -70,7 +73,11 @@ export function PhotoListField({ id, photos, max, disabled, onChange, onBusy, no
           {(url, i) => (
             <>
               <img className="na-thumb" src={getResponsiveMediaImage(url, { widths: [240], fallbackWidth: 240 }).src} alt="" draggable={false} />
-              <span className="na-grow na-hint">Foto {i + 1}</span>
+              {onCaption ? (
+                <input className="na-input" maxLength={160} aria-label={`Epígrafe de la foto ${i + 1}`} placeholder="Epígrafe (opcional)" value={captions[url] || ''} onChange={(event) => onCaption(url, event.target.value)} />
+              ) : (
+                <span className="na-grow na-hint">Foto {i + 1}</span>
+              )}
               <button
                 type="button"
                 className="na-icon"
