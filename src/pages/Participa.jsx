@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { LazyReportWizard } from '../components/civic/LazyReportWizard.jsx'
 import { preloadReportWizard } from '../components/civic/loadReportWizard.js'
 import { PollCard } from '../components/civic/PollCard.jsx'
@@ -32,8 +32,8 @@ function Stats({ stats }) {
   )
 }
 
-function Polls() {
-  const { data, loading, failed, retry } = useCivic('encuestas')
+function Polls({ polls }) {
+  const { data, loading, failed, retry } = polls
   if (loading) return <div className="cv-polls" aria-hidden="true"><div className="cv-card nt-sk cv-polls__wait" /></div>
   if (failed) {
     return (
@@ -72,8 +72,10 @@ function Polls() {
 
 export function Participa() {
   const [params, setParams] = useSearchParams()
-  const follow = useRef(null)
+  const { hash } = useLocation()
+  const scrolledTo = useRef('')
   const civic = useCivic('inicio')
+  const polls = useCivic('encuestas')
   const dialog = useReportDialog()
   const code = readReportCode(params.get('code') || '')
 
@@ -82,15 +84,20 @@ export function Participa() {
     setParams({ code: next }, { replace: true, preventScrollReset: true })
   }
 
-  // En el celular el seguimiento queda más abajo: se lleva hasta ahí al buscar un número.
+  // Lleva al seguimiento o a las encuestas cuando ya cargó todo: antes, la página todavía cambia de alto.
+  const ready = !civic.loading && !polls.loading
+  const goal = code ? `segui-reporte ${code}` : hash.slice(1)
   useEffect(() => {
-    if (!code) return undefined
+    if (!ready || !goal || scrolledTo.current === goal) return undefined
     const timer = setTimeout(() => {
-      const top = follow.current.getBoundingClientRect().top
-      if (top < 0 || top > window.innerHeight / 2) follow.current.scrollIntoView({ block: 'start', behavior: 'instant' })
+      scrolledTo.current = goal
+      const target = document.getElementById(goal.split(' ')[0])
+      if (!target) return
+      const { top } = target.getBoundingClientRect()
+      if (top < 0 || top > window.innerHeight / 2) target.scrollIntoView({ block: 'start', behavior: 'instant' })
     }, 80)
     return () => clearTimeout(timer)
-  }, [code])
+  }, [ready, goal])
 
   return (
     <div className="nt cv-page">
@@ -118,7 +125,7 @@ export function Participa() {
               <ReportTypes civic={civic} onChoose={dialog.open} />
             </div>
           </section>
-          <section ref={follow} id="segui-reporte" className="nt-c cv-card cv-follow" aria-labelledby="cv-seguir">
+          <section id="segui-reporte" className="nt-c cv-card cv-follow" aria-labelledby="cv-seguir">
             <h2 id="cv-seguir">Seguí tu reporte</h2>
             <p>Escribí el número que te dimos al enviarlo.</p>
             {/* Con otro reporte enviado, la lista de «Mis reportes» se vuelve a leer. */}
@@ -130,7 +137,7 @@ export function Participa() {
           <h2 id="cv-encuestas" className="cv-h2">
             Encuestas
           </h2>
-          <Polls />
+          <Polls polls={polls} />
         </section>
       </div>
       <LazyReportWizard dialog={dialog} civic={civic} onTrack={track} />
